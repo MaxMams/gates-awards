@@ -1,0 +1,1773 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Les Gâtés Awards - Édition Nouvel An</title>
+  
+  <!-- Tailwind CSS & Google Fonts -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Canvas Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Cinzel', 'serif'],
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            gold: {
+              300: '#fde68a',
+              400: '#facc15',
+              500: '#eab308',
+              600: '#ca8a04',
+              700: '#a16207',
+            },
+            crimson: {
+              900: '#450a0a',
+              950: '#2b0606',
+            }
+          },
+          animation: {
+            'glow': 'glow 2s ease-in-out infinite alternate',
+            'float': 'float 3s ease-in-out infinite',
+            'suspense': 'pulse 0.7s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'shimmer': 'shimmer 3s ease-in-out infinite',
+          },
+          keyframes: {
+            glow: {
+              '0%': { boxShadow: '0 0 15px rgba(234, 179, 8, 0.3)' },
+              '100%': { boxShadow: '0 0 35px rgba(234, 179, 8, 0.8)' }
+            },
+            float: {
+              '0%, 100%': { transform: 'translateY(0)' },
+              '50%': { transform: 'translateY(-10px)' }
+            },
+            shimmer: {
+              '0%, 100%': { opacity: '0.8', filter: 'brightness(1)' },
+              '50%': { opacity: '1', filter: 'brightness(1.3)' }
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Étoiles et ambiance de fond */
+    body {
+      background: radial-gradient(circle at top, #1c150b 0%, #0d0b09 45%, #050404 100%);
+      color: #f3f4f6;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #fff7ed 0%, #fef08a 25%, #eab308 60%, #ca8a04 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .gold-border {
+      border-color: rgba(234, 179, 8, 0.35);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #ca8a04;
+      border-radius: 9999px;
+    }
+    /* Styles Cinématique Intro avec rideau 100% opaque et zoom avant ultra fluide */
+    #cinematic-intro {
+      background-color: #050403;
+      background: radial-gradient(circle at center, #150f05 0%, #080604 55%, #020202 100%);
+    }
+
+    .cinematic-zoom-in {
+      animation: galaContinuousZoom 4.2s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+      will-change: transform, opacity;
+      backface-visibility: hidden;
+      transform: translateZ(0);
+    }
+
+    @keyframes galaContinuousZoom {
+      0% {
+        opacity: 0;
+        transform: scale(0.82) translate3d(0, 0, 0);
+      }
+      20% {
+        opacity: 1;
+      }
+      80% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.15) translate3d(0, 0, 0);
+      }
+    }
+  </style>
+</head>
+
+<body class="h-full flex flex-col font-sans overflow-x-hidden">
+
+  <!-- ================= ÉCRAN D'INTRODUCTION CINÉMATIQUE HAUTE COUTURE (100% OPAQUE) ================= -->
+  <aside id="cinematic-intro" aria-label="Introduction cinématique" class="fixed inset-0 z-50 flex flex-col items-center justify-center p-6 text-center select-none overflow-hidden transition-opacity duration-700 ease-out bg-[#050403]">
+    <!-- Toile Canvas Particules d'or en suspension -->
+    <canvas id="particles-canvas" class="absolute inset-0 w-full h-full pointer-events-none opacity-50"></canvas>
+
+    <!-- Bouton Passer l'intro discret et doré -->
+    <button onclick="app.skipIntro()" class="absolute top-6 right-6 z-30 px-4 py-1.5 rounded-full border border-yellow-500/30 bg-black/70 backdrop-blur-md text-yellow-300/80 hover:text-yellow-200 hover:border-yellow-400/80 text-xs tracking-widest uppercase font-semibold transition duration-300 flex items-center gap-2 group">
+      <span>Passer</span>
+      <i data-lucide="chevrons-right" class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform"></i>
+    </button>
+
+    <!-- Étape 1 : Bienvenue (qui arrive du fond vers nous) -->
+    <div id="intro-step-1" class="relative z-20 hidden flex-col items-center space-y-4 max-w-xl pointer-events-none">
+      <div class="w-16 h-0.5 bg-gradient-to-r from-transparent via-yellow-400 to-transparent mb-2 opacity-80"></div>
+      <h2 class="font-serif text-5xl sm:text-7xl md:text-8xl font-black gold-gradient-text tracking-[0.25em] uppercase drop-shadow-[0_0_40px_rgba(234,179,8,0.5)]">
+        Bienvenue
+      </h2>
+      <div class="w-28 h-0.5 bg-gradient-to-r from-transparent via-yellow-400 to-transparent mt-2 opacity-80"></div>
+    </div>
+
+    <!-- Étape 2 : À la cérémonie des Gâtés Awards 2026 -->
+    <div id="intro-step-2" class="relative z-20 hidden flex-col items-center space-y-4 max-w-3xl pointer-events-none">
+      <div class="flex items-center gap-3 text-yellow-300/80 text-xs sm:text-sm uppercase tracking-[0.35em] font-medium">
+        <span class="w-8 h-[1px] bg-yellow-500/60"></span>
+        <span>À la cérémonie officielle des</span>
+        <span class="w-8 h-[1px] bg-yellow-500/60"></span>
+      </div>
+
+      <!-- Lauriers stylisés et titre prestige -->
+      <div class="flex items-center justify-center gap-3 sm:gap-6 w-full">
+        <svg class="w-8 h-14 sm:w-12 sm:h-20 text-yellow-500/70 drop-shadow flex-shrink-0" viewBox="0 0 48 80" fill="currentColor">
+          <path d="M24 75 C10 60 5 35 15 10 C18 20 20 25 30 30 C20 38 18 52 24 75 Z" opacity="0.85"/>
+          <circle cx="14" cy="20" r="2.5" fill="#fef08a"/>
+          <circle cx="10" cy="40" r="2.5" fill="#fef08a"/>
+          <circle cx="16" cy="58" r="2.5" fill="#fef08a"/>
+        </svg>
+
+        <h1 class="font-serif text-3xl sm:text-5xl md:text-7xl font-black gold-gradient-text tracking-widest uppercase drop-shadow-[0_0_45px_rgba(234,179,8,0.5)] leading-tight text-center">
+          GÂTÉS AWARDS<br>
+          <span class="text-2xl sm:text-4xl md:text-5xl text-yellow-300 font-extrabold tracking-[0.3em]">2026</span>
+        </h1>
+
+        <svg class="w-8 h-14 sm:w-12 sm:h-20 text-yellow-500/70 drop-shadow flex-shrink-0 -scale-x-100" viewBox="0 0 48 80" fill="currentColor">
+          <path d="M24 75 C10 60 5 35 15 10 C18 20 20 25 30 30 C20 38 18 52 24 75 Z" opacity="0.85"/>
+          <circle cx="14" cy="20" r="2.5" fill="#fef08a"/>
+          <circle cx="10" cy="40" r="2.5" fill="#fef08a"/>
+          <circle cx="16" cy="58" r="2.5" fill="#fef08a"/>
+        </svg>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= TOP NAVIGATION ================= -->
+  <header class="w-full glass-panel border-b gold-border sticky top-0 z-40 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center space-x-3 cursor-pointer" onclick="app.navigate('home')">
+      <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-yellow-600 via-yellow-400 to-amber-200 flex items-center justify-center shadow-lg shadow-yellow-500/20 text-slate-950 font-bold">
+        <i data-lucide="trophy" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h1 class="font-serif font-bold text-lg md:text-xl tracking-wider gold-gradient-text flex items-center gap-2">
+          LES GÂTÉS AWARDS <span id="header-year" class="text-xs bg-yellow-500/20 text-yellow-300 px-2 py-0.5 rounded-full border border-yellow-500/40">2026</span>
+        </h1>
+        <p class="text-xs text-stone-400 hidden sm:block">La Cérémonie Officielle du Nouvel An</p>
+      </div>
+    </div>
+
+    <!-- Mode Badges & Nav Buttons -->
+    <div class="flex items-center space-x-2">
+      <!-- Rejouer l'intro -->
+      <button onclick="app.replayIntro()" class="p-2.5 rounded-xl border gold-border text-yellow-400/80 hover:text-yellow-300 hover:bg-yellow-950/40 transition" title="Rejouer l'intro cinéma">
+        <i data-lucide="clapperboard" class="w-5 h-5"></i>
+      </button>
+
+      <button onclick="app.toggleSound()" id="sound-btn" class="p-2.5 rounded-xl border gold-border text-yellow-400 hover:bg-yellow-950/40 transition" title="Effets Sonores (Tambours & Fanfare)">
+        <i data-lucide="volume-2" id="sound-icon" class="w-5 h-5"></i>
+      </button>
+
+      <button onclick="app.navigate('vote-select')" class="px-3.5 py-2 rounded-xl text-xs md:text-sm font-semibold bg-stone-900 border gold-border text-stone-200 hover:bg-yellow-950/40 hover:text-yellow-400 transition flex items-center gap-1.5">
+        <i data-lucide="vote" class="w-4 h-4 text-yellow-500"></i>
+        <span>Voter</span>
+      </button>
+
+      <button onclick="app.startCeremony()" class="px-4 py-2 rounded-xl text-xs md:text-sm font-semibold bg-gradient-to-r from-yellow-600 to-amber-500 text-slate-950 hover:brightness-110 shadow-lg shadow-yellow-600/20 transition flex items-center gap-1.5">
+        <i data-lucide="sparkles" class="w-4 h-4"></i>
+        <span class="font-bold">Cérémonie TV</span>
+      </button>
+
+      <button onclick="app.navigate('admin')" class="p-2.5 rounded-xl border gold-border text-stone-400 hover:text-yellow-400 transition" title="Paramètres & Candidats">
+        <i data-lucide="settings" class="w-5 h-5"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= MAIN CONTAINER ================= -->
+  <main class="flex-1 max-w-5xl w-full mx-auto p-4 md:p-6 flex flex-col justify-center items-center relative">
+
+    <!-- VIEW: HOME / ACCUEIL -->
+    <section id="view-home" class="w-full flex flex-col items-center text-center space-y-8 py-6 my-auto">
+      <div class="relative">
+        <div class="w-28 h-28 md:w-36 md:h-36 mx-auto rounded-full bg-gradient-to-tr from-yellow-500 via-amber-300 to-yellow-600 p-1 animate-glow flex items-center justify-center">
+          <div class="w-full h-full rounded-full bg-black flex items-center justify-center">
+            <i data-lucide="crown" class="w-14 h-14 md:w-20 md:h-20 text-yellow-400 animate-float"></i>
+          </div>
+        </div>
+        <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-yellow-500 text-stone-950 text-xs uppercase font-extrabold px-3 py-1 rounded-full shadow-md">
+          Édition Réveillon
+        </span>
+      </div>
+
+      <div class="space-y-3 max-w-2xl">
+        <h2 class="font-serif text-3xl sm:text-5xl font-black tracking-wide gold-gradient-text uppercase">
+          La Grande Nuit des Gâtés
+        </h2>
+        <p class="text-stone-300 text-sm sm:text-base leading-relaxed">
+          Finies les feuilles de sondage impersonnelles ! Échangez vos votes en amont sur mobile, puis projetez la cérémonie en direct sur la télé le 31 à minuit pour couronner le <span class="text-yellow-400 font-semibold">Gâté de l'Année</span> !
+        </p>
+      </div>
+
+      <!-- Compteurs rapides -->
+      <div class="grid grid-cols-3 gap-3 sm:gap-6 w-full max-w-lg">
+        <div class="glass-panel border gold-border p-4 rounded-2xl text-center">
+          <div id="stat-categories" class="text-2xl sm:text-3xl font-black text-yellow-400 font-serif">0</div>
+          <div class="text-xs text-stone-400 mt-1 uppercase font-medium">Awards en jeu</div>
+        </div>
+        <div class="glass-panel border gold-border p-4 rounded-2xl text-center">
+          <div id="stat-candidates" class="text-2xl sm:text-3xl font-black text-yellow-400 font-serif">0</div>
+          <div class="text-xs text-stone-400 mt-1 uppercase font-medium">Potes en lice</div>
+        </div>
+        <div class="glass-panel border gold-border p-4 rounded-2xl text-center">
+          <div id="stat-votes" class="text-2xl sm:text-3xl font-black text-yellow-400 font-serif">0</div>
+          <div class="text-xs text-stone-400 mt-1 uppercase font-medium">Votes validés</div>
+        </div>
+      </div>
+
+      <!-- Actions principales -->
+      <div class="flex flex-col sm:flex-row gap-4 w-full max-w-md pt-2">
+        <button onclick="app.navigate('vote-select')" class="flex-1 py-4 px-6 rounded-2xl font-bold bg-yellow-500 hover:bg-yellow-400 text-stone-950 transition transform hover:-translate-y-0.5 shadow-xl shadow-yellow-500/20 flex items-center justify-center gap-2">
+          <i data-lucide="edit-3" class="w-5 h-5"></i>
+          <span>Passer aux Votes</span>
+        </button>
+        <button onclick="app.requireAdminAuth(() => app.startCeremony())" class="flex-1 py-4 px-6 rounded-2xl font-bold glass-panel border border-yellow-500/60 text-yellow-300 hover:bg-yellow-950/40 transition transform hover:-translate-y-0.5 flex items-center justify-center gap-2">
+          <i data-lucide="lock" id="home-lock-icon" class="w-5 h-5 text-yellow-400"></i>
+          <span>Lancer la Cérémonie TV</span>
+        </button>
+      </div>
+
+      <!-- Bouton Partager le lien de vote aux potes -->
+      <div class="w-full max-w-md pt-1">
+        <button onclick="app.openShareModal()" class="w-full py-3 px-5 rounded-2xl font-semibold bg-gradient-to-r from-emerald-600/30 to-green-600/20 border border-emerald-500/50 text-emerald-300 hover:bg-emerald-600/40 hover:text-emerald-200 transition flex items-center justify-center gap-2 shadow-lg">
+          <i data-lucide="share-2" class="w-4 h-4 text-emerald-400"></i>
+          <span>Envoyer le lien de vote aux potes (WhatsApp / Copier)</span>
+        </button>
+      </div>
+
+      <div class="pt-2 flex flex-wrap items-center justify-center gap-4 text-xs text-yellow-500/70">
+        <button onclick="app.replayIntro()" class="hover:text-yellow-400 flex items-center gap-1.5 transition">
+          <i data-lucide="film" class="w-3.5 h-3.5"></i>
+          <span>Rejouer l'introduction cinématique</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= VIEW: SÉLECTION DU VOTANT ================= -->
+    <section id="view-vote-select" class="hidden w-full max-w-lg glass-panel border gold-border rounded-3xl p-6 md:p-8 space-y-6 my-auto">
+      <div class="text-center space-y-2">
+        <h2 class="font-serif text-2xl md:text-3xl font-black gold-gradient-text uppercase">Qui êtes-vous ?</h2>
+        <p class="text-xs text-stone-400">Sélectionnez votre profil pour voter pour chaque Award.</p>
+      </div>
+
+      <div id="voter-list" class="grid grid-cols-2 gap-2.5 max-h-64 overflow-y-auto pr-1 custom-scroll">
+        <!-- Rendu dynamique des potes -->
+      </div>
+
+      <div class="space-y-3 pt-2 border-t border-stone-800">
+        <div class="flex gap-2">
+          <input type="text" id="new-voter-input" placeholder="Vous n'êtes pas dans la liste ?" class="flex-1 bg-stone-900 border border-stone-700 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-yellow-500 text-stone-100">
+          <button onclick="app.addNewCandidateAndSelect()" class="px-3.5 py-2 bg-yellow-500/20 text-yellow-300 border border-yellow-500/40 rounded-xl text-xs font-semibold hover:bg-yellow-500/30 transition">Ajouter</button>
+        </div>
+
+        <button id="start-vote-btn" onclick="app.launchVotingSession()" disabled class="w-full py-3.5 rounded-2xl font-bold bg-yellow-600/50 text-stone-400 cursor-not-allowed transition flex items-center justify-center gap-2 shadow-lg">
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          <span>Choisissez votre nom ci-dessus</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= VIEW: QUESTION DE VOTE ================= -->
+    <section id="view-vote-questions" class="hidden w-full max-w-2xl glass-panel border gold-border rounded-3xl p-6 md:p-8 space-y-6 my-auto">
+      <div class="flex items-center justify-between text-xs text-stone-400 pb-2 border-b border-stone-800">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-yellow-400"></span>
+          <span>Votant : <strong id="current-voter-name" class="text-yellow-300">Maxime</strong></span>
+        </div>
+        <span id="vote-progress-text">Question 1 / 16</span>
+      </div>
+
+      <!-- Progression dorée -->
+      <div class="w-full bg-stone-900 rounded-full h-1.5 overflow-hidden">
+        <div id="vote-progress-bar" class="bg-gradient-to-r from-yellow-500 to-amber-300 h-full rounded-full transition-all duration-300" style="width: 10%;"></div>
+      </div>
+
+      <div class="text-center space-y-3 py-2">
+        <span id="question-badge" class="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-yellow-500/20 text-yellow-300 border border-yellow-500/40">
+          Award 1 sur 16
+        </span>
+        <h3 id="current-question-title" class="font-serif text-2xl sm:text-3xl font-extrabold text-stone-100 leading-snug">
+          Qui est le meilleur cuisinier cette année ?
+        </h3>
+      </div>
+
+      <div id="nominees-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+        <!-- Candidats injectés -->
+      </div>
+
+      <div class="flex items-center justify-between pt-4 border-t border-stone-800 text-xs">
+        <button id="vote-prev-btn" onclick="app.prevQuestion()" class="text-stone-400 hover:text-stone-200 transition flex items-center gap-1">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i> Précédent
+        </button>
+        <button onclick="app.skipQuestion()" class="text-yellow-500/80 hover:text-yellow-300 transition">
+          Passer cette question &rarr;
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= VIEW: VOTE TERMINÉ ================= -->
+    <section id="view-vote-completed" class="hidden w-full max-w-md glass-panel border gold-border rounded-3xl p-8 text-center space-y-6 my-auto">
+      <div class="w-20 h-20 mx-auto rounded-full bg-yellow-500/20 text-yellow-400 border border-yellow-500/40 flex items-center justify-center animate-bounce">
+        <i data-lucide="check-check" class="w-10 h-10"></i>
+      </div>
+      <div class="space-y-2">
+        <h3 class="font-serif text-2xl sm:text-3xl font-black text-yellow-300">Bulletin Validé !</h3>
+        <p class="text-stone-300 text-sm">
+          Merci <span id="completed-voter-name" class="font-bold text-yellow-400">Maxime</span>. Tes votes ont été scellés dans l'urne dorée pour la cérémonie du réveillon.
+        </p>
+      </div>
+      <div class="flex flex-col gap-3 pt-2">
+        <button onclick="app.navigate('vote-select')" class="w-full py-3 rounded-xl bg-yellow-500 text-stone-950 font-bold hover:bg-yellow-400 transition text-sm">
+          Faire voter un autre ami
+        </button>
+        <button onclick="app.navigate('home')" class="w-full py-3 rounded-xl glass-panel border border-stone-700 text-stone-300 hover:text-white transition text-sm">
+          Retour à l'accueil
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= VIEW: CÉRÉMONIE GALA (MODE TV) ================= -->
+    <section id="view-ceremony" class="hidden w-full max-w-4xl flex flex-col items-center justify-center min-h-[75vh] relative py-4">
+      
+      <!-- Barre d'avancement cérémonie -->
+      <div class="w-full flex items-center justify-between text-xs text-yellow-400/80 mb-4 px-2">
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
+          <span class="tracking-widest font-bold uppercase">Cérémonie en direct</span>
+        </div>
+        <div class="font-serif font-bold text-sm text-stone-200">
+          Award <span id="ceremony-idx" class="text-yellow-400 font-extrabold">1</span> / <span id="ceremony-total">20</span>
+        </div>
+      </div>
+
+      <!-- Scène TV Principale -->
+      <div class="w-full glass-panel border-2 gold-border rounded-3xl p-6 sm:p-12 text-center space-y-8 relative shadow-2xl shadow-yellow-500/10 overflow-hidden">
+        
+        <!-- Étoiles décoratives d'angle -->
+        <i data-lucide="sparkle" class="w-6 h-6 text-yellow-500/30 absolute top-4 left-4"></i>
+        <i data-lucide="sparkle" class="w-6 h-6 text-yellow-500/30 absolute top-4 right-4"></i>
+
+        <!-- Catégorie / Titre -->
+        <div class="space-y-3">
+          <span class="px-4 py-1 rounded-full text-xs font-black uppercase tracking-widest bg-yellow-500/20 text-yellow-300 border border-yellow-500/40">
+            Trophée du Gâté
+          </span>
+          <h2 id="ceremony-award-title" class="font-serif text-2xl sm:text-4xl md:text-5xl font-black text-stone-100 max-w-2xl mx-auto leading-tight">
+            Chargement...
+          </h2>
+        </div>
+
+        <!-- LISTE DES NOMINÉS AVANT RÉVÉLATION -->
+        <div id="ceremony-nominees-container" class="space-y-3">
+          <p class="text-xs uppercase tracking-widest text-stone-400 font-semibold">Les nominés sont :</p>
+          <div id="ceremony-nominees-list" class="flex flex-wrap justify-center gap-2.5 sm:gap-3 max-w-xl mx-auto">
+            <!-- Nominees badges -->
+          </div>
+        </div>
+
+        <!-- ZONE DU COMPTE À REBOURS SUSPENSE (Masqué au départ) -->
+        <div id="ceremony-countdown-box" class="hidden py-8">
+          <div id="countdown-number" class="font-serif text-7xl sm:text-9xl font-black text-yellow-400 animate-suspense drop-shadow-[0_0_25px_rgba(234,179,8,0.8)]">
+            3
+          </div>
+          <p class="text-yellow-500 text-sm font-semibold tracking-widest uppercase mt-4 animate-pulse">
+            Roulement de tambour...
+          </p>
+        </div>
+
+        <!-- ZONE DU RÉSULTAT / VAINQUEUR (Masqué au départ) -->
+        <div id="ceremony-winner-box" class="hidden space-y-6 animate-scale py-2">
+          <div class="relative inline-block">
+            <div class="w-32 h-32 sm:w-40 sm:h-40 mx-auto rounded-full bg-gradient-to-tr from-yellow-600 via-amber-300 to-yellow-500 p-1.5 shadow-2xl shadow-yellow-500/50">
+              <div class="w-full h-full rounded-full bg-stone-950 flex flex-col items-center justify-center p-3">
+                <i data-lucide="award" class="w-12 h-12 text-yellow-400 mb-1"></i>
+                <span id="winner-stat-badge" class="text-xs bg-yellow-500/20 text-yellow-300 px-2.5 py-0.5 rounded-full border border-yellow-500/40">0 votes</span>
+              </div>
+            </div>
+            <div class="absolute -top-3 -right-2 text-3xl">👑</div>
+          </div>
+
+          <div class="space-y-1">
+            <p class="text-xs sm:text-sm font-bold uppercase tracking-widest text-stone-400">Le Gâté récompensé est :</p>
+            <h3 id="winner-name" class="font-serif text-3xl sm:text-6xl font-black gold-gradient-text">
+              Simon
+            </h3>
+            <p id="winner-percentage" class="text-sm text-yellow-400 font-medium">Élu avec 65% des suffrages</p>
+          </div>
+
+          <!-- Podium secondaire des votes -->
+          <div id="ceremony-scores-breakdown" class="max-w-md mx-auto pt-4 border-t border-stone-800 flex flex-col gap-2">
+            <!-- Injecté avec les barres de scores -->
+          </div>
+        </div>
+
+        <!-- BOUTONS D'INTERACTIONS CÉRÉMONIE -->
+        <div class="pt-6 flex flex-wrap justify-center items-center gap-4">
+          <button id="btn-reveal" onclick="app.revealWinner()" class="px-8 py-4 rounded-2xl bg-gradient-to-r from-yellow-500 via-amber-400 to-yellow-600 text-stone-950 font-black text-base sm:text-lg hover:brightness-110 shadow-xl shadow-yellow-500/30 transition transform hover:-translate-y-1 flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+            <span>Révéler le Vainqueur !</span>
+          </button>
+
+          <button id="btn-next-award" onclick="app.nextAward()" class="hidden px-8 py-4 rounded-2xl bg-stone-900 border gold-border text-yellow-300 hover:bg-yellow-950/40 font-bold text-base transition flex items-center gap-2">
+            <span>Passer à l'Award Suivant</span>
+            <i data-lucide="arrow-right" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Commandes de secours en bas de scène -->
+      <div class="w-full flex justify-between items-center mt-4 px-3 text-xs text-stone-500">
+        <button onclick="app.prevAward()" class="hover:text-stone-300 transition">&larr; Précédent</button>
+        <button onclick="app.navigate('home')" class="hover:text-stone-300 transition">Quitter la cérémonie</button>
+        <button onclick="app.finishCeremony()" class="text-yellow-500/70 hover:text-yellow-400 transition">Aller au Grand Final &rarr;</button>
+      </div>
+    </section>
+
+    <!-- ================= VIEW: LE GRAND FINAL (SACRE SUPRÊME) ================= -->
+    <section id="view-final" class="hidden w-full max-w-4xl flex flex-col items-center text-center space-y-8 py-6">
+      <div class="space-y-3">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-yellow-500/20 text-yellow-300 text-xs font-bold uppercase tracking-widest border border-yellow-500/40">
+          <i data-lucide="sparkles" class="w-4 h-4"></i> Célébration Suprême
+        </div>
+        <h2 class="font-serif text-3xl sm:text-6xl font-black gold-gradient-text uppercase">
+          Le Gâté de l'Année 2026
+        </h2>
+        <p class="text-stone-400 text-sm max-w-lg mx-auto">
+          Celui qui a conquis le cœur de la bande en raflant le plus grand nombre d'Awards ce soir !
+        </p>
+      </div>
+
+      <!-- LE CHAMPION SUPRÊME -->
+      <div id="champion-card" class="w-full max-w-md glass-panel border-2 border-yellow-400 rounded-3xl p-8 space-y-4 relative shadow-2xl shadow-yellow-500/30 animate-glow">
+        <div class="text-6xl animate-bounce">👑</div>
+        <h3 id="champion-name" class="font-serif text-4xl sm:text-5xl font-black text-yellow-300">
+          Chargement...
+        </h3>
+        <p id="champion-trophies-count" class="text-sm font-semibold text-stone-300">
+          Vainqueur de 8 Awards individuels
+        </p>
+        <div id="champion-tags" class="flex flex-wrap justify-center gap-1.5 pt-2">
+          <!-- Titres remportés -->
+        </div>
+      </div>
+
+      <!-- PODIUM GÉNÉRAL -->
+      <div class="w-full max-w-2xl space-y-3">
+        <h4 class="text-xs uppercase tracking-widest text-stone-400 font-bold">Classement Général</h4>
+        <div id="podium-list" class="flex flex-col gap-2.5">
+          <!-- Injecté dynamiquement -->
+        </div>
+      </div>
+
+      <div class="pt-4 flex gap-4">
+        <button onclick="app.navigate('home')" class="py-3 px-6 rounded-xl glass-panel border border-stone-700 text-stone-300 hover:text-white transition text-sm">
+          Retour à l'accueil
+        </button>
+        <button onclick="app.launchVictoryConfetti()" class="py-3 px-6 rounded-xl bg-yellow-500 text-stone-950 font-bold hover:bg-yellow-400 transition text-sm flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>Relancer les confettis</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= VIEW: ADMINISTRATION & CONFIGURATION ================= -->
+    <section id="view-admin" class="hidden w-full max-w-3xl glass-panel border gold-border rounded-3xl p-6 md:p-8 space-y-8 my-auto">
+      <div class="flex items-center justify-between border-b border-stone-800 pb-4">
+        <div>
+          <h2 class="font-serif text-2xl font-bold gold-gradient-text uppercase">Gestion des Awards & Potes</h2>
+          <p class="text-xs text-stone-400">Personnalisez les questions et les candidats pour votre soirée.</p>
+        </div>
+        <button onclick="app.navigate('home')" class="p-2 rounded-xl border border-stone-700 text-stone-400 hover:text-yellow-400 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Candidats / Participants -->
+      <div class="space-y-3">
+        <label class="text-xs font-bold uppercase tracking-wider text-yellow-400 flex items-center gap-1.5">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          Participants / Nominés (<span id="admin-candidates-count">0</span>)
+        </label>
+        <div class="flex gap-2">
+          <input type="text" id="admin-new-candidate" placeholder="Ajouter le prénom d'un ami..." class="flex-1 bg-stone-900 border border-stone-700 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-yellow-500 text-stone-100">
+          <button onclick="app.adminAddCandidate()" class="px-4 py-2 bg-yellow-500 text-stone-950 rounded-xl text-xs font-bold hover:bg-yellow-400 transition">Ajouter</button>
+        </div>
+        <div id="admin-candidates-tags" class="flex flex-wrap gap-2 pt-1">
+          <!-- Badges des potes -->
+        </div>
+      </div>
+
+      <!-- Liste des Catégories / Questions -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between">
+          <label class="text-xs font-bold uppercase tracking-wider text-yellow-400 flex items-center gap-1.5">
+            <i data-lucide="trophy" class="w-4 h-4"></i>
+            Catégories d'Awards (<span id="admin-questions-count">0</span>)
+          </label>
+          <button onclick="app.resetDefaultQuestions()" class="text-[11px] text-stone-400 hover:text-yellow-400 transition">
+            Réinitialiser par défaut
+          </button>
+        </div>
+        <div class="flex gap-2">
+          <input type="text" id="admin-new-question" placeholder="Ex: Le plus grand aventurier de l'année..." class="flex-1 bg-stone-900 border border-stone-700 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-yellow-500 text-stone-100">
+          <button onclick="app.adminAddQuestion()" class="px-4 py-2 bg-yellow-500 text-stone-950 rounded-xl text-xs font-bold hover:bg-yellow-400 transition">Ajouter</button>
+        </div>
+        <div id="admin-questions-list" class="space-y-2 max-h-60 overflow-y-auto pr-1 custom-scroll">
+          <!-- Liste des questions -->
+        </div>
+      </div>
+
+      <!-- Outils Démo et Reset -->
+      <div class="pt-4 border-t border-stone-800 space-y-3">
+        <label class="text-xs font-bold uppercase tracking-wider text-stone-400">Outils de test & Réinitialisation</label>
+        <div class="flex flex-wrap gap-3">
+          <button onclick="app.injectDemoVotes()" class="px-4 py-2.5 rounded-xl bg-yellow-500/20 border border-yellow-500/40 text-yellow-300 hover:bg-yellow-500/30 font-semibold text-xs transition flex items-center gap-1.5">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span>Générer des votes de démo</span>
+          </button>
+          <button onclick="app.clearVotesOnly()" class="px-4 py-2.5 rounded-xl bg-stone-900 border border-stone-700 text-stone-300 hover:text-red-400 hover:border-red-500/50 text-xs transition flex items-center gap-1.5">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <span>Vider uniquement les votes</span>
+          </button>
+        </div>
+
+        <!-- Importation des bulletins reçus des potes -->
+        <div class="pt-3 border-t border-stone-800 space-y-2">
+          <label class="text-xs font-bold uppercase tracking-wider text-yellow-400">📥 Enregistrer un bulletin reçu par message</label>
+          <div class="flex gap-2">
+            <input type="text" id="admin-import-vote-input" placeholder="Coller le code du bulletin reçu..." class="flex-1 bg-stone-900 border border-stone-700 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-yellow-500 text-stone-100 font-mono">
+            <button onclick="app.adminImportVoteCode()" class="px-4 py-2 bg-yellow-500 text-stone-950 rounded-xl text-xs font-bold hover:bg-yellow-400 transition">Valider</button>
+          </div>
+          <p class="text-[11px] text-stone-400">Si un ami vote depuis son propre téléphone, il te transmet son code de confirmation qu'il te suffit de coller ici.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= MODAL CODE PIN (SÉCURITÉ ORGANISATEUR) ================= -->
+  <div id="pin-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 hidden opacity-0 transition-opacity duration-300">
+    <div class="glass-panel border-2 gold-border max-w-sm w-full p-6 rounded-3xl text-center space-y-4 shadow-2xl">
+      <div class="w-12 h-12 mx-auto rounded-full bg-yellow-500/20 text-yellow-400 border border-yellow-500/40 flex items-center justify-center">
+        <i data-lucide="lock" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 class="font-serif text-xl font-bold text-stone-100">Espace Organisateur</h3>
+        <p class="text-xs text-stone-400 mt-1">Entrez le code secret pour lancer la cérémonie ou modifier les questions (Code par défaut : <strong>2026</strong>)</p>
+      </div>
+
+      <div class="space-y-2">
+        <input type="password" id="pin-input" maxlength="8" placeholder="••••" class="w-full text-center tracking-[0.5em] text-2xl font-bold bg-stone-900 border border-stone-700 rounded-xl py-3 focus:outline-none focus:border-yellow-500 text-yellow-400">
+        <p id="pin-error" class="text-xs text-red-400 hidden">Code incorrect. Réessayez.</p>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button onclick="app.closePinModal()" class="flex-1 py-2.5 rounded-xl border border-stone-700 text-stone-300 hover:text-white transition text-sm">
+          Annuler
+        </button>
+        <button onclick="app.validatePIN()" class="flex-1 py-2.5 rounded-xl bg-yellow-500 text-stone-950 font-bold hover:bg-yellow-400 transition text-sm">
+          Déverrouiller
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL DE PARTAGE DU LIEN ================= -->
+  <div id="share-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 hidden opacity-0 transition-opacity duration-300">
+    <div class="glass-panel border-2 gold-border max-w-md w-full p-6 rounded-3xl text-center space-y-5 shadow-2xl">
+      <div class="w-12 h-12 mx-auto rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 flex items-center justify-center">
+        <i data-lucide="share-2" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 class="font-serif text-xl font-bold text-stone-100">Partager le vote aux potes</h3>
+        <p class="text-xs text-stone-400 mt-1">Ce lien amène tes amis <strong>directement au vote</strong> et garde la cérémonie verrouillée en secret.</p>
+      </div>
+
+      <div class="flex items-center gap-2 bg-stone-900 border border-stone-800 rounded-xl p-2">
+        <input type="text" id="share-popup-link" readonly class="flex-1 bg-transparent text-xs text-stone-300 px-2 focus:outline-none font-mono">
+        <button onclick="app.copyPopupLink()" class="px-3 py-1.5 bg-yellow-500 text-stone-950 font-bold text-xs rounded-lg hover:bg-yellow-400 transition flex items-center gap-1">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span>Copier</span>
+        </button>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2 pt-1">
+        <button onclick="app.shareViaWhatsApp()" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center justify-center gap-2 shadow-lg">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          <span>Envoyer sur WhatsApp</span>
+        </button>
+        <button onclick="app.closeShareModal()" class="py-3 px-4 rounded-xl border border-stone-700 text-stone-300 hover:text-white text-xs transition">
+          Fermer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL EXPORT BULLETIN (POUR LE VOTANT SUR MOBILE) ================= -->
+  <div id="bulletin-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 hidden opacity-0 transition-opacity duration-300">
+    <div class="glass-panel border-2 gold-border max-w-sm w-full p-6 rounded-3xl text-center space-y-4 shadow-2xl">
+      <div class="w-12 h-12 mx-auto rounded-full bg-yellow-500/20 text-yellow-400 border border-yellow-500/40 flex items-center justify-center">
+        <i data-lucide="check-circle" class="w-6 h-6"></i>
+      </div>
+      <div>
+        <h3 class="font-serif text-lg font-bold text-stone-100">Vote Enregistré !</h3>
+        <p class="text-xs text-stone-400 mt-1">Copie ce code et envoie-le à l'organisateur pour qu'il le valide dans l'urne :</p>
+      </div>
+
+      <textarea id="bulletin-code-area" readonly class="w-full h-20 bg-stone-900 border border-stone-800 rounded-xl p-2.5 text-xs text-yellow-400/90 font-mono resize-none focus:outline-none"></textarea>
+
+      <button onclick="app.copyBulletinCode()" class="w-full py-2.5 rounded-xl bg-yellow-500 text-stone-950 font-bold hover:bg-yellow-400 transition text-xs flex items-center justify-center gap-1.5">
+        <i data-lucide="copy" class="w-4 h-4"></i>
+        <span>Copier mon bulletin</span>
+      </button>
+
+      <button onclick="app.closeBulletinModal()" class="text-xs text-stone-400 hover:text-stone-200">
+        Fermer
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= MODAL NOTIFICATION ================= -->
+  <div id="custom-modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 hidden opacity-0 transition-opacity duration-300">
+    <div class="glass-panel border-2 gold-border max-w-sm w-full p-6 rounded-3xl text-center space-y-4 shadow-2xl">
+      <div id="modal-icon" class="w-12 h-12 mx-auto rounded-full bg-yellow-500/20 text-yellow-400 border border-yellow-500/40 flex items-center justify-center">
+        <i data-lucide="info" class="w-6 h-6"></i>
+      </div>
+      <h3 id="modal-title" class="font-serif text-xl font-bold text-stone-100">Notification</h3>
+      <p id="modal-message" class="text-sm text-stone-400">Message...</p>
+      <button onclick="app.closeModal()" class="w-full py-2.5 rounded-xl bg-yellow-500 text-stone-950 font-bold hover:bg-yellow-400 transition text-sm">
+        D'accord
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= SCRIPT LOGIQUE JS ================= -->
+  <script>
+    /**
+     * SYSTÈME AUDIO SYNTHÉTIQUE (Web Audio API)
+     * Tambours, cloches et fanfares sans fichiers externes bloquants.
+     */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playClick() {
+        if (!this.enabled) return;
+        this.init();
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(440, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, this.ctx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.08);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.08);
+      }
+
+      playDrumRoll() {
+        if (!this.enabled) return;
+        this.init();
+        const duration = 2.5;
+        const now = this.ctx.currentTime;
+        const bufferSize = this.ctx.sampleRate * duration;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(280, now);
+        filter.Q.setValueAtTime(3, now);
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.4, now + duration - 0.2);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+
+        noise.start(now);
+      }
+
+      playFanfare() {
+        if (!this.enabled) return;
+        this.init();
+        const now = this.ctx.currentTime;
+        const notes = [
+          { f: 523.25, d: 0.15, delay: 0 },    // C5
+          { f: 659.25, d: 0.15, delay: 0.16 }, // E5
+          { f: 783.99, d: 0.25, delay: 0.32 }, // G5
+          { f: 1046.50, d: 0.6, delay: 0.58 }  // C6
+        ];
+
+        notes.forEach(note => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(note.f, now + note.delay);
+
+          gain.gain.setValueAtTime(0, now + note.delay);
+          gain.gain.linearRampToValueAtTime(0.25, now + note.delay + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + note.delay + note.d);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(now + note.delay);
+          osc.stop(now + note.delay + note.d);
+        });
+      }
+    }
+
+    /**
+     * GESTIONNAIRE DE PARTICULES DORÉES
+     */
+    class ParticleBackground {
+      constructor(canvasId) {
+        this.canvas = document.getElementById(canvasId);
+        this.ctx = this.canvas.getContext('2d');
+        this.particles = [];
+        this.animationFrame = null;
+        this.resize = this.resize.bind(this);
+        this.loop = this.loop.bind(this);
+        
+        window.addEventListener('resize', this.resize);
+        this.resize();
+        this.initParticles();
+      }
+
+      resize() {
+        this.width = this.canvas.width = window.innerWidth;
+        this.height = this.canvas.height = window.innerHeight;
+      }
+
+      initParticles() {
+        this.particles = [];
+        const count = Math.min(Math.floor(window.innerWidth / 16), 75);
+        for (let i = 0; i < count; i++) {
+          this.particles.push({
+            x: Math.random() * this.width,
+            y: Math.random() * this.height,
+            size: Math.random() * 2.5 + 0.6,
+            speedY: Math.random() * 0.4 + 0.15,
+            speedX: (Math.random() - 0.5) * 0.3,
+            opacity: Math.random() * 0.7 + 0.3,
+            pulse: Math.random() * 0.03 + 0.01,
+            pulseDir: 1
+          });
+        }
+      }
+
+      start() {
+        if (!this.animationFrame) {
+          this.loop();
+        }
+      }
+
+      stop() {
+        if (this.animationFrame) {
+          cancelAnimationFrame(this.animationFrame);
+          this.animationFrame = null;
+        }
+      }
+
+      loop() {
+        this.ctx.clearRect(0, 0, this.width, this.height);
+        
+        this.particles.forEach(p => {
+          p.y -= p.speedY;
+          p.x += p.speedX;
+          p.opacity += p.pulse * p.pulseDir;
+
+          if (p.opacity > 0.95) p.pulseDir = -1;
+          if (p.opacity < 0.2) p.pulseDir = 1;
+
+          if (p.y < 0) {
+            p.y = this.height + 10;
+            p.x = Math.random() * this.width;
+          }
+
+          this.ctx.beginPath();
+          this.ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          this.ctx.fillStyle = `rgba(250, 204, 21, ${p.opacity})`;
+          this.ctx.shadowBlur = 8;
+          this.ctx.shadowColor = '#facc15';
+          this.ctx.fill();
+        });
+
+        this.animationFrame = requestAnimationFrame(this.loop);
+      }
+    }
+
+    /**
+     * BASE DE DONNÉES PAR DÉFAUT
+     */
+    const DEFAULT_CANDIDATES = [
+      "Maxime", "Simon", "Mathias", "Yohann", "Romain", "Lucas", "Hugo", "Camille"
+    ];
+
+    const DEFAULT_QUESTIONS = [
+      "Le plus grand sportif de l'année",
+      "Le meilleur cuisinier / chef étoilé de la bande",
+      "Le plus gros blagueur / roi de la vanne",
+      "Le pire conducteur au volant",
+      "Le roi incontesté de la sieste",
+      "Le plus gros fêtard infatigable",
+      "Le fantôme qui répond 4 jours plus tard sur WhatsApp",
+      "Le plus grand râleur du groupe",
+      "L'aventurier / roi de l'improvisation",
+      "Le plus gros cœur / le gâté le plus attentionné",
+      "Le spécialiste des retards légendaires",
+      "Le meilleur DJ en soirée",
+      "Le plus susceptible quand il perd à un jeu",
+      "Le roi des plans galères qui finissent bien",
+      "Le futur millionnaire (ou premier à couler)",
+      "La reine / le roi du dancefloor après minuit"
+    ];
+
+    /**
+     * APPLICATION PRINCIPALE
+     */
+    class GatesAwardsApp {
+      constructor() {
+        this.sound = new SoundEngine();
+        this.particles = new ParticleBackground('particles-canvas');
+        this.candidates = [];
+        this.questions = [];
+        this.votes = {};
+        this.currentVoter = null;
+        this.currentVoteQuestionIdx = 0;
+        this.ceremonyIdx = 0;
+        this.isRevealed = false;
+        this.introTimers = [];
+
+        // Sécurité Organisateur
+        this.adminPIN = "2026";
+        this.isAdminAuthenticated = false;
+        this.pendingAction = null;
+
+        this.init();
+      }
+
+      init() {
+        this.loadStorage();
+        this.checkUrlMode();
+        this.renderStats();
+        this.renderAdmin();
+        this.updateAdminVisuals();
+        lucide.createIcons();
+        this.playCinematicIntro();
+      }
+
+      // Vérifie si on a reçu un lien ?mode=vote ou ?admin=2026
+      checkUrlMode() {
+        const params = new URLSearchParams(window.location.search);
+        
+        // Connexion admin automatique par lien secret
+        if (params.get('admin') === this.adminPIN) {
+          this.isAdminAuthenticated = true;
+          this.updateAdminVisuals();
+        }
+
+        // Mode invité direct : on va directement à la sélection du votant
+        if (params.get('mode') === 'vote') {
+          setTimeout(() => {
+            this.finishIntro();
+            this.navigate('vote-select');
+          }, 300);
+        }
+      }
+
+      // ================= SÉCURITÉ ADMIN & CODE PIN ================= //
+
+      requireAdminAuth(actionCallback) {
+        if (this.isAdminAuthenticated) {
+          actionCallback();
+        } else {
+          this.pendingAction = actionCallback;
+          this.openPinModal();
+        }
+      }
+
+      openPinModal() {
+        const modal = document.getElementById('pin-modal');
+        const input = document.getElementById('pin-input');
+        const err = document.getElementById('pin-error');
+        if (input) input.value = '';
+        if (err) err.classList.add('hidden');
+        modal.classList.remove('hidden');
+        setTimeout(() => {
+          modal.classList.remove('opacity-0');
+          if (input) input.focus();
+        }, 10);
+      }
+
+      closePinModal() {
+        const modal = document.getElementById('pin-modal');
+        modal.classList.add('opacity-0');
+        setTimeout(() => modal.classList.add('hidden'), 300);
+        this.pendingAction = null;
+      }
+
+      validatePIN() {
+        const input = document.getElementById('pin-input');
+        const err = document.getElementById('pin-error');
+        if (input && input.value === this.adminPIN) {
+          this.isAdminAuthenticated = true;
+          this.updateAdminVisuals();
+          this.closePinModal();
+          this.showModal("Accès Déverrouillé", "Vous êtes désormais authentifié en tant qu'Organisateur.", "shield-check");
+          if (this.pendingAction) {
+            const action = this.pendingAction;
+            this.pendingAction = null;
+            action();
+          }
+        } else {
+          if (err) err.classList.remove('hidden');
+          if (input) input.value = '';
+        }
+      }
+
+      changeAdminPIN() {
+        const current = prompt("Entrez votre code secret actuel :");
+        if (current !== this.adminPIN) {
+          this.showModal("Erreur", "Code actuel incorrect.");
+          return;
+        }
+        const newPin = prompt("Choisissez votre nouveau code secret (ex: 4 à 8 chiffres) :");
+        if (newPin && newPin.trim().length >= 4) {
+          this.adminPIN = newPin.trim();
+          localStorage.setItem('gates_admin_pin', this.adminPIN);
+          this.showModal("Succès", `Votre nouveau code secret est bien enregistré : ${this.adminPIN}`);
+        }
+      }
+
+      lockAdminSession() {
+        this.isAdminAuthenticated = false;
+        this.updateAdminVisuals();
+        this.navigate('home');
+        this.showModal("Session verrouillée", "Le mode organisateur est à nouveau protégé par code PIN.");
+      }
+
+      updateAdminVisuals() {
+        const navIcon = document.getElementById('nav-ceremony-icon');
+        const homeIcon = document.getElementById('home-lock-icon');
+        if (this.isAdminAuthenticated) {
+          if (navIcon) navIcon.setAttribute('data-lucide', 'sparkles');
+          if (homeIcon) homeIcon.setAttribute('data-lucide', 'play-circle');
+        } else {
+          if (navIcon) navIcon.setAttribute('data-lucide', 'lock');
+          if (homeIcon) homeIcon.setAttribute('data-lucide', 'lock');
+        }
+        lucide.createIcons();
+      }
+
+      // ================= PARTAGE & LIENS SÉCURISÉS ================= //
+
+      getShareUrl() {
+        const url = new URL(window.location.href);
+        url.search = '?mode=vote'; // Force le mode vote pour les amis
+        return url.toString();
+      }
+
+      openShareModal() {
+        const modal = document.getElementById('share-modal');
+        const input = document.getElementById('share-popup-link');
+        const link = this.getShareUrl();
+        if (input) input.value = link;
+        modal.classList.remove('hidden');
+        setTimeout(() => modal.classList.remove('opacity-0'), 10);
+      }
+
+      closeShareModal() {
+        const modal = document.getElementById('share-modal');
+        modal.classList.add('opacity-0');
+        setTimeout(() => modal.classList.add('hidden'), 300);
+      }
+
+      copyShareLink() {
+        const input = document.getElementById('share-link-input');
+        if (input) {
+          input.select();
+          document.execCommand('copy');
+          this.showModal("Lien copié !", "Le lien sécurisé de vote pour vos amis a été copié dans le presse-papiers.", "copy");
+        }
+      }
+
+      copyPopupLink() {
+        const input = document.getElementById('share-popup-link');
+        if (input) {
+          input.select();
+          document.execCommand('copy');
+          this.showModal("Copié !", "Le lien à partager a été copié.");
+        }
+      }
+
+      shareViaWhatsApp() {
+        const link = this.getShareUrl();
+        const text = encodeURIComponent(`🏆 Salut ! C'est l'heure de voter pour les Gâtés Awards 2026 ! Remplis ton bulletin ici en secret avant la cérémonie du réveillon : ${link}`);
+        window.open(`https://api.whatsapp.com/send?text=${text}`, '_blank');
+      }
+
+      // ================= IMPORT & EXPORT BULLETINS ================= //
+
+      copyBulletinCode() {
+        const area = document.getElementById('bulletin-code-area');
+        if (area) {
+          area.select();
+          document.execCommand('copy');
+          this.showModal("Bulletin copié !", "Envoie ce texte à l'organisateur pour qu'il valide tes votes dans l'urne.");
+        }
+      }
+
+      closeBulletinModal() {
+        const modal = document.getElementById('bulletin-modal');
+        modal.classList.add('opacity-0');
+        setTimeout(() => modal.classList.add('hidden'), 300);
+      }
+
+      adminImportVoteCode() {
+        const input = document.getElementById('admin-import-vote-input');
+        const code = input ? input.value.trim() : '';
+        if (!code) return;
+
+        try {
+          const parsed = JSON.parse(atob(code));
+          if (parsed.voter && parsed.answers) {
+            this.votes[parsed.voter] = parsed.answers;
+            this.saveStorage();
+            if (input) input.value = '';
+            this.showModal("Bulletin importé !", `Les votes de ${parsed.voter} ont bien été enregistrés dans l'urne !`, "check-circle");
+          } else {
+            throw new Error();
+          }
+        } catch (e) {
+          this.showModal("Code invalide", "Le format du bulletin collé n'a pas pu être lu.");
+        }
+      }
+
+      // ================= INTRODUCTION CINÉMATIQUE ================= //
+
+      playCinematicIntro() {
+        this.clearIntroTimers();
+        const introOverlay = document.getElementById('cinematic-intro');
+        const step1 = document.getElementById('intro-step-1');
+        const step2 = document.getElementById('intro-step-2');
+
+        introOverlay.style.opacity = '1';
+        introOverlay.classList.remove('hidden', 'pointer-events-none');
+        
+        step1.classList.add('hidden');
+        step1.classList.remove('cinematic-zoom-in');
+        step2.classList.add('hidden');
+        step2.classList.remove('cinematic-zoom-in');
+
+        this.particles.start();
+
+        const t1 = setTimeout(() => {
+          step1.classList.remove('hidden');
+          step1.classList.add('flex', 'cinematic-zoom-in');
+        }, 150);
+
+        const t2 = setTimeout(() => {
+          step1.classList.add('hidden');
+          step1.classList.remove('flex', 'cinematic-zoom-in');
+
+          step2.classList.remove('hidden');
+          step2.classList.add('flex', 'cinematic-zoom-in');
+        }, 4300);
+
+        const t3 = setTimeout(() => {
+          this.finishIntro();
+        }, 8600);
+
+        this.introTimers = [t1, t2, t3];
+      }
+
+      skipIntro() {
+        this.clearIntroTimers();
+        this.finishIntro();
+      }
+
+      finishIntro() {
+        const introOverlay = document.getElementById('cinematic-intro');
+        const step1 = document.getElementById('intro-step-1');
+        const step2 = document.getElementById('intro-step-2');
+
+        if (step1) step1.classList.add('hidden');
+        if (step2) step2.classList.add('hidden');
+
+        introOverlay.style.opacity = '0';
+        introOverlay.classList.add('pointer-events-none');
+
+        setTimeout(() => {
+          introOverlay.classList.add('hidden');
+          this.particles.stop();
+        }, 700);
+      }
+
+      replayIntro() {
+        this.playCinematicIntro();
+      }
+
+      clearIntroTimers() {
+        this.introTimers.forEach(t => clearTimeout(t));
+        this.introTimers = [];
+      }
+
+      loadStorage() {
+        const storedCandidates = localStorage.getItem('gates_candidates');
+        const storedQuestions = localStorage.getItem('gates_questions');
+        const storedVotes = localStorage.getItem('gates_votes');
+        const storedPin = localStorage.getItem('gates_admin_pin');
+
+        this.candidates = storedCandidates ? JSON.parse(storedCandidates) : [...DEFAULT_CANDIDATES];
+        this.questions = storedQuestions ? JSON.parse(storedQuestions) : [...DEFAULT_QUESTIONS];
+        this.votes = storedVotes ? JSON.parse(storedVotes) : {};
+        if (storedPin) this.adminPIN = storedPin;
+
+        this.saveStorage();
+      }
+
+      saveStorage() {
+        localStorage.setItem('gates_candidates', JSON.stringify(this.candidates));
+        localStorage.setItem('gates_questions', JSON.stringify(this.questions));
+        localStorage.setItem('gates_votes', JSON.stringify(this.votes));
+        this.renderStats();
+      }
+
+      toggleSound() {
+        this.sound.enabled = !this.sound.enabled;
+        const icon = document.getElementById('sound-icon');
+        if (this.sound.enabled) {
+          icon.setAttribute('data-lucide', 'volume-2');
+        } else {
+          icon.setAttribute('data-lucide', 'volume-x');
+        }
+        lucide.createIcons();
+      }
+
+      showModal(title, message, iconName = 'info') {
+        const modal = document.getElementById('custom-modal');
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-message').textContent = message;
+        modal.classList.remove('hidden');
+        setTimeout(() => modal.classList.remove('opacity-0'), 10);
+      }
+
+      closeModal() {
+        const modal = document.getElementById('custom-modal');
+        modal.classList.add('opacity-0');
+        setTimeout(() => modal.classList.add('hidden'), 300);
+      }
+
+      navigate(viewId) {
+        this.sound.playClick();
+        const views = ['home', 'vote-select', 'vote-questions', 'vote-completed', 'ceremony', 'final', 'admin'];
+        views.forEach(v => {
+          const el = document.getElementById(`view-${v}`);
+          if (el) el.classList.add('hidden');
+        });
+
+        const activeEl = document.getElementById(`view-${viewId}`);
+        if (activeEl) {
+          activeEl.classList.remove('hidden');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        if (viewId === 'vote-select') {
+          this.renderVoterList();
+        } else if (viewId === 'admin') {
+          this.renderAdmin();
+        }
+        lucide.createIcons();
+      }
+
+      renderStats() {
+        const cat = document.getElementById('stat-categories');
+        const cand = document.getElementById('stat-candidates');
+        const vt = document.getElementById('stat-votes');
+        if (cat) cat.textContent = this.questions.length;
+        if (cand) cand.textContent = this.candidates.length;
+        if (vt) vt.textContent = Object.keys(this.votes).length;
+      }
+
+      // ================= SECTION VOTES ================= //
+
+      renderVoterList() {
+        const container = document.getElementById('voter-list');
+        container.innerHTML = '';
+        this.currentVoter = null;
+        document.getElementById('start-vote-btn').disabled = true;
+        document.getElementById('start-vote-btn').classList.add('cursor-not-allowed', 'bg-yellow-600/50', 'text-stone-400');
+        document.getElementById('start-vote-btn').classList.remove('bg-yellow-500', 'text-stone-950');
+
+        this.candidates.forEach(name => {
+          const hasVoted = Boolean(this.votes[name]);
+          const btn = document.createElement('button');
+          btn.className = `p-3 rounded-2xl border text-left transition flex items-center justify-between text-sm ${
+            hasVoted 
+              ? 'border-yellow-500/40 bg-yellow-950/20 text-yellow-300' 
+              : 'border-stone-800 bg-stone-900/60 text-stone-200 hover:border-stone-600'
+          }`;
+          btn.innerHTML = `
+            <span class="font-semibold">${name}</span>
+            ${hasVoted ? '<span class="text-[10px] bg-yellow-500/20 text-yellow-300 px-2 py-0.5 rounded-full border border-yellow-500/30">A déjà voté</span>' : ''}
+          `;
+          btn.onclick = () => this.selectVoter(name, btn);
+          container.appendChild(btn);
+        });
+      }
+
+      selectVoter(name, btnElement) {
+        this.sound.playClick();
+        this.currentVoter = name;
+        const allBtns = document.querySelectorAll('#voter-list button');
+        allBtns.forEach(b => b.classList.remove('ring-2', 'ring-yellow-400', 'border-yellow-400'));
+        btnElement.classList.add('ring-2', 'ring-yellow-400', 'border-yellow-400');
+
+        const startBtn = document.getElementById('start-vote-btn');
+        startBtn.disabled = false;
+        startBtn.classList.remove('cursor-not-allowed', 'bg-yellow-600/50', 'text-stone-400');
+        startBtn.classList.add('bg-yellow-500', 'text-stone-950', 'hover:bg-yellow-400');
+        startBtn.querySelector('span').textContent = `Commencer les votes en tant que ${name}`;
+      }
+
+      addNewCandidateAndSelect() {
+        const input = document.getElementById('new-voter-input');
+        const val = input.value.trim();
+        if (!val) return;
+        if (!this.candidates.includes(val)) {
+          this.candidates.push(val);
+          this.saveStorage();
+        }
+        input.value = '';
+        this.renderVoterList();
+        const buttons = document.querySelectorAll('#voter-list button');
+        buttons[buttons.length - 1].click();
+      }
+
+      launchVotingSession() {
+        if (!this.currentVoter) return;
+        this.currentVoteQuestionIdx = 0;
+        document.getElementById('current-voter-name').textContent = this.currentVoter;
+        this.navigate('vote-questions');
+        this.renderCurrentVoteQuestion();
+      }
+
+      renderCurrentVoteQuestion() {
+        if (this.currentVoteQuestionIdx >= this.questions.length) {
+          document.getElementById('completed-voter-name').textContent = this.currentVoter;
+          this.navigate('vote-completed');
+          this.launchVictoryConfetti();
+          this.offerBulletinExport();
+          return;
+        }
+
+        const qTitle = this.questions[this.currentVoteQuestionIdx];
+        document.getElementById('current-question-title').textContent = qTitle;
+        document.getElementById('question-badge').textContent = `Award ${this.currentVoteQuestionIdx + 1} sur ${this.questions.length}`;
+        document.getElementById('vote-progress-text').textContent = `Question ${this.currentVoteQuestionIdx + 1} / ${this.questions.length}`;
+
+        const pct = ((this.currentVoteQuestionIdx + 1) / this.questions.length) * 100;
+        document.getElementById('vote-progress-bar').style.width = `${pct}%`;
+
+        document.getElementById('vote-prev-btn').style.visibility = this.currentVoteQuestionIdx > 0 ? 'visible' : 'hidden';
+
+        const container = document.getElementById('nominees-options');
+        container.innerHTML = '';
+
+        const voterVotes = this.votes[this.currentVoter] || {};
+        const currentChoice = voterVotes[this.currentVoteQuestionIdx];
+
+        this.candidates.forEach(candidate => {
+          const isSelected = currentChoice === candidate;
+          const card = document.createElement('button');
+          card.className = `p-4 rounded-2xl border transition text-left flex items-center justify-between group ${
+            isSelected 
+              ? 'border-yellow-400 bg-yellow-500/20 text-yellow-300 font-bold shadow-lg shadow-yellow-500/20' 
+              : 'border-stone-800 bg-stone-900/60 text-stone-200 hover:border-yellow-500/50 hover:bg-stone-800/80'
+          }`;
+          card.innerHTML = `
+            <span class="text-sm md:text-base">${candidate}</span>
+            <span class="w-6 h-6 rounded-full border border-stone-600 flex items-center justify-center ${isSelected ? 'border-yellow-400 bg-yellow-400 text-stone-950' : 'group-hover:border-yellow-500'}">
+              ${isSelected ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : ''}
+            </span>
+          `;
+          card.onclick = () => this.recordAnswer(candidate);
+          container.appendChild(card);
+        });
+        lucide.createIcons();
+      }
+
+      offerBulletinExport() {
+        const payload = {
+          voter: this.currentVoter,
+          answers: this.votes[this.currentVoter] || {}
+        };
+        const encoded = btoa(JSON.stringify(payload));
+        const area = document.getElementById('bulletin-code-area');
+        if (area) area.value = encoded;
+
+        // Si la personne vote sur son propre téléphone (lien partagé)
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('mode') === 'vote' || !this.isAdminAuthenticated) {
+          const modal = document.getElementById('bulletin-modal');
+          if (modal) {
+            modal.classList.remove('hidden');
+            setTimeout(() => modal.classList.remove('opacity-0'), 200);
+          }
+        }
+      }
+
+      recordAnswer(candidate) {
+        this.sound.playClick();
+        if (!this.votes[this.currentVoter]) {
+          this.votes[this.currentVoter] = {};
+        }
+        this.votes[this.currentVoter][this.currentVoteQuestionIdx] = candidate;
+        this.saveStorage();
+
+        setTimeout(() => {
+          this.currentVoteQuestionIdx++;
+          this.renderCurrentVoteQuestion();
+        }, 180);
+      }
+
+      skipQuestion() {
+        this.currentVoteQuestionIdx++;
+        this.renderCurrentVoteQuestion();
+      }
+
+      prevQuestion() {
+        if (this.currentVoteQuestionIdx > 0) {
+          this.currentVoteQuestionIdx--;
+          this.renderCurrentVoteQuestion();
+        }
+      }
+
+      // ================= SECTION CÉRÉMONIE (SHOW TV) ================= //
+
+      startCeremony() {
+        if (this.questions.length === 0) {
+          this.showModal("Aucun Award", "Ajoutez au moins une question dans les paramètres pour lancer la cérémonie.");
+          return;
+        }
+        this.ceremonyIdx = 0;
+        this.navigate('ceremony');
+        this.renderCeremonySlide();
+      }
+
+      renderCeremonySlide() {
+        this.isRevealed = false;
+        const currentQ = this.questions[this.ceremonyIdx];
+        document.getElementById('ceremony-idx').textContent = this.ceremonyIdx + 1;
+        document.getElementById('ceremony-total').textContent = this.questions.length;
+        document.getElementById('ceremony-award-title').textContent = currentQ;
+
+        document.getElementById('ceremony-nominees-container').classList.remove('hidden');
+        document.getElementById('ceremony-countdown-box').classList.add('hidden');
+        document.getElementById('ceremony-winner-box').classList.add('hidden');
+        document.getElementById('btn-reveal').classList.remove('hidden');
+        document.getElementById('btn-next-award').classList.add('hidden');
+
+        const nomineesList = document.getElementById('ceremony-nominees-list');
+        nomineesList.innerHTML = '';
+        this.candidates.forEach(cand => {
+          const badge = document.createElement('span');
+          badge.className = 'px-3.5 py-1.5 rounded-full text-xs font-semibold bg-stone-900/90 border border-stone-800 text-stone-300 shadow';
+          badge.textContent = cand;
+          nomineesList.appendChild(badge);
+        });
+      }
+
+      revealWinner() {
+        if (this.isRevealed) return;
+        this.isRevealed = true;
+
+        const tally = {};
+        this.candidates.forEach(c => tally[c] = 0);
+        let totalVotesForThis = 0;
+
+        Object.values(this.votes).forEach(voterResponses => {
+          const votedFor = voterResponses[this.ceremonyIdx];
+          if (votedFor && tally[votedFor] !== undefined) {
+            tally[votedFor]++;
+            totalVotesForThis++;
+          }
+        });
+
+        let winner = this.candidates[0] || "Simon";
+        let maxVotes = -1;
+
+        Object.entries(tally).forEach(([cand, count]) => {
+          if (count > maxVotes) {
+            maxVotes = count;
+            winner = cand;
+          }
+        });
+
+        document.getElementById('ceremony-nominees-container').classList.add('hidden');
+        document.getElementById('btn-reveal').classList.add('hidden');
+        const countdownBox = document.getElementById('ceremony-countdown-box');
+        const countNum = document.getElementById('countdown-number');
+        countdownBox.classList.remove('hidden');
+
+        this.sound.playDrumRoll();
+
+        let count = 3;
+        countNum.textContent = count;
+
+        const timer = setInterval(() => {
+          count--;
+          if (count > 0) {
+            countNum.textContent = count;
+          } else {
+            clearInterval(timer);
+            countdownBox.classList.add('hidden');
+            this.showWinnerDisplay(winner, maxVotes, totalVotesForThis, tally);
+          }
+        }, 800);
+      }
+
+      showWinnerDisplay(winner, maxVotes, totalVotesForThis, tally) {
+        const winnerBox = document.getElementById('ceremony-winner-box');
+        winnerBox.classList.remove('hidden');
+        document.getElementById('btn-next-award').classList.remove('hidden');
+
+        document.getElementById('winner-name').textContent = winner;
+        document.getElementById('winner-stat-badge').textContent = `${maxVotes} vote${maxVotes > 1 ? 's' : ''}`;
+
+        const pct = totalVotesForThis > 0 ? Math.round((maxVotes / totalVotesForThis) * 100) : 100;
+        document.getElementById('winner-percentage').textContent = `Élu(e) avec ${pct}% des voix (${totalVotesForThis} bulletins)`;
+
+        const scoresContainer = document.getElementById('ceremony-scores-breakdown');
+        scoresContainer.innerHTML = '';
+
+        const sorted = Object.entries(tally).sort((a, b) => b[1] - a[1]).slice(0, 4);
+        sorted.forEach(([cand, count]) => {
+          const itemPct = totalVotesForThis > 0 ? (count / totalVotesForThis) * 100 : 0;
+          const row = document.createElement('div');
+          row.className = 'w-full text-xs space-y-1';
+          row.innerHTML = `
+            <div class="flex justify-between text-stone-300">
+              <span class="${cand === winner ? 'font-bold text-yellow-300' : ''}">${cand}</span>
+              <span class="text-stone-400">${count} vote${count > 1 ? 's' : ''}</span>
+            </div>
+            <div class="w-full bg-stone-900 rounded-full h-1.5 overflow-hidden">
+              <div class="h-full rounded-full ${cand === winner ? 'bg-yellow-400' : 'bg-stone-700'}" style="width: ${itemPct}%"></div>
+            </div>
+          `;
+          scoresContainer.appendChild(row);
+        });
+
+        this.sound.playFanfare();
+        this.launchAwardConfetti();
+      }
+
+      nextAward() {
+        if (this.ceremonyIdx < this.questions.length - 1) {
+          this.ceremonyIdx++;
+          this.renderCeremonySlide();
+        } else {
+          this.finishCeremony();
+        }
+      }
+
+      prevAward() {
+        if (this.ceremonyIdx > 0) {
+          this.ceremonyIdx--;
+          this.renderCeremonySlide();
+        }
+      }
+
+      finishCeremony() {
+        this.navigate('final');
+        this.renderGrandFinal();
+      }
+
+      // ================= SECTION LE GRAND FINAL (SACRE SUPRÊME) ================= //
+
+      renderGrandFinal() {
+        const trophyWins = {};
+        this.candidates.forEach(c => trophyWins[c] = { count: 0, awards: [] });
+
+        this.questions.forEach((qTitle, qIdx) => {
+          const tally = {};
+          this.candidates.forEach(c => tally[c] = 0);
+          Object.values(this.votes).forEach(resp => {
+            const v = resp[qIdx];
+            if (v && tally[v] !== undefined) tally[v]++;
+          });
+
+          let qWinner = this.candidates[0];
+          let maxV = -1;
+          Object.entries(tally).forEach(([cand, count]) => {
+            if (count > maxV) {
+              maxV = count;
+              qWinner = cand;
+            }
+          });
+
+          if (trophyWins[qWinner]) {
+            trophyWins[qWinner].count++;
+            trophyWins[qWinner].awards.push(qTitle);
+          }
+        });
+
+        const ranking = Object.entries(trophyWins).sort((a, b) => b[1].count - a[1].count);
+        const supremeWinner = ranking[0];
+
+        document.getElementById('champion-name').textContent = supremeWinner ? supremeWinner[0] : "L'Élu";
+        document.getElementById('champion-trophies-count').textContent = `Couronné avec ${supremeWinner ? supremeWinner[1].count : 0} Trophée(s) d'or au total !`;
+
+        const tagsContainer = document.getElementById('champion-tags');
+        tagsContainer.innerHTML = '';
+        if (supremeWinner && supremeWinner[1].awards.length > 0) {
+          supremeWinner[1].awards.forEach(a => {
+            const t = document.createElement('span');
+            t.className = 'text-[11px] bg-yellow-500/10 text-yellow-300 border border-yellow-500/30 px-2.5 py-0.5 rounded-full';
+            t.textContent = a;
+            tagsContainer.appendChild(t);
+          });
+        }
+
+        const podiumContainer = document.getElementById('podium-list');
+        podiumContainer.innerHTML = '';
+        ranking.forEach(([cand, data], index) => {
+          const card = document.createElement('div');
+          const isFirst = index === 0;
+          card.className = `p-3.5 rounded-2xl flex items-center justify-between border ${
+            isFirst ? 'bg-yellow-500/20 border-yellow-400 text-yellow-300 font-bold' : 'glass-panel border-stone-800 text-stone-300'
+          }`;
+          card.innerHTML = `
+            <div class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-black ${
+                index === 0 ? 'bg-yellow-400 text-stone-950' : index === 1 ? 'bg-slate-300 text-stone-950' : index === 2 ? 'bg-amber-700 text-stone-100' : 'bg-stone-800 text-stone-400'
+              }">${index + 1}</span>
+              <span class="text-sm font-semibold">${cand}</span>
+            </div>
+            <div class="text-xs font-serif font-bold text-yellow-400">
+              ${data.count} Award${data.count > 1 ? 's' : ''} remporté(s)
+            </div>
+          `;
+          podiumContainer.appendChild(card);
+        });
+
+        this.sound.playFanfare();
+        this.launchVictoryConfetti();
+      }
+
+      // ================= SECTION ADMINISTRATION & DÉMO ================= //
+
+      renderAdmin() {
+        const shareInput = document.getElementById('share-link-input');
+        if (shareInput) shareInput.value = this.getShareUrl();
+
+        const tagsContainer = document.getElementById('admin-candidates-tags');
+        const countCandidateEl = document.getElementById('admin-candidates-count');
+        if (countCandidateEl) countCandidateEl.textContent = this.candidates.length;
+
+        if (tagsContainer) {
+          tagsContainer.innerHTML = '';
+          this.candidates.forEach(name => {
+            const badge = document.createElement('span');
+            badge.className = 'px-3 py-1 bg-stone-900 border border-stone-700 text-stone-200 text-xs rounded-xl flex items-center gap-2';
+            badge.innerHTML = `
+              <span>${name}</span>
+              <button onclick="app.adminRemoveCandidate('${name}')" class="text-stone-500 hover:text-red-400 font-bold">&times;</button>
+            `;
+            tagsContainer.appendChild(badge);
+          });
+        }
+
+        const questionsCountEl = document.getElementById('admin-questions-count');
+        if (questionsCountEl) questionsCountEl.textContent = this.questions.length;
+
+        const qContainer = document.getElementById('admin-questions-list');
+        if (qContainer) {
+          qContainer.innerHTML = '';
+          this.questions.forEach((q, idx) => {
+            const item = document.createElement('div');
+            item.className = 'p-3 bg-stone-900/60 border border-stone-800 rounded-xl flex items-center justify-between text-xs text-stone-300';
+            item.innerHTML = `
+              <span class="font-medium mr-2">${idx + 1}. ${q}</span>
+              <button onclick="app.adminRemoveQuestion(${idx})" class="text-stone-500 hover:text-red-400 px-2 font-bold flex-shrink-0">&times;</button>
+            `;
+            qContainer.appendChild(item);
+          });
+        }
+      }
+
+      adminAddCandidate() {
+        const input = document.getElementById('admin-new-candidate');
+        const val = input.value.trim();
+        if (!val) return;
+        if (!this.candidates.includes(val)) {
+          this.candidates.push(val);
+          this.saveStorage();
+          this.renderAdmin();
+        }
+        input.value = '';
+      }
+
+      adminRemoveCandidate(name) {
+        if (this.candidates.length <= 2) {
+          this.showModal("Action impossible", "Il faut conserver au moins 2 nominés.");
+          return;
+        }
+        this.candidates = this.candidates.filter(c => c !== name);
+        this.saveStorage();
+        this.renderAdmin();
+      }
+
+      adminAddQuestion() {
+        const input = document.getElementById('admin-new-question');
+        const val = input.value.trim();
+        if (!val) return;
+        this.questions.push(val);
+        this.saveStorage();
+        this.renderAdmin();
+        input.value = '';
+      }
+
+      adminRemoveQuestion(index) {
+        if (this.questions.length <= 1) {
+          this.showModal("Action impossible", "Il faut conserver au moins 1 question.");
+          return;
+        }
+        this.questions.splice(index, 1);
+        this.saveStorage();
+        this.renderAdmin();
+      }
+
+      resetDefaultQuestions() {
+        this.questions = [...DEFAULT_QUESTIONS];
+        this.saveStorage();
+        this.renderAdmin();
+        this.showModal("Questions réinitialisées", "La liste standard festive a été restaurée.");
+      }
+
+      injectDemoVotes() {
+        this.votes = {};
+        this.candidates.forEach(voter => {
+          this.votes[voter] = {};
+          this.questions.forEach((q, qIdx) => {
+            const randomCandidate = this.candidates[Math.floor(Math.random() * this.candidates.length)];
+            this.votes[voter][qIdx] = randomCandidate;
+          });
+        });
+
+        this.saveStorage();
+        this.showModal("Votes de démonstration prêts !", `Des votes ont été générés pour ${this.candidates.length} participants sur l'ensemble des questions. Vous pouvez tester la Cérémonie TV dès maintenant !`, 'sparkles');
+      }
+
+      clearVotesOnly() {
+        this.votes = {};
+        this.saveStorage();
+        this.showModal("Urne vidée", "Tous les votes ont été réinitialisés avec succès.");
+      }
+
+      // ================= EFFETS VISUELS & CONFETTIS ================= //
+
+      launchAwardConfetti() {
+        if (typeof confetti !== 'function') return;
+        confetti({
+          particleCount: 70,
+          spread: 80,
+          origin: { y: 0.6 },
+          colors: ['#facc15', '#eab308', '#ca8a04', '#ffffff', '#fbbf24']
+        });
+      }
+
+      launchVictoryConfetti() {
+        if (typeof confetti !== 'function') return;
+        const duration = 3.5 * 1000;
+        const end = Date.now() + duration;
+
+        const interval = setInterval(function() {
+          if (Date.now() > end) {
+            return clearInterval(interval);
+          }
+          confetti({
+            startVelocity: 30,
+            spread: 360,
+            ticks: 60,
+            origin: {
+              x: Math.random(),
+              y: Math.random() - 0.2
+            },
+            colors: ['#eab308', '#ca8a04', '#ffffff', '#ef4444', '#f59e0b']
+          });
+        }, 250);
+      }
+    }
+
+    // Instanciation globale
+    let app;
+    window.onload = function() {
+      app = new GatesAwardsApp();
+    };
+  </script>
+</body>
+</html>
