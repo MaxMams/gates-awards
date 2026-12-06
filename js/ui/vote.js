@@ -64,9 +64,12 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
 
   function formatVotePickLabel(q, val) {
     if (val === undefined || val === null) return 'Aucun choix';
-    if (q.type === 'choices') {
-      const item = (q.choices || [])[val];
-      return item ? item.label : 'Aucun choix';
+    if (q.type === 'choices' || q.type === 'duos') {
+      const choices = q.choices || [];
+      const item = choices[val];
+      if (!item) return 'Aucun choix';
+      const hasDupLabel = choices.filter((c) => c.label === item.label).length > 1;
+      return hasDupLabel && item.sub ? `${item.label} — ${item.sub}` : item.label;
     }
     const nom = NOMINEES[val];
     return nom ? nom.name : 'Aucun choix';
@@ -244,10 +247,12 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
 
     const qImgUrl = questionImages[q.id] || '';
     const selectedVal = userVotes[q.id];
-    const isPairChoices = q.type === 'choices' && (q.choices || []).some((ch) => Array.isArray(ch.pair) && ch.pair.length >= 2);
+    const isDuosQuestion =
+      q.type === 'duos' ||
+      (q.type === 'choices' && (q.choices || []).some((ch) => Array.isArray(ch.keys || ch.pair) && (ch.keys || ch.pair).length >= 2));
     let optionsHtml = '';
 
-    if (isPairChoices) {
+    if (isDuosQuestion) {
       const renderPairHalf = (nomKey) => {
         const nomIdx = NOMINEES.findIndex((n) => n.key === nomKey);
         const nom = nomIdx >= 0 ? NOMINEES[nomIdx] : null;
@@ -266,7 +271,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
 
       const pairsHtml = (q.choices || []).map((ch, idx) => {
         const isSel = selectedVal === idx;
-        const [k1, k2] = ch.pair || [];
+        const [k1, k2] = ch.keys || ch.pair || [];
         return `
           <button type="button" class="vote-pair-card ${isSel ? 'selected' : ''}" data-choice-idx="${idx}">
             <div class="vote-pair-split">
@@ -289,13 +294,27 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
       const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
       const choicesHtml = (q.choices || []).map((ch, idx) => {
         const isSel = selectedVal === idx;
+        let avatarHtml = '';
+        if (ch.key) {
+          const nomIdx = NOMINEES.findIndex((n) => n.key === ch.key);
+          const nom = nomIdx >= 0 ? NOMINEES[nomIdx] : null;
+          const photo = nomIdx >= 0 ? nomineePhotoUrls[nomIdx] : null;
+          const initial = nom ? nom.name.charAt(0) : String(ch.label || '?').charAt(0).toUpperCase();
+          avatarHtml = `
+            <span class="vote-choice-avatar ${photo ? 'has-photo' : ''}" aria-hidden="true">
+              <img class="vote-choice-avatar-img" src="${photo || ''}" alt="${nom ? nom.name : ch.label}" />
+              <span class="vote-choice-avatar-mono">${initial}</span>
+            </span>
+          `;
+        }
         return `
-          <button type="button" class="vote-choice-card ${isSel ? 'selected' : ''}" data-choice-idx="${idx}">
-            <span class="vote-choice-key">${isSel ? '✓' : (letters[idx] || idx + 1)}</span>
+          <button type="button" class="vote-choice-card ${ch.key ? 'has-avatar' : ''} ${isSel ? 'selected' : ''}" data-choice-idx="${idx}">
+            ${avatarHtml}
             <span class="vote-choice-body">
               <span class="vote-choice-label">${ch.label}</span>
               ${ch.sub ? `<span class="vote-choice-sub">${ch.sub}</span>` : ''}
             </span>
+            <span class="vote-choice-key">${isSel ? '✓' : (letters[idx] || idx + 1)}</span>
           </button>
         `;
       }).join('');
@@ -364,7 +383,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
 
     const btnNext = document.getElementById('btn-vote-next');
 
-    if (isPairChoices) {
+    if (isDuosQuestion) {
       const allPairCards = Array.from(voteStage.querySelectorAll('.vote-pair-card'));
       allPairCards.forEach((card) => {
         card.addEventListener('click', () => {

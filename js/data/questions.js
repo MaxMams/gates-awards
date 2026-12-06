@@ -1,42 +1,10 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CHAPITRES & QUESTIONS (PRÊT POUR 60–70 QUESTIONS)
+   DONNÉES DE VOTE — CHAPITRES I & II (31 QUESTIONS · PRÊT POUR 60–70)
    =========================================================================
-   GUIDE RAPIDE POUR AJOUTER VOS QUESTIONS :
-
-   1. Format A — Grille Photos des nominés (`type: 'nominees'`) :
-      {
-        id: 'identifiant_unique_2026',      // Clé unique (sert aussi en BDD Supabase)
-        chapter: 'sport',                   // ID d'un chapitre de VOTE_CHAPTERS
-        type: 'nominees',
-        badge: 'Chapitre I · Catégorie',
-        title: 'Titre de la question',
-        desc: 'Sous-titre ou contexte affiché sous le titre.',
-        emoji: '⚽',
-        defaultHint: 'Texte sous l’emoji',
-        // Optionnel : restreindre la grille à certains nominés (clés : yohann, mathias, mateo, jujumax, maxime, calvas, simon, maris, marilou)
-        // nominees: ['yohann', 'mathias', 'mateo'],
-        // Optionnel : surnoms affichés sous chaque photo
-        // nicknames: { yohann: 'L’élégance', mathias: 'El Pistolero' },
-        // Optionnel : image d'illustration hébergée dans ./questions/
-        // image: './questions/foot_2026.jpg'
-      }
-
-   2. Format B — Cartes Texte / Duos Split-Photo / Anecdotes / Trolls (`type: 'choices'`) :
-      {
-        id: 'identifiant_unique_2026',
-        chapter: 'anecdotes',
-        type: 'choices',
-        badge: 'Chapitre III · Culte 2026',
-        title: 'Titre de la question',
-        desc: 'Contexte de la catégorie.',
-        emoji: '🎙️',
-        defaultHint: 'Illustration',
-        choices: [
-          { label: 'Option 1', sub: 'Sous-texte optionnel' },
-          // Pour un affichage Duo Split-Photo (2 portraits côte à côte séparés par un filet doré) :
-          { label: 'Mathias × Mateo', sub: 'Le duo Narbonnais', pair: ['mathias', 'mateo'] }
-        ]
-      }
+   FORMATS SUPPORTÉS :
+   1. `type: 'nominees'` — Grille photo des 9 nominés (optionnel : `nicknames`, `nominees`, `image`)
+   2. `type: 'duos'`     — Cartes duo split-screen (`choices: [{ keys: ['a','b'], label, sub }]`)
+   3. `type: 'choices'`  — Cartes texte élégantes (optionnel : `key` pour afficher la mini-photo ronde)
    ========================================================================= */
 
 export const VOTE_CHAPTERS = [
@@ -51,22 +19,8 @@ export const VOTE_CHAPTERS = [
     id: 'groupe',
     num: 'Chapitre II',
     short: 'Chap. II · Groupe',
-    title: 'Vie de Groupe',
-    subtitle: 'Les grands classiques, les dossiers et les vérités qui fâchent.'
-  },
-  {
-    id: 'anecdotes',
-    num: 'Chapitre III',
-    short: 'Chap. III · 2026',
-    title: 'Anecdotes & Délire 2026',
-    subtitle: 'Répliques cultes, galères de l’année et troll officiel.'
-  },
-  {
-    id: 'finale',
-    num: 'Chapitre IV',
-    short: 'Chap. IV · Finale',
-    title: 'La Grande Finale',
-    subtitle: 'Le vote suprême de cette Édition 4.'
+    title: 'Vie de Groupe & Caractère',
+    subtitle: 'Les grands classiques, les habitudes cultes et les vérités qui fâchent.'
   }
 ];
 
@@ -98,20 +52,20 @@ export const VOTE_QUESTIONS = [
   {
     id: 'paire_foot_2026',
     chapter: 'sport',
-    type: 'choices',
+    type: 'duos',
     badge: 'Chapitre I · Duo de Choc',
     title: 'Meilleure paire en 2vs2 au football',
     desc: 'Quel duo fait trembler tout le terrain dès que les équipes tombent ?',
     emoji: '🤝',
     defaultHint: 'Illustration Duo 2vs2',
     choices: [
-      { label: 'Mathias × Mateo', sub: 'Le duo Narbonnais', pair: ['mathias', 'mateo'] },
-      { label: 'Maxime × Yohann', sub: 'Vitesse & élégance', pair: ['maxime', 'yohann'] },
-      { label: 'Mathias × Maxime', sub: 'Attaque totale', pair: ['mathias', 'maxime'] },
-      { label: 'Yohann × Mateo', sub: 'Technique & vision', pair: ['yohann', 'mateo'] },
-      { label: 'Simon × Marilou', sub: 'Chien et chat', pair: ['simon', 'marilou'] },
-      { label: 'Calvas × Julien-Maxime', sub: 'Le duo improbable parisien', pair: ['calvas', 'jujumax'] },
-      { label: 'Mathias × Julien-Maxime', sub: 'Le duo dominicain', pair: ['mathias', 'jujumax'] }
+      { keys: ['mathias', 'mateo'], label: 'Mathias × Mateo', sub: 'Le duo Narbonnais' },
+      { keys: ['maxime', 'yohann'], label: 'Maxime × Yohann', sub: 'Vitesse & élégance' },
+      { keys: ['mathias', 'maxime'], label: 'Mathias × Maxime', sub: 'Attaque totale' },
+      { keys: ['yohann', 'mateo'], label: 'Yohann × Mateo', sub: 'Technique & vision' },
+      { keys: ['simon', 'marilou'], label: 'Simon × Marilou', sub: 'Chien et chat' },
+      { keys: ['calvas', 'jujumax'], label: 'Calvas × Julien-Maxime', sub: 'Le duo improbable parisien' },
+      { keys: ['mathias', 'jujumax'], label: 'Mathias × Julien-Maxime', sub: 'Le duo dominicain' }
     ]
   },
   {
@@ -153,7 +107,7 @@ export const VOTE_QUESTIONS = [
     type: 'nominees',
     badge: 'Chapitre I · Beach-Volley',
     title: 'Plus nul au beach-volley',
-    desc: 'Services dans le filet, réceptions sur la voiture et mauvaise foi sous le soleil.',
+    desc: 'Services dans le filet, réceptions improbables et mauvaise foi sous le soleil.',
     emoji: '🏖️',
     defaultHint: 'Illustration Sable'
   },
@@ -219,95 +173,203 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE II — VIE DE GROUPE
+     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (19 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'maladroit_2026',
     chapter: 'groupe',
     type: 'nominees',
-    badge: 'Chapitre II · Format Photo Classique',
+    badge: 'Chapitre II · Maladresse',
     title: 'Award du plus maladroit',
-    desc: 'Qui a enchaîné le plus de chutes improbables, de verres renversés ou de gaffes légendaires cette année ?',
+    desc: 'Chutes improbables, verres renversés et gaffes légendaires accumulées cette année.',
     emoji: '🍌',
     defaultHint: 'Illustration Maladresse'
+  },
+  {
+    id: 'cuisinier_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Gastronomie',
+    title: 'Meilleur cuisinier du groupe',
+    desc: 'Celui ou celle à qui l’on confie les fourneaux les yeux fermés pour sauver le repas.',
+    emoji: '👨‍🍳',
+    defaultHint: 'Illustration Cuisine'
+  },
+  {
+    id: 'retard_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Ponctualité',
+    title: 'Personne la plus en retard',
+    desc: '« J’arrive dans 5 minutes » envoyé alors que la douche n’est même pas encore prise.',
+    emoji: '⏰',
+    defaultHint: 'Illustration Retard'
+  },
+  {
+    id: 'rat_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Trésorerie',
+    title: 'Award du plus gros rat',
+    desc: 'Experts du centime près, des Lydia oubliés et des économies de bout de chandelle.',
+    emoji: '🐀',
+    defaultHint: 'Illustration Économie'
+  },
+  {
+    id: 'drole_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Humour',
+    title: 'Personne la plus drôle',
+    desc: 'Vannes qui tombent toujours juste, répartie naturelle et fous rires garantis.',
+    emoji: '😂',
+    defaultHint: 'Illustration Humour'
   },
   {
     id: 'forceur_2026',
     chapter: 'groupe',
     type: 'choices',
-    badge: 'Chapitre II · Format Anecdote',
-    title: 'Award du plus gros forceur 2026',
-    desc: 'Chacun sa spécialité pour ne jamais lâcher l’affaire. Qui mérite la médaille cette année ?',
+    badge: 'Chapitre II · Insistance',
+    title: 'Award du plus gros forceur',
+    desc: 'Chacun sa spécialité pour ne jamais lâcher l’affaire. Qui mérite le trophée en 2026 ?',
     emoji: '📢',
     defaultHint: 'Illustration Forceur',
     choices: [
-      { label: 'Mathias', sub: 'Pour lancer un Fortnite ou sortir en boîte' },
-      { label: 'Mateo', sub: 'Pour s’inscrire à toutes les courses possibles' },
-      { label: 'Yohann', sub: 'Pour manger des cordons bleus' },
-      { label: 'Simon', sub: 'Pour ses approches légendaires en soirée' },
-      { label: 'Marilou', sub: 'Pour ses tests de personnalité & animés' },
-      { label: 'Maxime', sub: 'Pour ses colis Vinted à poster' }
-    ]
-  },
-
-  /* -----------------------------------------------------------------------
-     CHAPITRE III — ANECDOTES & DÉLIRE 2026
-     ----------------------------------------------------------------------- */
-  {
-    id: 'replique_2026',
-    chapter: 'anecdotes',
-    type: 'choices',
-    badge: 'Chapitre III · Culte 2026',
-    title: 'Réplique de l’année 2026',
-    desc: 'Exemples à remplacer par vos vraies punchlines de 2026 dès que tu me les donnes !',
-    emoji: '🎙️',
-    defaultHint: 'Illustration Réplique',
-    choices: [
-      { label: '« Cette année c’est la nôtre, pas la vôtre »', sub: 'Mathias & Simon' },
-      { label: '« OH OUIIIII »', sub: 'Yohann' },
-      { label: '« J’ai laissé mon cerveau en 2025 »', sub: 'Maxime' },
-      { label: '« Sous couscous royal »', sub: 'Mathias' }
+      { key: 'mathias', label: 'Mathias', sub: 'Pour lancer un Fortnite' },
+      { key: 'mateo', label: 'Mateo', sub: 'Manger au Pacific' },
+      { key: 'marilou', label: 'Marilou', sub: 'Pour ses animés' },
+      { key: 'simon', label: 'Simon', sub: 'Envers les sœurs et cousines de ses amis' },
+      { key: 'mathias', label: 'Mathias', sub: 'Farmer des awards en Thaïlande (RP clochard pour gagner l’award du clodo)' }
     ]
   },
   {
-    id: 'troll_calvas',
-    chapter: 'anecdotes',
-    type: 'choices',
-    badge: 'Chapitre III · Question Troll Officielle',
-    title: 'Award du plus gros tricheur que cette terre ait connu',
-    desc: 'Un scrutin 100 % impartial et totalement démocratique. (Format Troll façon #72)',
-    emoji: '🃏',
-    defaultHint: 'Illustration Troll',
-    choices: [
-      { label: 'Calvas', sub: 'La légende originale' },
-      { label: 'Calvas le Gendarme', sub: 'Au-dessus des lois' },
-      { label: 'Calvasaurus Rex', sub: 'Espèce protégée' },
-      { label: 'Le gars achetable au Ralva', sub: 'Option pâté du grand-père' },
-      { label: 'Calvas (encore lui)', sub: 'Parce qu’il n’y avait pas débat' }
-    ]
-  },
-  {
-    id: 'soiree_2026',
-    chapter: 'anecdotes',
+    id: 'fantome_messages_2026',
+    chapter: 'groupe',
     type: 'nominees',
-    badge: 'Chapitre III · Ambiance Nocturne',
-    title: 'Award du roi de la soirée',
-    desc: 'Toujours le premier sur la piste, le dernier debout et le garant des meilleurs fous rires.',
-    emoji: '🥂',
-    defaultHint: 'Illustration Soirée'
+    badge: 'Chapitre II · Communication',
+    title: 'Personne qui ne répond jamais aux messages',
+    desc: 'Vu il y a 3 jours, réponse prévue l’année prochaine (ou jamais).',
+    emoji: '👻',
+    defaultHint: 'Illustration Fantôme'
   },
-
-  /* -----------------------------------------------------------------------
-     CHAPITRE IV — LA GRANDE FINALE
-     ----------------------------------------------------------------------- */
   {
-    id: 'gate_or_2026',
-    chapter: 'finale',
+    id: 'doberman_2026',
+    chapter: 'groupe',
     type: 'nominees',
-    badge: 'Chapitre IV · Trophée Suprême',
-    title: 'Grand Gâté d’Or 2026',
-    desc: 'Le sacre ultime de cette Édition 4 : qui mérite de succéder à Yohann et d’entrer dans l’histoire ?',
-    emoji: '👑',
-    defaultHint: 'Trophée Suprême 2026'
+    badge: 'Chapitre II · Caractère',
+    title: 'Award du doberman du groupe',
+    desc: 'Toujours prêt à mordre sur un débat, une action litigieuse ou une provocation.',
+    emoji: '🐕',
+    defaultHint: 'Illustration Doberman'
+  },
+  {
+    id: 'gentil_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Bienveillance',
+    title: 'Personne la plus gentille',
+    desc: 'Toujours là pour rendre service, arranger tout le monde et garder la bonne humeur.',
+    emoji: '💛',
+    defaultHint: 'Illustration Gentillesse'
+  },
+  {
+    id: 'pire_conducteur_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Route',
+    title: 'Pire conducteur de voiture',
+    desc: 'Trajectoires créatives, freinages tardifs et passagers agrippés à la poignée.',
+    emoji: '🚗',
+    defaultHint: 'Illustration Conduite'
+  },
+  {
+    id: 'gros_mangeur_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Appétit',
+    title: 'Award du plus gros mangeur',
+    desc: 'Pacific, KFC, BK, McDo…',
+    emoji: '🍔',
+    defaultHint: 'Illustration Appétit'
+  },
+  {
+    id: 'tetu_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Caractère',
+    title: 'Award du plus têtu',
+    desc: 'Même face à une preuve vidéo en 4K, impossible de lui faire lâcher son point de vue.',
+    emoji: '🐂',
+    defaultHint: 'Illustration Têtu'
+  },
+  {
+    id: 'pire_cuisinier_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Cuisine',
+    title: 'Celui qui cuisine le moins bien',
+    desc: 'Pâtes trop cuites, poêle qui fume et commandes Uber Eats en urgence.',
+    emoji: '🔥',
+    defaultHint: 'Illustration Cuisine'
+  },
+  {
+    id: 'romantique_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Cœur',
+    title: 'Personne la plus romantique',
+    desc: 'Petites attentions, grands gestes et âme de poète assumée (ou cachée).',
+    emoji: '🌹',
+    defaultHint: 'Illustration Romantisme'
+  },
+  {
+    id: 'mauvais_perdant_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Fair-Play',
+    title: 'Plus mauvais perdant',
+    desc: 'C’est la faute du terrain, du vent, de la manette ou de l’arbitre — jamais la sienne.',
+    emoji: '😤',
+    defaultHint: 'Illustration Mauvais Perdant'
+  },
+  {
+    id: 'tete_en_lair_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Mémoire',
+    title: 'Award de la personne la plus tête en l’air',
+    desc: 'Clés oubliées, affaires perdues et questions posées deux minutes après la réponse.',
+    emoji: '☁️',
+    defaultHint: 'Illustration Tête en l’air'
+  },
+  {
+    id: 'voiture_squattee_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Taxi Officiel',
+    title: 'Personne à qui on utilise tout le temps la voiture',
+    desc: 'Le chauffeur officiel du groupe : toujours sollicité pour les sorties et les retours.',
+    emoji: '🔑',
+    defaultHint: 'Illustration Voiture'
+  },
+  {
+    id: 'bavard_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Débit Vocal',
+    title: 'Award du plus bavard',
+    desc: 'Impossible d’en placer une : histoires à tiroirs et vocaux de 6 minutes.',
+    emoji: '🗣️',
+    defaultHint: 'Illustration Bavard'
+  },
+  {
+    id: 'desorganise_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Logistique',
+    title: 'Personne la moins organisée',
+    desc: 'Valise faite 10 minutes avant le départ et planning 100 % improvisation.',
+    emoji: '🌀',
+    defaultHint: 'Illustration Organisation'
   }
 ];
