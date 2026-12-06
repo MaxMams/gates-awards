@@ -1,0 +1,75 @@
+/* =========================================================================
+   1. DESIGN TOKENS, RESET & TYPOGRAPHIES
+   ========================================================================= */
+:root {
+  --obsidian: #050506;
+  --charcoal-glass: rgba(14, 13, 12, 0.72);
+  --charcoal-deep: rgba(9, 8, 8, 0.94);
+  --champagne: #F3E3BC;
+  --gold: #D4AF37;
+  --bronze: #8C6226;
+  --ivory: #EFECE6;
+  --stone: #968E82;
+  --hairline: rgba(212, 175, 55, 0.18);
+  --hairline-strong: rgba(243, 227, 188, 0.36);
+
+  --font-serif: "Cinzel", "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-editorial: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-display: "Syne", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --ease-cinema: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --letterbox-h: 22px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background: var(--obsidian);
+  color: var(--ivory);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(212, 175, 55, 0.28) #050506;
+}
+
+body {
+  background: var(--obsidian);
+  color: var(--ivory);
+  overflow-x: hidden;
+  min-height: 100vh;
+  cursor: default;
+}
+
+body.modal-open {
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.is-hidden {
+  display: none !important;
+}

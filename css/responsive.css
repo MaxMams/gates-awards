@@ -1,0 +1,458 @@
+/* =========================================================================
+   7. RESPONSIVE (TABLETTES & MOBILES PORTRAIT 320px–600px)
+   ========================================================================= */
+@media (max-width: 1120px) {
+  .nav-chapters {
+    position: static;
+    transform: none;
+    order: 3;
+    margin: 8px auto 0;
+  }
+
+  .top-nav {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+}
+
+@media (max-width: 980px) {
+  .vote-nom-card {
+    flex: 0 1 calc((100% - 32px) / 3);
+  }
+}
+
+@media (max-width: 860px) {
+  .progress-rail {
+    display: none;
+  }
+
+  .top-nav {
+    padding: calc(10px + env(safe-area-inset-top)) 14px 8px;
+  }
+
+  .chapter-pill {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    padding: 6px 11px;
+  }
+
+  .archive-slide {
+    padding: calc(96px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));
+  }
+
+  .archive-grid-3 {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 12px;
+  }
+
+  .archive-left,
+  .archive-right {
+    align-items: center;
+    text-align: center;
+    max-width: 440px;
+  }
+
+  .archive-eyebrow {
+    margin-bottom: 6px;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+  }
+
+  .archive-eyebrow::after {
+    display: none;
+  }
+
+  .archive-name-row {
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+
+  .archive-name {
+    font-size: clamp(32px, 9.2vw, 52px);
+  }
+
+  .crown-emblem {
+    width: 26px;
+    height: 26px;
+  }
+
+  .archive-tag {
+    font-size: 8.5px;
+    letter-spacing: 0.14em;
+    padding: 4px 11px;
+  }
+
+  .cinema-frame {
+    height: clamp(230px, 38dvh, 330px);
+    max-width: 72vw;
+    border-radius: 12px;
+  }
+
+  .archive-copy {
+    font-size: 13px;
+    line-height: 1.5;
+    margin-bottom: 6px;
+    max-width: 340px;
+  }
+
+  .archive-meta-strip {
+    display: none;
+  }
+
+  .poster-roman {
+    font-size: 58px;
+    margin-bottom: -14px;
+  }
+
+  .poster-monogram {
+    width: 52px;
+    height: 52px;
+    font-size: 24px;
+    margin-bottom: 8px;
+  }
+
+  .poster-winner {
+    font-size: 18px;
+    margin-bottom: 10px;
+  }
+
+  .btn-upload-clip {
+    padding: 7px 11px;
+    font-size: 8.5px;
+  }
+
+  .poster-hint {
+    display: none;
+  }
+
+  .carousel-topbar {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .carousel-topbar-right {
+    position: static;
+  }
+
+  .vote-question-hero {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+
+  .vote-q-media {
+    max-width: 280px;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 780px) {
+  .dossier-split {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .dossier-portrait {
+    width: 158px;
+    max-width: 46vw;
+    margin: 0 auto;
+  }
+
+  .modal-card.dossier-card {
+    position: relative;
+    max-height: 88dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 18px 16px;
+  }
+
+  .modal-card.dossier-card .btn-close-modal {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 10;
+    background: rgba(9, 8, 8, 0.88);
+  }
+
+  .dossier-content .modal-head {
+    justify-content: center;
+    text-align: center;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+}
+
+@media (max-width: 600px) {
+  #scroll-track {
+    height: 600vh;
+  }
+
+  /* Navigation mobile ultra-propre sur 2 lignes compactes */
+  .top-nav {
+    padding: calc(10px + env(safe-area-inset-top)) 12px 6px;
+  }
+
+  .nav-monogram {
+    font-size: 17px;
+    letter-spacing: 0.1em;
+  }
+
+  .nav-edition {
+    display: none;
+  }
+
+  .nav-actions {
+    gap: 5px;
+  }
+
+  .nav-btn {
+    padding: 6px 9px;
+    font-size: 8.5px;
+    letter-spacing: 0.06em;
+    gap: 5px;
+  }
+
+  .nav-chapters {
+    padding: 3px;
+    gap: 2px;
+    margin-top: 6px;
+    max-width: 100%;
+  }
+
+  .chapter-pill {
+    font-size: 8.5px;
+    letter-spacing: 0.08em;
+    padding: 5px 10px;
+  }
+
+  /* Acte I — Ouverture calibrée smartphone */
+  .act1-inner {
+    padding: 38px 16px 0;
+  }
+
+  .hero-eyebrow {
+    font-size: 9px;
+    letter-spacing: 0.24em;
+    margin-bottom: 14px;
+  }
+
+  .hero-title {
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .hero-title-edition {
+    font-size: 13px;
+    letter-spacing: 0.34em;
+    padding-left: 0.34em;
+  }
+
+  .hero-title-main {
+    font-size: clamp(32px, 11vw, 48px);
+    letter-spacing: 0.07em;
+    line-height: 1.06;
+  }
+
+  .hero-roman-row {
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  .hero-roman {
+    font-size: 10px;
+    letter-spacing: 0.42em;
+    padding-left: 0.42em;
+  }
+
+  .btn-cinema-ghost {
+    padding: 12px 20px;
+    font-size: 9.5px;
+    letter-spacing: 0.15em;
+    gap: 8px;
+  }
+
+  .scroll-cue-label {
+    font-size: 8.5px;
+    letter-spacing: 0.16em;
+  }
+
+  .scroll-cue-line {
+    height: 32px;
+  }
+
+  /* Transitions & Acte III lisibles sans coupure moche */
+  .tension-phrase {
+    width: 92vw;
+    padding: 0 6px;
+  }
+
+  .tension-kicker {
+    font-size: 9px;
+    letter-spacing: 0.22em;
+    margin-bottom: 10px;
+  }
+
+  .tension-line {
+    font-size: clamp(23px, 7vw, 34px);
+    letter-spacing: 0.05em;
+    line-height: 1.16;
+  }
+
+  .intro-bridge-line {
+    font-size: clamp(20px, 6vw, 30px);
+    letter-spacing: 0.04em;
+    line-height: 1.24;
+  }
+
+  /* Acte II — Contrôles vidéo bien calés dans le cadre 9:16 */
+  .frame-timecode {
+    top: 10px;
+    left: 11px;
+    right: 11px;
+    font-size: 8px;
+    letter-spacing: 0.08em;
+  }
+
+  .corner {
+    width: 11px;
+    height: 11px;
+  }
+  .corner-tl { top: 7px; left: 7px; }
+  .corner-tr { top: 7px; right: 7px; }
+  .corner-bl { bottom: 7px; left: 7px; }
+  .corner-br { bottom: 7px; right: 7px; }
+
+  .frame-controls {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    gap: 6px;
+  }
+
+  .frame-ctrl-btn {
+    padding: 5px 8px;
+    font-size: 8px;
+    letter-spacing: 0.06em;
+  }
+
+  /* Acte IV — Hub 2026 & Carrousel 3D spécial téléphone */
+  .act4-scroll {
+    align-items: flex-start;
+    padding-top: 76px;
+  }
+
+  .vote-nominees-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .vote-nom-card {
+    flex: none;
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+    border-radius: 11px;
+  }
+
+  .vote-nom-bottom {
+    left: 7px;
+    right: 7px;
+    bottom: 7px;
+  }
+
+  .vote-nom-name {
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
+  }
+
+  .vote-nom-sub {
+    font-size: 8px;
+    -webkit-line-clamp: 1;
+  }
+
+  .vote-nom-check {
+    top: 6px;
+    right: 6px;
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+  }
+
+  .vote-choices-list {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .vote-choice-card {
+    padding: 13px 14px;
+  }
+
+  .vote-choice-label {
+    font-size: 13.5px;
+  }
+
+  .vote-question-hero {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .vote-q-media {
+    max-width: 180px;
+  }
+
+  .vote-q-title {
+    font-size: 20px;
+  }
+
+  .vote-q-desc {
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 375px) {
+  .nav-btn {
+    padding: 5px 7px;
+    font-size: 8px;
+  }
+
+  .chapter-pill {
+    padding: 5px 8px;
+    font-size: 8px;
+  }
+
+  .nom-card {
+    width: 138px;
+  }
+
+  .carousel-stage {
+    height: 222px;
+  }
+
+  .vote-nom-name {
+    font-size: 9.5px;
+  }
+}
+
+@media (max-height: 690px) and (max-width: 600px) {
+  .cinema-frame {
+    height: clamp(200px, 34dvh, 260px);
+  }
+
+  .archive-copy {
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-item {
+    animation: none;
+    transform: none;
+    opacity: 1;
+  }
+  .frame-poster::before,
+  .scroll-cue-line::after {
+    animation: none;
+  }
+}

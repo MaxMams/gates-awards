@@ -1,0 +1,168 @@
+/* =========================================================================
+   DONNÉES OFFICIELLES — NOMINÉS, PORTAILS & MÉTADONNÉES ARCHIVES
+   ========================================================================= */
+
+export const ARCHIVE_YEARS = ['2023', '2024', '2025'];
+
+export const ARCHIVE_TITLES = {
+  '2023': 'ARCHIVE 2023 · MATEO',
+  '2024': 'ARCHIVE 2024 · MATHIAS',
+  '2025': 'ARCHIVE 2025 · YOHANN'
+};
+
+export const NOMINEE_PHOTO_FILES = {
+  yohann: 'YOHANN.PNG',
+  mathias: 'MATHIAS.PNG',
+  mateo: 'MATEO.PNG',
+  jujumax: 'JUJUMAX.PNG',
+  maxime: 'MAXIME.PNG',
+  calvas: 'CALVAS.PNG',
+  simon: 'SIMONUS.PNG',
+  maris: 'MARIS.PNG',
+  marilou: 'MARILOU.PNG'
+};
+
+export const NOMINEE_PHOTO_ALIASES = {
+  calvas: ['calvas', 'calva'],
+  simon: ['simonus', 'simon']
+};
+
+export const NOMINEES = [
+  {
+    key: 'yohann',
+    no: '01',
+    name: 'YOHANN',
+    role: 'reigning',
+    status: 'Vainqueur 2025 · Tenant du titre',
+    captionSub: 'Vainqueur 2025 · Tenant du titre',
+    mood: 'Roi en titre · Patron de l’Espace Beach',
+    work: 'Master 2 STAPS Lyon · Padel & Tennis',
+    bio: [
+      'Porté en triomphe lors de la cérémonie 2025, Yohann remet sa couronne en jeu pour cette Édition 4.',
+      'Master 2 STAPS à Lyon, redoutable au padel comme au football et grand amateur de cordons bleus, il arrive avec le statut de favori à battre.'
+    ]
+  },
+  {
+    key: 'mathias',
+    no: '02',
+    name: 'MATHIAS',
+    role: 'champion',
+    status: 'Vainqueur 2024 · Le Douanier',
+    captionSub: 'Vainqueur 2024 · Le Douanier',
+    mood: 'El Pistolero · Célébration Champomy',
+    work: 'Douanes · Bench & Globe-trotter',
+    bio: [
+      'Vainqueur mémorable de l’édition 2024, bouteille de Champomy en main et passeport toujours rempli du Panama à la Thaïlande.',
+      'Puissance à la salle (107,5 kg au bench, muscle up) et répliques cultes garanties à chaque soirée.'
+    ]
+  },
+  {
+    key: 'mateo',
+    no: '03',
+    name: 'MATEO',
+    role: 'champion',
+    status: 'Vainqueur 2023 · L’Originel',
+    captionSub: 'Vainqueur 2023 · L’Originel',
+    mood: 'Multi-marathonien · Technique pure',
+    work: 'Licence STAPS · Running & Padel',
+    bio: [
+      'Premier nom gravé dans l’histoire des Gâtés Awards en 2023 avec son entrée légendaire par le rideau.',
+      'Capable d’enchaîner les marathons et un 50 km tout en brillant au foot et au padel.'
+    ]
+  },
+  {
+    key: 'jujumax',
+    no: '04',
+    name: 'JULIEN-MAXIME',
+    role: 'nominee',
+    status: 'Nominé 2026 · L’Endurant',
+    captionSub: 'Nominé 2026 · L’Endurant',
+    mood: 'Moteur inépuisable',
+    work: 'Running · Ekiden & Football',
+    bio: [
+      'Toujours prêt à répondre présent sur les courses collectives comme sur le terrain de football.',
+      'Un cardio solide, un mental fiable et une vraie carte à jouer pour cette Édition 4.'
+    ]
+  },
+  {
+    key: 'maxime',
+    no: '05',
+    name: 'MAXIME',
+    role: 'nominee',
+    status: 'Nominé 2026 · La Vitesse',
+    captionSub: 'Nominé 2026 · La Vitesse',
+    mood: 'Montagne · Trail & Business',
+    work: 'Pic Aneto · Maratrail · Vinted',
+    bio: [
+      'L’homme des sommets et des longs trails, entre l’ascension du Pic Aneto, les Ekiden et les pointes de vitesse sur le terrain.',
+      'Également architecte des Gâtés Awards et roi incontesté des colis Vinted.'
+    ]
+  },
+  {
+    key: 'calvas',
+    no: '06',
+    name: 'CALVAS',
+    role: 'nominee',
+    status: 'Nominé 2026 · Le Gendarme',
+    captionSub: 'Nominé 2026 · Le Gendarme',
+    mood: 'La Brute · Fair-play relatif',
+    work: 'Gendarmerie Nationale',
+    bio: [
+      'Après avoir décroché le concours de la gendarmerie, Calvas revient défendre sa légende sur cette Édition 4.',
+      'Célèbre pour son engagement physique, sa tenue militaire en rando et ses règles très personnelles en jeu de société.'
+    ]
+  },
+  {
+    key: 'simon',
+    no: '07',
+    name: 'SIMON',
+    role: 'nominee',
+    status: 'Nominé 2026 · La Bête',
+    captionSub: 'Nominé 2026 · La Bête',
+    mood: 'Coach officiel · Showman',
+    work: 'Montage Vidéo & Coaching',
+    bio: [
+      'Coach autoproclamé au tennis, au padel et au ping-pong, Simonus est une machine à anecdotes mémorables.',
+      'Toujours dans les bons coups, de la salle de montage aux retours de soirée épiques.'
+    ]
+  },
+  {
+    key: 'maris',
+    no: '08',
+    name: 'MARIS',
+    role: 'nominee',
+    status: 'Nominé 2026 · Le Moteur',
+    captionSub: 'Nominé 2026 · Le Moteur',
+    mood: 'Énergie pure · Esprit d’équipe',
+    work: 'Sport & Bonne Humeur',
+    bio: [
+      'Présence incontournable du groupe, toujours partant pour relever un défi sportif ou mettre le feu à la soirée.',
+      'Un outsider très sérieux pour bousculer la hiérarchie des anciens champions en 2026.'
+    ]
+  },
+  {
+    key: 'marilou',
+    no: '09',
+    name: 'MARILOU',
+    role: 'nominee',
+    status: 'Nominée 2026 · La Force Pure',
+    captionSub: 'Nominée 2026 · La Force Pure',
+    mood: 'Gros biceps · Tests de personnalité',
+    work: 'Salle · Animés & Compétition',
+    bio: [
+      'La force pure du groupe, redoutable à la salle comme en 2vs2 à la plage.',
+      'Incollable sur les tests de personnalité et prête à décrocher le premier sacre historique de sa carrière.'
+    ]
+  }
+];
+
+export const PORTALS = {
+  ceremony: {
+    eyebrow: 'PROJECTION GRAND ÉCRAN 16:9',
+    title: 'Mode Cérémonie 16:9',
+    lines: [
+      'Mode scène pensé pour la télé ou le vidéoprojecteur du réveillon : révélations du podium en 3 temps, gel du classement, statistiques bonus et couronnement du vainqueur 2026.',
+      'Tous les repères visuels et sonores de cette ouverture sont prêts à enchaîner sur ce module.'
+    ]
+  }
+};
