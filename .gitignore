@@ -1,0 +1,8 @@
+# Fichiers système
+.DS_Store
+Thumbs.db
+
+# Environnement & secrets (prêt pour Supabase / Vercel)
+.env
+.env.local
+.vercel
