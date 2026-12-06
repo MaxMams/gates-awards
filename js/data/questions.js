@@ -21,7 +21,7 @@
         // image: './questions/foot_2026.jpg'
       }
 
-   2. Format B — Cartes Texte / Anecdotes / Duos / Trolls (`type: 'choices'`) :
+   2. Format B — Cartes Texte / Duos Split-Photo / Anecdotes / Trolls (`type: 'choices'`) :
       {
         id: 'identifiant_unique_2026',
         chapter: 'anecdotes',
@@ -33,7 +33,8 @@
         defaultHint: 'Illustration',
         choices: [
           { label: 'Option 1', sub: 'Sous-texte optionnel' },
-          { label: 'Option 2', sub: 'Sous-texte optionnel' }
+          // Pour un affichage Duo Split-Photo (2 portraits côte à côte séparés par un filet doré) :
+          { label: 'Mathias × Mateo', sub: 'Le duo Narbonnais', pair: ['mathias', 'mateo'] }
         ]
       }
    ========================================================================= */
@@ -71,15 +72,15 @@ export const VOTE_CHAPTERS = [
 
 export const VOTE_QUESTIONS = [
   /* -----------------------------------------------------------------------
-     CHAPITRE I — SPORT & COMPÉTITION
+     CHAPITRE I — SPORT & COMPÉTITION (12 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'foot_2026',
     chapter: 'sport',
     type: 'nominees',
-    badge: 'Chapitre I · Format Photo + Surnoms',
-    title: 'Meilleur joueur de football 2026',
-    desc: 'Qui a régné sur le terrain cette année ? (Exemple Format A avec surnoms sous les photos)',
+    badge: 'Chapitre I · Le Ballon Rond',
+    title: 'Meilleur joueur de football',
+    desc: 'Qui a régné sur le terrain cette année entre finesse, pressing et buts décisifs ?',
     emoji: '⚽',
     defaultHint: 'Illustration Football',
     nicknames: {
@@ -98,19 +99,123 @@ export const VOTE_QUESTIONS = [
     id: 'paire_foot_2026',
     chapter: 'sport',
     type: 'choices',
-    badge: 'Chapitre I · Format Cartes Texte',
+    badge: 'Chapitre I · Duo de Choc',
     title: 'Meilleure paire en 2vs2 au football',
-    desc: 'Quel duo fait le plus peur quand les équipes tombent ? (Exemple Format B pour duos & équipes)',
+    desc: 'Quel duo fait trembler tout le terrain dès que les équipes tombent ?',
     emoji: '🤝',
     defaultHint: 'Illustration Duo 2vs2',
     choices: [
-      { label: 'Mathias × Mateo', sub: 'La connexion 2023–2024' },
-      { label: 'Maxime × Yohann', sub: 'Vitesse & élégance' },
-      { label: 'Mathias × Maxime', sub: 'Attaque totale' },
-      { label: 'Yohann × Mateo', sub: 'Technique & padel IQ' },
-      { label: 'Simon × Marilou', sub: 'Le duo imprévisible' },
-      { label: 'Calvas × Maris', sub: 'Pressing infini' }
+      { label: 'Mathias × Mateo', sub: 'Le duo Narbonnais', pair: ['mathias', 'mateo'] },
+      { label: 'Maxime × Yohann', sub: 'Vitesse & élégance', pair: ['maxime', 'yohann'] },
+      { label: 'Mathias × Maxime', sub: 'Attaque totale', pair: ['mathias', 'maxime'] },
+      { label: 'Yohann × Mateo', sub: 'Technique & vision', pair: ['yohann', 'mateo'] },
+      { label: 'Simon × Marilou', sub: 'Chien et chat', pair: ['simon', 'marilou'] },
+      { label: 'Calvas × Julien-Maxime', sub: 'Le duo improbable parisien', pair: ['calvas', 'jujumax'] },
+      { label: 'Mathias × Julien-Maxime', sub: 'Le duo dominicain', pair: ['mathias', 'jujumax'] }
     ]
+  },
+  {
+    id: 'babyfoot_2026',
+    chapter: 'sport',
+    type: 'nominees',
+    badge: 'Chapitre I · Baby-Foot',
+    title: 'Meilleur joueur au baby-foot',
+    desc: 'Roulettes interdites ou frappes chirurgicales : qui commande les barres sans pitié ?',
+    emoji: '⚽',
+    defaultHint: 'Illustration Baby-Foot'
+  },
+  {
+    id: 'padel_2026',
+    chapter: 'sport',
+    type: 'nominees',
+    badge: 'Chapitre I · Padel',
+    title: 'Meilleur joueur de padel',
+    desc: 'Vitre, vibora et smash par 3 : qui est le vrai patron de la piste cette année ?',
+    emoji: '🏓',
+    defaultHint: 'Illustration Padel',
+    nicknames: {
+      simon: 'Le coach officiel'
+    }
+  },
+  {
+    id: 'beach_fort_2026',
+    chapter: 'sport',
+    type: 'nominees',
+    badge: 'Chapitre I · Beach-Volley',
+    title: 'Plus fort au beach-volley',
+    desc: 'Plongeons dans le sable, blocs propres et attaques imparables : le roi du filet.',
+    emoji: '🏐',
+    defaultHint: 'Illustration Beach-Volley'
+  },
+  {
+    id: 'beach_nul_2026',
+    chapter: 'sport',
+    type: 'nominees',
+    badge: 'Chapitre I · Beach-Volley',
+    title: 'Plus nul au beach-volley',
+    desc: 'Services dans le filet, réceptions sur la voiture et mauvaise foi sous le soleil.',
+    emoji: '🏖️',
+    defaultHint: 'Illustration Sable'
+  },
+  {
+    id: 'pongiste_2026',
+    chapter: 'sport',
+    type: 'nominees',
+    badge: 'Chapitre I · Tennis de Table',
+    title: 'Meilleur pongiste',
+    desc: 'Effets coupés, top-spins et nerfs d’acier à la table : qui tient la raquette d’or ?',
+    emoji: '🏓',
+    defaultHint: 'Illustration Ping-Pong'
+  },
+  {
+    id: 'flechettes_2026',
+    chapter: 'sport',
+    type: 'nominees',
+    badge: 'Chapitre I · Précision',
+    title: 'Meilleur joueur aux fléchettes',
+    desc: 'Triple 20 sous pression ou fléchette dans le mur : qui a le bras le plus sûr ?',
+    emoji: '🎯',
+    defaultHint: 'Illustration Fléchettes'
+  },
+  {
+    id: 'bowling_2026',
+    chapter: 'sport',
+    type: 'nominees',
+    badge: 'Chapitre I · Bowling',
+    title: 'Meilleur joueur au bowling',
+    desc: 'Strikes en série, effets maîtrisés et célébrations dignes d’une finale mondiale.',
+    emoji: '🎳',
+    defaultHint: 'Illustration Bowling'
+  },
+  {
+    id: 'salle_regulier_2026',
+    chapter: 'sport',
+    type: 'nominees',
+    badge: 'Chapitre I · Musculation',
+    title: 'Plus régulier à la salle',
+    desc: 'Jamais d’excuse, toujours présent sous les barres du 1er janvier au 31 décembre.',
+    emoji: '🏋️',
+    defaultHint: 'Illustration Salle'
+  },
+  {
+    id: 'course_longue_2026',
+    chapter: 'sport',
+    type: 'nominees',
+    badge: 'Chapitre I · Endurance',
+    title: 'Meilleur coureur longue distance',
+    desc: 'Kilomètres avalés, cardio infini et allure métronomique quand tout le monde lâche.',
+    emoji: '🏃',
+    defaultHint: 'Illustration Running'
+  },
+  {
+    id: 'randonneur_2026',
+    chapter: 'sport',
+    type: 'nominees',
+    badge: 'Chapitre I · Montagne',
+    title: 'Plus grand randonneur de l’année',
+    desc: 'Dénivelé positif, sommets avalés et sac à dos toujours prêt pour l’aventure.',
+    emoji: '⛰️',
+    defaultHint: 'Illustration Randonnée'
   },
 
   /* -----------------------------------------------------------------------

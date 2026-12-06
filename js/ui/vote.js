@@ -244,9 +244,48 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
 
     const qImgUrl = questionImages[q.id] || '';
     const selectedVal = userVotes[q.id];
+    const isPairChoices = q.type === 'choices' && (q.choices || []).some((ch) => Array.isArray(ch.pair) && ch.pair.length >= 2);
     let optionsHtml = '';
 
-    if (q.type === 'choices') {
+    if (isPairChoices) {
+      const renderPairHalf = (nomKey) => {
+        const nomIdx = NOMINEES.findIndex((n) => n.key === nomKey);
+        const nom = nomIdx >= 0 ? NOMINEES[nomIdx] : null;
+        const photo = nomIdx >= 0 ? nomineePhotoUrls[nomIdx] : null;
+        const initial = nom ? nom.name.charAt(0) : String(nomKey || '?').charAt(0).toUpperCase();
+        const altName = nom ? nom.name : nomKey;
+        return `
+          <div class="vote-pair-half ${photo ? 'has-photo' : ''}">
+            <img class="vote-pair-photo" src="${photo || ''}" alt="${altName}" />
+            <div class="vote-pair-placeholder">
+              <span class="vote-pair-mono">${initial}</span>
+            </div>
+          </div>
+        `;
+      };
+
+      const pairsHtml = (q.choices || []).map((ch, idx) => {
+        const isSel = selectedVal === idx;
+        const [k1, k2] = ch.pair || [];
+        return `
+          <button type="button" class="vote-pair-card ${isSel ? 'selected' : ''}" data-choice-idx="${idx}">
+            <div class="vote-pair-split">
+              ${renderPairHalf(k1)}
+              ${renderPairHalf(k2)}
+            </div>
+            <span class="vote-pair-divider" aria-hidden="true"></span>
+            <div class="vote-nom-grad"></div>
+            <div class="vote-nom-inner-frame"></div>
+            <span class="vote-nom-check">✓</span>
+            <div class="vote-pair-bottom">
+              <p class="vote-pair-name">${ch.label}</p>
+              ${ch.sub ? `<p class="vote-pair-sub">${ch.sub}</p>` : ''}
+            </div>
+          </button>
+        `;
+      }).join('');
+      optionsHtml = `<div class="vote-pairs-grid">${pairsHtml}</div>`;
+    } else if (q.type === 'choices') {
       const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
       const choicesHtml = (q.choices || []).map((ch, idx) => {
         const isSel = selectedVal === idx;
@@ -325,7 +364,26 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
 
     const btnNext = document.getElementById('btn-vote-next');
 
-    if (q.type === 'choices') {
+    if (isPairChoices) {
+      const allPairCards = Array.from(voteStage.querySelectorAll('.vote-pair-card'));
+      allPairCards.forEach((card) => {
+        card.addEventListener('click', () => {
+          const picked = Number(card.dataset.choiceIdx);
+          userVotes[q.id] = picked;
+          saveVotesToStorage();
+          allPairCards.forEach((c) => {
+            const isMatch = c === card;
+            c.classList.toggle('selected', isMatch);
+            c.classList.remove('just-selected');
+            if (isMatch) {
+              void c.offsetWidth;
+              c.classList.add('just-selected');
+            }
+          });
+          if (btnNext) btnNext.style.opacity = '1';
+        });
+      });
+    } else if (q.type === 'choices') {
       const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
       const allChoiceCards = Array.from(voteStage.querySelectorAll('.vote-choice-card'));
       allChoiceCards.forEach((card) => {
