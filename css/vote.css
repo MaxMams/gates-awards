@@ -8,6 +8,9 @@
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   background-color: #050506;
   background-image:
     radial-gradient(ellipse 75% 55% at 50% 15%, rgba(140, 98, 38, 0.20) 0%, rgba(9, 8, 8, 0.98) 62%, #050506 100%);
@@ -15,6 +18,12 @@
   transform: scale(1.02);
   pointer-events: none;
   transition: opacity 0.42s var(--ease-cinema), transform 0.45s var(--ease-cinema);
+}
+
+.vote-overlay::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .vote-overlay.open {

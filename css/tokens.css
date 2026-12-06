@@ -40,8 +40,8 @@ html {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(212, 175, 55, 0.28) #050506;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 body {
@@ -50,6 +50,15 @@ body {
   overflow-x: hidden;
   min-height: 100vh;
   cursor: default;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 body.modal-open {
