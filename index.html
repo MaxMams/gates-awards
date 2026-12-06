@@ -2021,6 +2021,187 @@
       text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
     }
 
+    .vote-nom-sub {
+      margin-top: 3px;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      color: var(--champagne);
+      opacity: 0.88;
+      line-height: 1.25;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Format B : Cartes texte élégantes (anecdotes, répliques, duos, trolls) */
+    .vote-choices-list {
+      width: 100%;
+      max-width: 820px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .vote-choice-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+      border-radius: 14px;
+      border: 1px solid rgba(212, 175, 55, 0.22);
+      background: rgba(15, 14, 13, 0.88);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.3s var(--ease-cinema), border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.3s ease;
+    }
+
+    .vote-choice-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(243, 227, 188, 0.48);
+      background: rgba(24, 21, 18, 0.94);
+    }
+
+    .vote-choice-card.selected {
+      border: 1.5px solid var(--champagne);
+      background: radial-gradient(ellipse 90% 80% at 15% 50%, rgba(212, 175, 55, 0.16) 0%, rgba(16, 15, 13, 0.96) 75%);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.75), 0 0 24px rgba(212, 175, 55, 0.22);
+    }
+
+    .vote-choice-key {
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 175, 55, 0.36);
+      background: rgba(5, 5, 6, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--champagne);
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .vote-choice-card.selected .vote-choice-key {
+      background: linear-gradient(135deg, var(--champagne), var(--gold));
+      border-color: var(--champagne);
+      color: #080706;
+    }
+
+    .vote-choice-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .vote-choice-label {
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      font-weight: 500;
+      line-height: 1.35;
+      color: var(--ivory);
+    }
+
+    .vote-choice-sub {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--stone);
+      line-height: 1.4;
+    }
+
+    .vote-choice-card.selected .vote-choice-sub {
+      color: var(--champagne);
+      opacity: 0.9;
+    }
+
+    /* Écran de transition de chapitre */
+    .vote-chapter-card {
+      width: 100%;
+      max-width: 680px;
+      margin: clamp(24px, 8vh, 72px) auto 0;
+      padding: clamp(30px, 5vw, 52px) clamp(22px, 4vw, 44px);
+      border-radius: 20px;
+      border: 1px solid var(--hairline-strong);
+      background:
+        radial-gradient(ellipse 85% 65% at 50% 0%, rgba(212, 175, 55, 0.18) 0%, rgba(12, 11, 10, 0.94) 72%);
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.8);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .vote-chapter-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .vote-chapter-title {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: clamp(28px, 4.4vw, 48px);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--champagne);
+      line-height: 1.06;
+      text-shadow: 0 0 28px rgba(212, 175, 55, 0.28);
+    }
+
+    .vote-chapter-sub {
+      font-size: 14.5px;
+      font-weight: 300;
+      line-height: 1.6;
+      color: rgba(239, 236, 230, 0.8);
+      max-width: 460px;
+    }
+
+    .vote-chapter-meta {
+      margin-top: 4px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+      background: rgba(5, 5, 6, 0.55);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--stone);
+    }
+
+    .vote-intro-resume {
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--champagne);
+    }
+
+    .vote-summary-chap {
+      margin-top: 10px;
+      padding: 4px 2px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+      border-bottom: 1px solid var(--hairline);
+    }
+
     .vote-nav-bar {
       width: 100%;
       display: flex;
@@ -2070,6 +2251,15 @@
       font-size: 15px;
       letter-spacing: 0.08em;
       color: var(--champagne);
+    }
+
+    .vote-topbar-edition {
+      display: inline-block;
+    }
+
+    .btn-vote-action {
+      margin-top: 0;
+      padding: 14px 30px;
     }
 
     /* =========================================================================
@@ -2588,7 +2778,15 @@
        ========================================================================= */
     @media (max-width: 1120px) {
       .nav-chapters {
-        display: none;
+        position: static;
+        transform: none;
+        order: 3;
+        margin: 8px auto 0;
+      }
+
+      .top-nav {
+        flex-wrap: wrap;
+        row-gap: 4px;
       }
     }
 
@@ -2603,26 +2801,37 @@
         display: none;
       }
 
+      .top-nav {
+        padding: calc(10px + env(safe-area-inset-top)) 14px 8px;
+      }
+
+      .chapter-pill {
+        font-size: 9px;
+        letter-spacing: 0.12em;
+        padding: 6px 11px;
+      }
+
       .archive-slide {
-        padding: 72px 20px 34px;
+        padding: calc(96px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));
       }
 
       .archive-grid-3 {
         grid-template-columns: 1fr;
         justify-items: center;
-        gap: 16px;
+        gap: 12px;
       }
 
       .archive-left,
       .archive-right {
         align-items: center;
         text-align: center;
-        max-width: 460px;
+        max-width: 440px;
       }
 
       .archive-eyebrow {
-        margin-bottom: 8px;
-        font-size: 9.5px;
+        margin-bottom: 6px;
+        font-size: 9px;
+        letter-spacing: 0.2em;
       }
 
       .archive-eyebrow::after {
@@ -2631,26 +2840,36 @@
 
       .archive-name-row {
         justify-content: center;
-        margin-bottom: 8px;
+        gap: 10px;
+        margin-bottom: 6px;
       }
 
       .archive-name {
-        font-size: clamp(38px, 10vw, 56px);
+        font-size: clamp(32px, 9.2vw, 52px);
+      }
+
+      .crown-emblem {
+        width: 26px;
+        height: 26px;
       }
 
       .archive-tag {
-        font-size: 9px;
-        padding: 5px 12px;
+        font-size: 8.5px;
+        letter-spacing: 0.14em;
+        padding: 4px 11px;
       }
 
       .cinema-frame {
-        height: min(38vh, 320px);
+        height: clamp(230px, 38dvh, 330px);
+        max-width: 72vw;
+        border-radius: 12px;
       }
 
       .archive-copy {
-        font-size: 13.5px;
-        line-height: 1.55;
-        margin-bottom: 10px;
+        font-size: 13px;
+        line-height: 1.5;
+        margin-bottom: 6px;
+        max-width: 340px;
       }
 
       .archive-meta-strip {
@@ -2658,24 +2877,24 @@
       }
 
       .poster-roman {
-        font-size: 62px;
+        font-size: 58px;
         margin-bottom: -14px;
       }
 
       .poster-monogram {
-        width: 56px;
-        height: 56px;
-        font-size: 26px;
-        margin-bottom: 10px;
+        width: 52px;
+        height: 52px;
+        font-size: 24px;
+        margin-bottom: 8px;
       }
 
       .poster-winner {
-        font-size: 20px;
-        margin-bottom: 12px;
+        font-size: 18px;
+        margin-bottom: 10px;
       }
 
       .btn-upload-clip {
-        padding: 8px 12px;
+        padding: 7px 11px;
         font-size: 8.5px;
       }
 
@@ -2685,7 +2904,7 @@
 
       .carousel-topbar {
         flex-direction: column;
-        gap: 10px;
+        gap: 8px;
       }
 
       .carousel-topbar-right {
@@ -2698,79 +2917,306 @@
       }
 
       .vote-q-media {
-        max-width: 300px;
+        max-width: 280px;
         margin: 0 auto;
-      }
-    }
-
-    @media (max-width: 600px) {
-      .top-nav {
-        padding: 14px 14px;
-      }
-
-      .nav-edition {
-        display: none;
-      }
-
-      .nav-btn {
-        padding: 7px 10px;
-        font-size: 9px;
-        letter-spacing: 0.1em;
-      }
-
-      .countdown-grid {
-        grid-template-columns: repeat(4, minmax(58px, 1fr));
-        width: 100%;
-        max-width: 340px;
-      }
-
-      .carousel-stage {
-        height: 265px;
-      }
-
-      .nom-card {
-        width: 166px;
-      }
-
-      .carousel-caption {
-        width: 210px;
-        flex: 0 0 210px;
-      }
-
-      .btn-passer-vote {
-        padding: 15px 28px;
-        font-size: 11px;
-      }
-
-      .dossier-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .act4-scroll {
-        align-items: flex-start;
-        padding-top: 76px;
-      }
-
-      .vote-nom-card {
-        flex: 0 1 calc((100% - 16px) / 2);
-        min-width: 135px;
       }
     }
 
     @media (max-width: 780px) {
       .dossier-split {
         grid-template-columns: 1fr;
-        gap: 18px;
+        gap: 14px;
       }
 
       .dossier-portrait {
-        max-width: 210px;
+        width: 158px;
+        max-width: 46vw;
         margin: 0 auto;
       }
 
       .modal-card.dossier-card {
-        max-height: 90vh;
+        position: relative;
+        max-height: 88dvh;
         overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 18px 16px;
+      }
+
+      .modal-card.dossier-card .btn-close-modal {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 10;
+        background: rgba(9, 8, 8, 0.88);
+      }
+
+      .dossier-content .modal-head {
+        justify-content: center;
+        text-align: center;
+        padding-bottom: 12px;
+        margin-bottom: 12px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      #scroll-track {
+        height: 600vh;
+      }
+
+      /* Navigation mobile ultra-propre sur 2 lignes compactes */
+      .top-nav {
+        padding: calc(10px + env(safe-area-inset-top)) 12px 6px;
+      }
+
+      .nav-monogram {
+        font-size: 17px;
+        letter-spacing: 0.1em;
+      }
+
+      .nav-edition {
+        display: none;
+      }
+
+      .nav-actions {
+        gap: 5px;
+      }
+
+      .nav-btn {
+        padding: 6px 9px;
+        font-size: 8.5px;
+        letter-spacing: 0.06em;
+        gap: 5px;
+      }
+
+      .nav-chapters {
+        padding: 3px;
+        gap: 2px;
+        margin-top: 6px;
+        max-width: 100%;
+      }
+
+      .chapter-pill {
+        font-size: 8.5px;
+        letter-spacing: 0.08em;
+        padding: 5px 10px;
+      }
+
+      /* Acte I — Ouverture calibrée smartphone */
+      .act1-inner {
+        padding: 38px 16px 0;
+      }
+
+      .hero-eyebrow {
+        font-size: 9px;
+        letter-spacing: 0.24em;
+        margin-bottom: 14px;
+      }
+
+      .hero-title {
+        gap: 8px;
+        margin-bottom: 20px;
+      }
+
+      .hero-title-edition {
+        font-size: 13px;
+        letter-spacing: 0.34em;
+        padding-left: 0.34em;
+      }
+
+      .hero-title-main {
+        font-size: clamp(32px, 11vw, 48px);
+        letter-spacing: 0.07em;
+        line-height: 1.06;
+      }
+
+      .hero-roman-row {
+        gap: 12px;
+        margin-top: 8px;
+      }
+
+      .hero-roman {
+        font-size: 10px;
+        letter-spacing: 0.42em;
+        padding-left: 0.42em;
+      }
+
+      .btn-cinema-ghost {
+        padding: 12px 20px;
+        font-size: 9.5px;
+        letter-spacing: 0.15em;
+        gap: 8px;
+      }
+
+      .scroll-cue-label {
+        font-size: 8.5px;
+        letter-spacing: 0.16em;
+      }
+
+      .scroll-cue-line {
+        height: 32px;
+      }
+
+      /* Transitions & Acte III lisibles sans coupure moche */
+      .tension-phrase {
+        width: 92vw;
+        padding: 0 6px;
+      }
+
+      .tension-kicker {
+        font-size: 9px;
+        letter-spacing: 0.22em;
+        margin-bottom: 10px;
+      }
+
+      .tension-line {
+        font-size: clamp(23px, 7vw, 34px);
+        letter-spacing: 0.05em;
+        line-height: 1.16;
+      }
+
+      .intro-bridge-line {
+        font-size: clamp(20px, 6vw, 30px);
+        letter-spacing: 0.04em;
+        line-height: 1.24;
+      }
+
+      /* Acte II — Contrôles vidéo bien calés dans le cadre 9:16 */
+      .frame-timecode {
+        top: 10px;
+        left: 11px;
+        right: 11px;
+        font-size: 8px;
+        letter-spacing: 0.08em;
+      }
+
+      .corner {
+        width: 11px;
+        height: 11px;
+      }
+      .corner-tl { top: 7px; left: 7px; }
+      .corner-tr { top: 7px; right: 7px; }
+      .corner-bl { bottom: 7px; left: 7px; }
+      .corner-br { bottom: 7px; right: 7px; }
+
+      .frame-controls {
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+        gap: 6px;
+      }
+
+      .frame-ctrl-btn {
+        padding: 5px 8px;
+        font-size: 8px;
+        letter-spacing: 0.06em;
+      }
+
+      /* Acte IV — Hub 2026 & Carrousel 3D spécial téléphone */
+      .act4-scroll {
+        align-items: flex-start;
+        padding-top: 76px;
+      }
+
+      .vote-nominees-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 9px;
+      }
+
+      .vote-nom-card {
+        flex: none;
+        min-width: 0;
+        max-width: none;
+        width: 100%;
+        border-radius: 11px;
+      }
+
+      .vote-nom-bottom {
+        left: 7px;
+        right: 7px;
+        bottom: 7px;
+      }
+
+      .vote-nom-name {
+        font-size: 11.5px;
+        letter-spacing: 0.04em;
+      }
+
+      .vote-nom-sub {
+        font-size: 8px;
+        -webkit-line-clamp: 1;
+      }
+
+      .vote-nom-check {
+        top: 6px;
+        right: 6px;
+        width: 20px;
+        height: 20px;
+        font-size: 11px;
+      }
+
+      .vote-choices-list {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .vote-choice-card {
+        padding: 13px 14px;
+      }
+
+      .vote-choice-label {
+        font-size: 13.5px;
+      }
+
+      .vote-question-hero {
+        padding: 14px;
+        gap: 12px;
+      }
+
+      .vote-q-media {
+        max-width: 180px;
+      }
+
+      .vote-q-title {
+        font-size: 20px;
+      }
+
+      .vote-q-desc {
+        font-size: 12.5px;
+      }
+    }
+
+    @media (max-width: 375px) {
+      .nav-btn {
+        padding: 5px 7px;
+        font-size: 8px;
+      }
+
+      .chapter-pill {
+        padding: 5px 8px;
+        font-size: 8px;
+      }
+
+      .nom-card {
+        width: 138px;
+      }
+
+      .carousel-stage {
+        height: 222px;
+      }
+
+      .vote-nom-name {
+        font-size: 9.5px;
+      }
+    }
+
+    @media (max-height: 690px) and (max-width: 600px) {
+      .cinema-frame {
+        height: clamp(200px, 34dvh, 260px);
+      }
+
+      .archive-copy {
+        font-size: 12px;
       }
     }
 
@@ -3180,17 +3626,19 @@
       <p class="vote-intro-kicker">Scrutin Officiel · Édition 4</p>
       <h2 class="vote-intro-title">Bienvenue dans <em>l’espace des votes</em></h2>
       <p class="vote-intro-sub">Attribuez votre voix pour chaque catégorie des Gâtés Awards 2026.</p>
+      <p id="vote-intro-resume" class="vote-intro-resume" style="display:none"></p>
       <div class="vote-intro-bar"><div id="vote-intro-fill" class="vote-intro-fill"></div></div>
       <button type="button" id="btn-skip-vote-intro" class="btn-cinema-ghost">Commencer maintenant →</button>
+      <button type="button" id="btn-reset-votes" class="link-subtle" style="display:none; margin-top:10px;">↺ Recommencer à zéro</button>
     </div>
 
     <div class="vote-topbar">
       <button type="button" id="btn-exit-vote" class="btn-muted-sm">← Retour</button>
       <div class="vote-progress-wrap">
-        <span id="vote-progress-lbl" class="vote-progress-lbl">Question 1 / 4</span>
+        <span id="vote-progress-lbl" class="vote-progress-lbl">Question 1 / 8</span>
         <div class="vote-progress-track"><div id="vote-progress-fill" class="vote-progress-fill"></div></div>
       </div>
-      <span class="nav-edition" style="display:inline-block;">Édition 4</span>
+      <span id="vote-chap-pill" class="nav-edition vote-topbar-edition">Chap. I</span>
     </div>
 
     <div id="vote-stage" class="vote-stage"></div>
@@ -3347,189 +3795,302 @@
     </div>
   </div>
 
-  <input type="file" id="hidden-video-input" class="sr-file" accept="video/*,.mov,.mp4,.webm" tabindex="-1" />
-  <input type="file" id="hidden-photo-input" class="sr-file" accept="image/*" multiple tabindex="-1" />
-  <input type="file" id="hidden-single-photo-input" class="sr-file" accept="image/*" tabindex="-1" />
-  <input type="file" id="hidden-question-img-input" class="sr-file" accept="image/*" tabindex="-1" />
-  <div id="toast" class="toast" aria-live="polite"></div>
+  <!-- Toast de confirmation discret -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Sélecteurs de fichiers cachés (vidéos, photos nominés, images de catégories) -->
+  <input type="file" id="hidden-video-input" class="sr-file" accept="video/*,.mov,.mp4" />
+  <input type="file" id="hidden-photo-input" class="sr-file" accept="image/*" multiple />
+  <input type="file" id="hidden-single-photo-input" class="sr-file" accept="image/*" />
+  <input type="file" id="hidden-question-img-input" class="sr-file" accept="image/*" />
 
   <script>
     (() => {
       'use strict';
 
       /* =======================================================================
-         1. DONNÉES OFFICIELLES (ORDRE : YOHANN -> MATHIAS -> MATEO -> ...)
+         1. DONNÉES : NOMINÉS, CHAPITRES, QUESTIONS DE VOTE & PORTAILS
          ======================================================================= */
       const NOMINEES = [
         {
-          no: '01',
           key: 'yohann',
+          no: '01',
           name: 'YOHANN',
           role: 'reigning',
           status: 'Vainqueur 2025 · Tenant du titre',
-          captionSub: 'Vainqueur 2025\nTenant du titre',
-          mood: 'Patron en titre',
-          work: 'M2 STAPS Lyon · Espace Beach',
+          captionSub: 'Vainqueur 2025 · Tenant du titre',
+          mood: 'Roi en titre · Patron de l’Espace Beach',
+          work: 'Master 2 STAPS Lyon · Padel & Tennis',
           bio: [
-            'Champion en titre, Master 2 STAPS à Lyon et ancien de Decathlon.',
-            'Après un été à gérer l’Espace Beach de Narbonne-Plage, il remet sa couronne en jeu.',
-            'Attention : il a pris goût au trophée et ne compte pas le lâcher facilement.'
+            'Porté en triomphe lors de la cérémonie 2025, Yohann remet sa couronne en jeu pour cette Édition 4.',
+            'Master 2 STAPS à Lyon, redoutable au padel comme au football et grand amateur de cordons bleus, il arrive avec le statut de favori à battre.'
           ]
         },
         {
-          no: '02',
           key: 'mathias',
+          no: '02',
           name: 'MATHIAS',
           role: 'champion',
           status: 'Vainqueur 2024 · Le Douanier',
-          captionSub: 'Vainqueur 2024\nLe Douanier',
-          mood: 'Globe-trotter marseillais',
-          work: 'Douanier · Panama / Thaïlande',
+          captionSub: 'Vainqueur 2024 · Le Douanier',
+          mood: 'El Pistolero · Célébration Champomy',
+          work: 'Douanes · Bench & Globe-trotter',
           bio: [
-            'Douanier marseillais le jour, globe-trotter professionnel le reste de l’année.',
-            'Entre le Panama, la République dominicaine et la Thaïlande, il passe plus de temps à l’aéroport qu’en France.',
-            'Vainqueur 2024, prêt à fouiller vos bagages pour récupérer son titre.'
+            'Vainqueur mémorable de l’édition 2024, bouteille de Champomy en main et passeport toujours rempli du Panama à la Thaïlande.',
+            'Puissance à la salle (107,5 kg au bench, muscle up) et répliques cultes garanties à chaque soirée.'
           ]
         },
         {
-          no: '03',
           key: 'mateo',
+          no: '03',
           name: 'MATEO',
           role: 'champion',
-          status: 'Vainqueur 2023 · Premier sacre',
-          captionSub: 'Vainqueur 2023\nPremier sacre',
-          mood: 'Machine d’endurance',
-          work: 'Auchan · 50 km & Padel',
+          status: 'Vainqueur 2023 · L’Originel',
+          captionSub: 'Vainqueur 2023 · L’Originel',
+          mood: 'Multi-marathonien · Technique pure',
+          work: 'Licence STAPS · Running & Padel',
           bio: [
-            'Légende de la première édition, pilier chez Auchan et véritable machine à courir.',
-            'Multi-marathonien qui claque des 50 km pour le plaisir et forme un duo redoutable au padel avec Yohann.',
-            'Si un Award se gagne à l’endurance, vous pouvez déjà lui donner.'
+            'Premier nom gravé dans l’histoire des Gâtés Awards en 2023 avec son entrée légendaire par le rideau.',
+            'Capable d’enchaîner les marathons et un 50 km tout en brillant au foot et au padel.'
           ]
         },
         {
-          no: '04',
           key: 'jujumax',
-          name: 'JUJUMAX',
+          no: '04',
+          name: 'JULIEN-MAXIME',
           role: 'nominee',
-          status: 'Goûts de luxe · VIP',
-          captionSub: 'Goûts de luxe\nVIP',
-          mood: 'Prestige & Soirées',
-          work: 'Futur prof de golf',
+          status: 'Nominé 2026 · L’Endurant',
+          captionSub: 'Nominé 2026 · L’Endurant',
+          mood: 'Moteur inépuisable',
+          work: 'Running · Ekiden & Football',
           bio: [
-            'Futur prof de golf aux goûts de luxe assumés et au compte en banque aussi solide que son swing.',
-            'Amateur de belles adresses, de prestige et de grandes soirées, il transforme chaque sortie en événement VIP.',
-            'Le prétendant le plus classe du tapis rouge.'
+            'Toujours prêt à répondre présent sur les courses collectives comme sur le terrain de football.',
+            'Un cardio solide, un mental fiable et une vraie carte à jouer pour cette Édition 4.'
           ]
         },
         {
-          no: '05',
           key: 'maxime',
+          no: '05',
           name: 'MAXIME',
           role: 'nominee',
-          status: 'Podium 2023 · 2024 · 2025 · L’Éternel Second',
-          captionSub: 'Podium 2023 · 2024 · 2025\nL’Éternel Second',
-          mood: 'Discipline & Vinted',
-          work: 'Coach sportif · Portel-des-Corbières',
+          status: 'Nominé 2026 · La Vitesse',
+          captionSub: 'Nominé 2026 · La Vitesse',
+          mood: 'Montagne · Trail & Business',
+          work: 'Pic Aneto · Maratrail · Vinted',
           bio: [
-            'Diplômé STAPS, futur coach sportif et abonné permanent à la salle entre deux trails et l’Espace Beach.',
-            'Mais son vrai business reste le trafic de colis sur Vinted… et de chats à Portel-des-Corbières.',
-            'Trois podiums d’affilée sans jamais toucher la première marche : 2026 est enfin l’année de la revanche.'
+            'L’homme des sommets et des longs trails, entre l’ascension du Pic Aneto, les Ekiden et les pointes de vitesse sur le terrain.',
+            'Également architecte des Gâtés Awards et roi incontesté des colis Vinted.'
           ]
         },
         {
-          no: '06',
           key: 'calvas',
+          no: '06',
           name: 'CALVAS',
           role: 'nominee',
-          status: 'Le Tricheur Officiel',
-          captionSub: 'Nominé 2026\nLe Tricheur Officiel',
-          mood: 'Ralva & Pâté du grand-père',
-          work: 'Gendarme & Tricheur pro',
+          status: 'Nominé 2026 · Le Gendarme',
+          captionSub: 'Nominé 2026 · Le Gendarme',
+          mood: 'La Brute · Fair-play relatif',
+          work: 'Gendarmerie Nationale',
           bio: [
-            'Désormais gendarme officiel — le plus beau paradoxe pour le tricheur officiel que toute la bande redoute.',
-            'Capable de réinventer les règles en pleine partie, mais totalement achetable avec du ralva ou le pâté de son grand-père.',
-            'Gardez un œil permanent sur ses bulletins de vote ce soir.'
+            'Après avoir décroché le concours de la gendarmerie, Calvas revient défendre sa légende sur cette Édition 4.',
+            'Célèbre pour son engagement physique, sa tenue militaire en rando et ses règles très personnelles en jeu de société.'
           ]
         },
         {
-          no: '07',
           key: 'simon',
-          name: 'SIMONUS BONNINGUS',
+          no: '07',
+          name: 'SIMON',
           role: 'nominee',
-          status: 'Commentateur officiel',
-          captionSub: 'Nominé 2026\nCommentateur officiel',
-          mood: 'Micro & Fourchette',
-          work: 'Master validé · Prépa Gendarmerie',
+          status: 'Nominé 2026 · La Bête',
+          captionSub: 'Nominé 2026 · La Bête',
+          mood: 'Coach officiel · Showman',
+          work: 'Montage Vidéo & Coaching',
           bio: [
-            'Le plus diplômé de la bande avec son Master en poche, en route pour le concours de gendarmerie.',
-            'Commentateur officiel des Gâtés Awards, il manie aussi bien le micro que la fourchette.',
-            'Ne laissez jamais votre assiette sans surveillance près de lui.'
+            'Coach autoproclamé au tennis, au padel et au ping-pong, Simonus est une machine à anecdotes mémorables.',
+            'Toujours dans les bons coups, de la salle de montage aux retours de soirée épiques.'
           ]
         },
         {
-          no: '08',
           key: 'maris',
+          no: '08',
           name: 'MARIS',
           role: 'nominee',
-          status: 'Nominé 2026 · Énergie infinie',
-          captionSub: 'Nominé 2026\nÉnergie infinie',
-          mood: 'Rando & Triple STAPS',
-          work: '3e Licence STAPS en cours',
+          status: 'Nominé 2026 · Le Moteur',
+          captionSub: 'Nominé 2026 · Le Moteur',
+          mood: 'Énergie pure · Esprit d’équipe',
+          work: 'Sport & Bonne Humeur',
           bio: [
-            'Collectionneur officiel de diplômes : il attaque sa troisième licence STAPS comme si c’étaient des Pokémon.',
-            'Ultra chaud en course à pied, en rando et partant pour absolument n’importe quel délire.',
-            'L’énergie infinie de cette édition 2026.'
+            'Présence incontournable du groupe, toujours partant pour relever un défi sportif ou mettre le feu à la soirée.',
+            'Un outsider très sérieux pour bousculer la hiérarchie des anciens champions en 2026.'
           ]
         },
         {
-          no: '09',
           key: 'marilou',
+          no: '09',
           name: 'MARILOU',
           role: 'nominee',
-          status: 'Nominée 2026 · Fan d’animés',
-          captionSub: 'Nominée 2026\nFan d’animés',
-          mood: 'Animés & Pop-corn',
-          work: 'Étudiante Montpellier · Mega CGR',
+          status: 'Nominée 2026 · La Force Pure',
+          captionSub: 'Nominée 2026 · La Force Pure',
+          mood: 'Gros biceps · Tests de personnalité',
+          work: 'Salle · Animés & Compétition',
           bio: [
-            'La cousine de Mathias, étudiante à Montpellier et ancienne star du Mega CGR de Narbonne cet été.',
-            'Véritable encyclopédie des animés, capable d’enchaîner une saison entière en une nuit tout en taquinant Simon.',
-            'Prête à faire son entrée en mode personnage principal sur la scène 2026.'
+            'La force pure du groupe, redoutable à la salle comme en 2vs2 à la plage.',
+            'Incollable sur les tests de personnalité et prête à décrocher le premier sacre historique de sa carrière.'
           ]
+        }
+      ];
+
+      const VOTE_CHAPTERS = [
+        {
+          id: 'sport',
+          num: 'Chapitre I',
+          short: 'Chap. I · Sport',
+          title: 'Sport & Compétition',
+          subtitle: 'Terrain, salle, running et mauvaise foi sportive.'
+        },
+        {
+          id: 'groupe',
+          num: 'Chapitre II',
+          short: 'Chap. II · Groupe',
+          title: 'Vie de Groupe',
+          subtitle: 'Les grands classiques, les dossiers et les vérités qui fâchent.'
+        },
+        {
+          id: 'anecdotes',
+          num: 'Chapitre III',
+          short: 'Chap. III · 2026',
+          title: 'Anecdotes & Délire 2026',
+          subtitle: 'Répliques cultes, galères de l’année et troll officiel.'
+        },
+        {
+          id: 'finale',
+          num: 'Chapitre IV',
+          short: 'Chap. IV · Finale',
+          title: 'La Grande Finale',
+          subtitle: 'Le vote suprême de cette Édition 4.'
         }
       ];
 
       const VOTE_QUESTIONS = [
         {
-          id: 'maladroit',
-          badge: 'Catégorie 01 · Test Officiel',
+          id: 'foot_2026',
+          chapter: 'sport',
+          type: 'nominees',
+          badge: 'Chapitre I · Format Photo + Surnoms',
+          title: 'Meilleur joueur de football 2026',
+          desc: 'Qui a régné sur le terrain cette année ? (Exemple Format A avec surnoms sous les photos)',
+          emoji: '⚽',
+          defaultHint: 'Illustration Football',
+          nicknames: {
+            yohann: 'L’élégance',
+            mathias: 'El Pistolero',
+            mateo: 'Le joueur technique',
+            jujumax: 'L’endurant',
+            maxime: 'La vitesse',
+            calvas: 'La brute',
+            simon: 'La bête',
+            maris: 'Le moteur',
+            marilou: 'Gros biceps'
+          }
+        },
+        {
+          id: 'paire_foot_2026',
+          chapter: 'sport',
+          type: 'choices',
+          badge: 'Chapitre I · Format Cartes Texte',
+          title: 'Meilleure paire en 2vs2 au football',
+          desc: 'Quel duo fait le plus peur quand les équipes tombent ? (Exemple Format B pour duos & équipes)',
+          emoji: '🤝',
+          defaultHint: 'Illustration Duo 2vs2',
+          choices: [
+            { label: 'Mathias × Mateo', sub: 'La connexion 2023–2024' },
+            { label: 'Maxime × Yohann', sub: 'Vitesse & élégance' },
+            { label: 'Mathias × Maxime', sub: 'Attaque totale' },
+            { label: 'Yohann × Mateo', sub: 'Technique & padel IQ' },
+            { label: 'Simon × Marilou', sub: 'Le duo imprévisible' },
+            { label: 'Calvas × Maris', sub: 'Pressing infini' }
+          ]
+        },
+        {
+          id: 'maladroit_2026',
+          chapter: 'groupe',
+          type: 'nominees',
+          badge: 'Chapitre II · Format Photo Classique',
           title: 'Award du plus maladroit',
           desc: 'Qui a enchaîné le plus de chutes improbables, de verres renversés ou de gaffes légendaires cette année ?',
           emoji: '🍌',
-          defaultHint: 'Illustration de la catégorie'
+          defaultHint: 'Illustration Maladresse'
         },
         {
-          id: 'tricheur',
-          badge: 'Catégorie 02 · Fair-Play Relatif',
-          title: 'Award du plus gros tricheur',
-          desc: 'Règles réinventées en pleine partie, comptes arrangés ou bluff assumé jusqu’au bout.',
+          id: 'forceur_2026',
+          chapter: 'groupe',
+          type: 'choices',
+          badge: 'Chapitre II · Format Anecdote',
+          title: 'Award du plus gros forceur 2026',
+          desc: 'Chacun sa spécialité pour ne jamais lâcher l’affaire. Qui mérite la médaille cette année ?',
+          emoji: '📢',
+          defaultHint: 'Illustration Forceur',
+          choices: [
+            { label: 'Mathias', sub: 'Pour lancer un Fortnite ou sortir en boîte' },
+            { label: 'Mateo', sub: 'Pour s’inscrire à toutes les courses possibles' },
+            { label: 'Yohann', sub: 'Pour manger des cordons bleus' },
+            { label: 'Simon', sub: 'Pour ses approches légendaires en soirée' },
+            { label: 'Marilou', sub: 'Pour ses tests de personnalité & animés' },
+            { label: 'Maxime', sub: 'Pour ses colis Vinted à poster' }
+          ]
+        },
+        {
+          id: 'replique_2026',
+          chapter: 'anecdotes',
+          type: 'choices',
+          badge: 'Chapitre III · Culte 2026',
+          title: 'Réplique de l’année 2026',
+          desc: 'Exemples à remplacer par vos vraies punchlines de 2026 dès que tu me les donnes !',
+          emoji: '🎙️',
+          defaultHint: 'Illustration Réplique',
+          choices: [
+            { label: '« Cette année c’est la nôtre, pas la vôtre »', sub: 'Mathias & Simon' },
+            { label: '« OH OUIIIII »', sub: 'Yohann' },
+            { label: '« J’ai laissé mon cerveau en 2025 »', sub: 'Maxime' },
+            { label: '« Sous couscous royal »', sub: 'Mathias' }
+          ]
+        },
+        {
+          id: 'troll_calvas',
+          chapter: 'anecdotes',
+          type: 'choices',
+          badge: 'Chapitre III · Question Troll Officielle',
+          title: 'Award du plus gros tricheur que cette terre ait connu',
+          desc: 'Un scrutin 100 % impartial et totalement démocratique. (Format Troll façon #72)',
           emoji: '🃏',
-          defaultHint: 'Illustration de la catégorie'
+          defaultHint: 'Illustration Troll',
+          choices: [
+            { label: 'Calvas', sub: 'La légende originale' },
+            { label: 'Calvas le Gendarme', sub: 'Au-dessus des lois' },
+            { label: 'Calvasaurus Rex', sub: 'Espèce protégée' },
+            { label: 'Le gars achetable au Ralva', sub: 'Option pâté du grand-père' },
+            { label: 'Calvas (encore lui)', sub: 'Parce qu’il n’y avait pas débat' }
+          ]
         },
         {
-          id: 'soiree',
-          badge: 'Catégorie 03 · Ambiance Nocturne',
+          id: 'soiree_2026',
+          chapter: 'anecdotes',
+          type: 'nominees',
+          badge: 'Chapitre III · Ambiance Nocturne',
           title: 'Award du roi de la soirée',
           desc: 'Toujours le premier sur la piste, le dernier debout et le garant des meilleurs fous rires.',
           emoji: '🥂',
-          defaultHint: 'Illustration de la catégorie'
+          defaultHint: 'Illustration Soirée'
         },
         {
-          id: 'gate_or',
-          badge: 'Catégorie 04 · Trophée Suprême',
+          id: 'gate_or_2026',
+          chapter: 'finale',
+          type: 'nominees',
+          badge: 'Chapitre IV · Trophée Suprême',
           title: 'Grand Gâté d’Or 2026',
           desc: 'Le sacre ultime de cette Édition 4 : qui mérite de succéder à Yohann et d’entrer dans l’histoire ?',
           emoji: '👑',
-          defaultHint: 'Illustration de la catégorie'
+          defaultHint: 'Trophée Suprême 2026'
         }
       ];
 
@@ -3596,10 +4157,13 @@
       const voteOverlay = document.getElementById('vote-overlay');
       const voteIntroScreen = document.getElementById('vote-intro-screen');
       const voteIntroFill = document.getElementById('vote-intro-fill');
+      const voteIntroResume = document.getElementById('vote-intro-resume');
+      const btnSkipVoteIntro = document.getElementById('btn-skip-vote-intro');
+      const btnResetVotes = document.getElementById('btn-reset-votes');
       const voteStage = document.getElementById('vote-stage');
       const voteProgressLbl = document.getElementById('vote-progress-lbl');
       const voteProgressFill = document.getElementById('vote-progress-fill');
-
+      const voteChapPill = document.getElementById('vote-chap-pill');
       const hiddenVideoInput = document.getElementById('hidden-video-input');
       const hiddenPhotoInput = document.getElementById('hidden-photo-input');
       const hiddenSinglePhotoInput = document.getElementById('hidden-single-photo-input');
@@ -3618,7 +4182,7 @@
       }
 
       /* =======================================================================
-         3. MOTEUR WEBGL2 — FOND DORÉ LIQUIDE + ATTÉNUATION RÉTRO + BOOM 2026
+         3. MOTEUR WEBGL2 — BRUME OR LIQUIDE & ÉCLIPSE CINÉMATIQUE
          ======================================================================= */
       let gl = null;
       let shaderProg = null;
@@ -3626,14 +4190,13 @@
       let webglReady = false;
 
       const VERT_SRC = `#version 300 es
-        precision highp float;
-        const vec2 VERTS[3] = vec2[3](
+        const vec2 POS[3] = vec2[3](
           vec2(-1.0, -1.0),
           vec2( 3.0, -1.0),
           vec2(-1.0,  3.0)
         );
         void main() {
-          gl_Position = vec4(VERTS[gl_VertexID], 0.0, 1.0);
+          gl_Position = vec4(POS[gl_VertexID], 0.0, 1.0);
         }
       `;
 
@@ -3990,7 +4553,7 @@
         sound.master.gain.setTargetAtTime(sound.enabled ? 0.14 : 0.0001, now, 0.18);
         btnAudio.classList.toggle('is-active', sound.enabled);
         btnAudio.setAttribute('aria-pressed', String(sound.enabled));
-        audioLabel.textContent = sound.enabled ? 'Son : On' : 'Son : Off';
+        updateResponsiveNavLabels();
         if (sound.enabled) playChapterSwell(1.0);
       }
 
@@ -4129,7 +4692,20 @@
 
       function updateVideosCountUI() {
         const count = YEARS.filter((y) => videoState[y].loaded).length;
-        if (videosCountLabel) videosCountLabel.textContent = `Mes vidéos (${count}/3)`;
+        if (videosCountLabel) {
+          videosCountLabel.textContent = W <= 480 ? `Vidéos ${count}/3` : `Mes vidéos (${count}/3)`;
+        }
+      }
+
+      function updateResponsiveNavLabels() {
+        updateVideosCountUI();
+        if (audioLabel) {
+          if (W <= 480) {
+            audioLabel.textContent = sound.enabled ? 'Son On' : 'Son Off';
+          } else {
+            audioLabel.textContent = sound.enabled ? 'Son : On' : 'Son : Off';
+          }
+        }
       }
 
       function enforceYohannTrim(videoEl) {
@@ -4217,18 +4793,18 @@
       }
 
       async function restoreVideosAndProbeLocal() {
+        const videoCandidates = {
+          '2023': ['./videos/mateo.MOV', './videos/mateo.mov', './videos/mateo.mp4', './videos/MATEO.MOV', './videos/2023.mp4', './videos/2023.mov', './videos/2023.MOV'],
+          '2024': ['./videos/mathias.MOV', './videos/mathias.mov', './videos/mathias.mp4', './videos/MATHIAS.MOV', './videos/2024.mp4', './videos/2024.mov', './videos/2024.MOV'],
+          '2025': ['./videos/yohann.mov', './videos/yohann.MOV', './videos/yohann.mp4', './videos/YOHANN.MOV', './videos/2025.mp4', './videos/2025.mov', './videos/2025.MOV']
+        };
         for (const year of YEARS) {
           const saved = await loadClipFromDB(year);
           if (saved && saved.blob) {
             applyVideoToYear(year, URL.createObjectURL(saved.blob), saved.name || `Clip ${year}`, true);
             continue;
           }
-          const found = await probeFirstUrl([
-            `./videos/${year}.mp4`,
-            `./videos/${year}.MP4`,
-            `./videos/${year}.mov`,
-            `./videos/${year}.MOV`
-          ]);
+          const found = await probeFirstUrl(videoCandidates[year] || []);
           if (found) applyVideoToYear(year, found, found.replace('./', ''), false);
         }
       }
@@ -4305,11 +4881,22 @@
       }
 
       async function restoreNomineePhotos() {
+        const exactFileNames = {
+          yohann: 'YOHANN.PNG',
+          mathias: 'MATHIAS.PNG',
+          mateo: 'MATEO.PNG',
+          jujumax: 'JUJUMAX.PNG',
+          maxime: 'MAXIME.PNG',
+          calvas: 'CALVAS.PNG',
+          simon: 'SIMONUS.PNG',
+          maris: 'MARIS.PNG',
+          marilou: 'MARILOU.PNG'
+        };
         const aliases = {
           calvas: ['calvas', 'calva'],
-          simon: ['simon', 'simonus']
+          simon: ['simonus', 'simon']
         };
-        const exts = ['jpg', 'png', 'jpeg', 'webp', 'JPG', 'PNG', 'JPEG'];
+        const exts = ['PNG', 'png', 'jpg', 'JPG', 'jpeg', 'webp'];
 
         for (let i = 0; i < NOMINEES.length; i++) {
           const key = NOMINEES[i].key;
@@ -4318,17 +4905,17 @@
             applyPhotoToNominee(i, URL.createObjectURL(saved));
             continue;
           }
-          const baseNames = aliases[key] || [key];
-          const variants = [];
-          baseNames.forEach((b) => {
-            variants.push(b, b.toUpperCase(), b.charAt(0).toUpperCase() + b.slice(1));
-          });
           const candidates = [];
-          for (const name of variants) {
-            for (const ext of exts) {
-              candidates.push(`./photos/${name}.${ext}`);
-            }
-          }
+          if (exactFileNames[key]) candidates.push(`./photos/${exactFileNames[key]}`);
+          const baseNames = aliases[key] || [key];
+          baseNames.forEach((b) => {
+            [b.toUpperCase(), b, b.charAt(0).toUpperCase() + b.slice(1)].forEach((name) => {
+              exts.forEach((ext) => {
+                const url = `./photos/${name}.${ext}`;
+                if (!candidates.includes(url)) candidates.push(url);
+              });
+            });
+          });
           const found = await probeFirstUrl(candidates);
           if (found) applyPhotoToNominee(i, found);
         }
@@ -4373,8 +4960,13 @@
 
       function updateCarouselLayout() {
         const total = NOMINEES.length;
+        const phone = W <= 600;
         const compact = W < 680;
-        const xStep = compact ? 132 : Math.min(205, W * 0.145);
+        const xStep = phone
+          ? Math.round(W * (W < 380 ? 0.30 : 0.32))
+          : compact
+            ? 132
+            : Math.min(205, W * 0.145);
 
         carouselCards.forEach((card, i) => {
           let diff = i - carouselIdx;
@@ -4384,10 +4976,10 @@
           const abs = Math.abs(diff);
           const visible = abs <= (compact ? 2 : 3);
           const tx = diff * xStep;
-          const tz = -abs * (compact ? 95 : 130);
-          const rotY = clamp(-diff * 18, -42, 42);
+          const tz = -abs * (phone ? 84 : compact ? 95 : 130);
+          const rotY = clamp(-diff * (phone ? 16 : 18), -40, 40);
           const scale = abs === 0 ? 1 : Math.max(0.68, 1 - abs * 0.12);
-          const opacity = !visible ? 0 : abs === 0 ? 1 : abs === 1 ? 0.84 : abs === 2 ? 0.52 : 0.24;
+          const opacity = !visible ? 0 : abs === 0 ? 1 : abs === 1 ? 0.84 : abs === 2 ? 0.50 : 0.24;
 
           card.style.transform = `translate3d(calc(-50% + ${tx.toFixed(1)}px), -50%, ${tz.toFixed(1)}px) rotateY(${rotY.toFixed(1)}deg) scale(${scale.toFixed(3)})`;
           card.style.opacity = opacity.toFixed(3);
@@ -4414,6 +5006,7 @@
         carouselCards = [];
 
         let dragStartX = 0;
+        let dragStartY = 0;
         let dragging = false;
         let draggedEnough = false;
 
@@ -4462,23 +5055,30 @@
           dragging = true;
           draggedEnough = false;
           dragStartX = e.clientX;
+          dragStartY = e.clientY;
         });
 
         window.addEventListener('pointermove', (e) => {
           if (!dragging) return;
           const dx = e.clientX - dragStartX;
-          if (Math.abs(dx) > 38) {
+          const dy = e.clientY - dragStartY;
+          const swipeStep = W <= 600 ? 28 : 38;
+          if (Math.abs(dx) > swipeStep && Math.abs(dx) > Math.abs(dy)) {
             draggedEnough = true;
             stepCarousel(dx < 0 ? 1 : -1);
             dragStartX = e.clientX;
+            dragStartY = e.clientY;
           }
         });
 
-        window.addEventListener('pointerup', () => {
+        const endDrag = () => {
           if (!dragging) return;
           dragging = false;
           setTimeout(() => { draggedEnough = false; }, 60);
-        });
+        };
+
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
 
         updateCarouselLayout();
       }
@@ -4549,14 +5149,64 @@
       }
 
       /* =======================================================================
-         9. ESPACE DES VOTES (CARTES CARRÉES PLEIN CADRE · TRANSITIONS FLUIDES)
+         9. ESPACE DES VOTES (CHAPITRES · FORMAT A PHOTO · FORMAT B TEXTE · SAVE)
          ======================================================================= */
+      const VOTE_STORAGE_KEY = 'gates_awards_2026_votes_v1';
       let currentVoteStep = 0;
+      let showingChapterId = null;
       let voteIntroTimer = null;
       let pendingQuestionImgId = null;
       let isVoteTransitioning = false;
       const userVotes = {};
       const questionImages = {};
+
+      function getChapterById(chapId) {
+        return VOTE_CHAPTERS.find((c) => c.id === chapId) || VOTE_CHAPTERS[0];
+      }
+
+      function saveVotesToStorage() {
+        try {
+          localStorage.setItem(VOTE_STORAGE_KEY, JSON.stringify({
+            votes: userVotes,
+            step: currentVoteStep
+          }));
+        } catch (_) {}
+      }
+
+      function loadVotesFromStorage() {
+        try {
+          const raw = localStorage.getItem(VOTE_STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.votes && typeof parsed.votes === 'object') {
+            Object.keys(parsed.votes).forEach((k) => {
+              userVotes[k] = parsed.votes[k];
+            });
+          }
+          if (typeof parsed.step === 'number' && parsed.step >= 0 && parsed.step <= VOTE_QUESTIONS.length) {
+            currentVoteStep = parsed.step;
+          }
+        } catch (_) {}
+      }
+
+      function resetAllVotes() {
+        Object.keys(userVotes).forEach((k) => delete userVotes[k]);
+        currentVoteStep = 0;
+        showingChapterId = VOTE_QUESTIONS[0] ? VOTE_QUESTIONS[0].chapter : null;
+        try { localStorage.removeItem(VOTE_STORAGE_KEY); } catch (_) {}
+        showToast('Progression remise à zéro');
+        dismissVoteIntro();
+      }
+
+      function formatVotePickLabel(q, val) {
+        if (val === undefined || val === null) return 'Aucun choix';
+        if (q.type === 'choices') {
+          const item = (q.choices || [])[val];
+          return item ? item.label : 'Aucun choix';
+        }
+        const nom = NOMINEES[val];
+        return nom ? nom.name : 'Aucun choix';
+      }
 
       async function restoreQuestionImages() {
         const exts = ['jpg', 'png', 'jpeg', 'webp', 'JPG', 'PNG'];
@@ -4578,19 +5228,55 @@
       function renderVoteStep() {
         const total = VOTE_QUESTIONS.length;
 
+        if (showingChapterId) {
+          const chap = getChapterById(showingChapterId);
+          const chapQuestions = VOTE_QUESTIONS.filter((item) => item.chapter === chap.id);
+          const pct = Math.round((currentVoteStep / total) * 100);
+          voteProgressLbl.textContent = `${chap.num} · ${chapQuestions.length} question${chapQuestions.length > 1 ? 's' : ''}`;
+          voteProgressFill.style.width = `${Math.max(4, pct)}%`;
+          if (voteChapPill) voteChapPill.textContent = chap.short;
+
+          voteStage.innerHTML = `
+            <div class="vote-chapter-card">
+              <p class="vote-chapter-num">${chap.num}</p>
+              <h3 class="vote-chapter-title">${chap.title}</h3>
+              <p class="vote-chapter-sub">${chap.subtitle}</p>
+              <span class="vote-chapter-meta">${chapQuestions.length} catégorie${chapQuestions.length > 1 ? 's' : ''} à départager</span>
+              <button type="button" class="btn-passer-vote" id="btn-enter-chapter" style="margin-top:12px; padding:15px 34px;">
+                <span>C’est parti</span>
+                <span>→</span>
+              </button>
+            </div>
+          `;
+
+          document.getElementById('btn-enter-chapter').addEventListener('click', () => {
+            animateVoteSwap(1, () => {
+              showingChapterId = null;
+              renderVoteStep();
+            });
+          });
+          return;
+        }
+
         if (currentVoteStep >= total) {
           voteProgressLbl.textContent = 'Récapitulatif Final';
           voteProgressFill.style.width = '100%';
+          if (voteChapPill) voteChapPill.textContent = 'Bilan';
 
-          const rowsHtml = VOTE_QUESTIONS.map((q, i) => {
-            const pickedIdx = userVotes[q.id];
-            const pickedName = pickedIdx !== undefined ? NOMINEES[pickedIdx].name : 'Aucun choix';
-            return `
-              <div class="vote-summary-row">
-                <span class="vote-summary-cat">${i + 1}. ${q.title}</span>
-                <span class="vote-summary-pick">${pickedName}</span>
-              </div>
-            `;
+          const rowsHtml = VOTE_CHAPTERS.map((chap) => {
+            const qs = VOTE_QUESTIONS.filter((q) => q.chapter === chap.id);
+            if (!qs.length) return '';
+            const items = qs.map((q) => {
+              const globalIdx = VOTE_QUESTIONS.indexOf(q) + 1;
+              const pickedLabel = formatVotePickLabel(q, userVotes[q.id]);
+              return `
+                <div class="vote-summary-row">
+                  <span class="vote-summary-cat">${globalIdx}. ${q.title}</span>
+                  <span class="vote-summary-pick">${pickedLabel}</span>
+                </div>
+              `;
+            }).join('');
+            return `<div class="vote-summary-chap">${chap.num} · ${chap.title}</div>${items}`;
           }).join('');
 
           voteStage.innerHTML = `
@@ -4601,7 +5287,7 @@
               <div class="vote-summary-list">${rowsHtml}</div>
               <div class="vote-nav-bar">
                 <button type="button" class="btn-muted-sm" id="btn-vote-back-last">← Modifier mes choix</button>
-                <button type="button" class="btn-passer-vote" id="btn-seal-ballot" style="margin-top:0; padding:14px 30px;">Sceller mon bulletin ✦</button>
+                <button type="button" class="btn-passer-vote btn-vote-action" id="btn-seal-ballot">Sceller mon bulletin ✦</button>
               </div>
             </div>
           `;
@@ -4629,31 +5315,56 @@
         }
 
         const q = VOTE_QUESTIONS[currentVoteStep];
+        const chap = getChapterById(q.chapter);
         const pct = Math.round(((currentVoteStep + 1) / total) * 100);
         voteProgressLbl.textContent = `Question ${currentVoteStep + 1} / ${total}`;
         voteProgressFill.style.width = `${pct}%`;
+        if (voteChapPill) voteChapPill.textContent = chap.short;
 
         const qImgUrl = questionImages[q.id] || '';
-        const selectedIdx = userVotes[q.id];
+        const selectedVal = userVotes[q.id];
+        let optionsHtml = '';
 
-        const nomineesHtml = NOMINEES.map((n, idx) => {
-          const photo = nomineePhotoUrls[idx];
-          const isSel = selectedIdx === idx;
-          return `
-            <div class="vote-nom-card ${photo ? 'has-photo' : ''} ${isSel ? 'selected' : ''}" data-nom-idx="${idx}">
-              <img class="vote-nom-photo" src="${photo || ''}" alt="${n.name}" />
-              <div class="vote-nom-placeholder">
-                <span class="vote-nom-mono">${n.name.charAt(0)}</span>
+        if (q.type === 'choices') {
+          const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+          const choicesHtml = (q.choices || []).map((ch, idx) => {
+            const isSel = selectedVal === idx;
+            return `
+              <button type="button" class="vote-choice-card ${isSel ? 'selected' : ''}" data-choice-idx="${idx}">
+                <span class="vote-choice-key">${isSel ? '✓' : (letters[idx] || idx + 1)}</span>
+                <span class="vote-choice-body">
+                  <span class="vote-choice-label">${ch.label}</span>
+                  ${ch.sub ? `<span class="vote-choice-sub">${ch.sub}</span>` : ''}
+                </span>
+              </button>
+            `;
+          }).join('');
+          optionsHtml = `<div class="vote-choices-list">${choicesHtml}</div>`;
+        } else {
+          const allowedKeys = Array.isArray(q.nominees) && q.nominees.length ? q.nominees : null;
+          const nomineesHtml = NOMINEES.map((n, idx) => {
+            if (allowedKeys && !allowedKeys.includes(n.key)) return '';
+            const photo = nomineePhotoUrls[idx];
+            const isSel = selectedVal === idx;
+            const nick = q.nicknames && q.nicknames[n.key] ? q.nicknames[n.key] : '';
+            return `
+              <div class="vote-nom-card ${photo ? 'has-photo' : ''} ${isSel ? 'selected' : ''}" data-nom-idx="${idx}">
+                <img class="vote-nom-photo" src="${photo || ''}" alt="${n.name}" />
+                <div class="vote-nom-placeholder">
+                  <span class="vote-nom-mono">${n.name.charAt(0)}</span>
+                </div>
+                <div class="vote-nom-grad"></div>
+                <div class="vote-nom-inner-frame"></div>
+                <span class="vote-nom-check">✓</span>
+                <div class="vote-nom-bottom">
+                  <p class="vote-nom-name">${n.name}</p>
+                  ${nick ? `<p class="vote-nom-sub">${nick}</p>` : ''}
+                </div>
               </div>
-              <div class="vote-nom-grad"></div>
-              <div class="vote-nom-inner-frame"></div>
-              <span class="vote-nom-check">✓</span>
-              <div class="vote-nom-bottom">
-                <p class="vote-nom-name">${n.name}</p>
-              </div>
-            </div>
-          `;
-        }).join('');
+            `;
+          }).join('');
+          optionsHtml = `<div class="vote-nominees-grid">${nomineesHtml}</div>`;
+        }
 
         voteStage.innerHTML = `
           <div class="vote-question-hero">
@@ -4672,11 +5383,11 @@
             </div>
           </div>
 
-          <div class="vote-nominees-grid">${nomineesHtml}</div>
+          ${optionsHtml}
 
           <div class="vote-nav-bar">
             <button type="button" class="btn-muted-sm" id="btn-vote-prev" ${currentVoteStep === 0 ? 'style="visibility:hidden"' : ''}>← Précédent</button>
-            <button type="button" class="btn-passer-vote" id="btn-vote-next" style="margin-top:0; padding:14px 30px; ${selectedIdx === undefined ? 'opacity:0.45' : ''}">
+            <button type="button" class="btn-passer-vote btn-vote-action" id="btn-vote-next" ${selectedVal === undefined ? 'style="opacity:0.45"' : ''}>
               <span>${currentVoteStep === total - 1 ? 'Voir le récapitulatif' : 'Question suivante'}</span>
               <span>→</span>
             </button>
@@ -4690,24 +5401,45 @@
         });
 
         const btnNext = document.getElementById('btn-vote-next');
-        const allVoteCards = Array.from(voteStage.querySelectorAll('.vote-nom-card'));
 
-        allVoteCards.forEach((card) => {
-          card.addEventListener('click', () => {
-            const picked = Number(card.dataset.nomIdx);
-            userVotes[q.id] = picked;
-            allVoteCards.forEach((c) => {
-              const isMatch = c === card;
-              c.classList.toggle('selected', isMatch);
-              c.classList.remove('just-selected');
-              if (isMatch) {
-                void c.offsetWidth;
-                c.classList.add('just-selected');
-              }
+        if (q.type === 'choices') {
+          const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+          const allChoiceCards = Array.from(voteStage.querySelectorAll('.vote-choice-card'));
+          allChoiceCards.forEach((card) => {
+            card.addEventListener('click', () => {
+              const picked = Number(card.dataset.choiceIdx);
+              userVotes[q.id] = picked;
+              saveVotesToStorage();
+              allChoiceCards.forEach((c) => {
+                const idx = Number(c.dataset.choiceIdx);
+                const isMatch = c === card;
+                c.classList.toggle('selected', isMatch);
+                const keyEl = c.querySelector('.vote-choice-key');
+                if (keyEl) keyEl.textContent = isMatch ? '✓' : (letters[idx] || idx + 1);
+              });
+              if (btnNext) btnNext.style.opacity = '1';
             });
-            if (btnNext) btnNext.style.opacity = '1';
           });
-        });
+        } else {
+          const allVoteCards = Array.from(voteStage.querySelectorAll('.vote-nom-card'));
+          allVoteCards.forEach((card) => {
+            card.addEventListener('click', () => {
+              const picked = Number(card.dataset.nomIdx);
+              userVotes[q.id] = picked;
+              saveVotesToStorage();
+              allVoteCards.forEach((c) => {
+                const isMatch = c === card;
+                c.classList.toggle('selected', isMatch);
+                c.classList.remove('just-selected');
+                if (isMatch) {
+                  void c.offsetWidth;
+                  c.classList.add('just-selected');
+                }
+              });
+              if (btnNext) btnNext.style.opacity = '1';
+            });
+          });
+        }
 
         document.getElementById('btn-vote-prev').addEventListener('click', () => {
           if (currentVoteStep > 0) transitionVoteStep(currentVoteStep - 1, -1);
@@ -4715,7 +5447,7 @@
 
         btnNext.addEventListener('click', () => {
           if (userVotes[q.id] === undefined) {
-            showToast('Sélectionnez un nominé pour continuer');
+            showToast('Sélectionnez une réponse pour continuer');
             return;
           }
           transitionVoteStep(currentVoteStep + 1, 1);
@@ -4746,8 +5478,14 @@
       }
 
       function transitionVoteStep(nextStep, dir = 1) {
+        const prevQ = VOTE_QUESTIONS[currentVoteStep];
+        const nextQ = VOTE_QUESTIONS[nextStep];
+        const enteringNewChapter = dir > 0 && nextQ && (!prevQ || prevQ.chapter !== nextQ.chapter);
+
         animateVoteSwap(dir, () => {
           currentVoteStep = nextStep;
+          showingChapterId = enteringNewChapter ? nextQ.chapter : null;
+          saveVotesToStorage();
           renderVoteStep();
         });
       }
@@ -4767,7 +5505,26 @@
       }
 
       function openVoteOverlay() {
-        currentVoteStep = 0;
+        loadVotesFromStorage();
+        const answeredCount = VOTE_QUESTIONS.filter((q) => userVotes[q.id] !== undefined).length;
+        const hasResume = answeredCount > 0 && currentVoteStep < VOTE_QUESTIONS.length;
+
+        if (hasResume) {
+          showingChapterId = null;
+          if (voteIntroResume) {
+            voteIntroResume.textContent = `Reprise auto : ${answeredCount} / ${VOTE_QUESTIONS.length} réponses sauvegardées`;
+            voteIntroResume.style.display = 'block';
+          }
+          if (btnSkipVoteIntro) btnSkipVoteIntro.textContent = 'Reprendre mes votes →';
+          if (btnResetVotes) btnResetVotes.style.display = 'inline-block';
+        } else {
+          currentVoteStep = 0;
+          showingChapterId = VOTE_QUESTIONS[0] ? VOTE_QUESTIONS[0].chapter : null;
+          if (voteIntroResume) voteIntroResume.style.display = 'none';
+          if (btnSkipVoteIntro) btnSkipVoteIntro.textContent = 'Commencer maintenant →';
+          if (btnResetVotes) btnResetVotes.style.display = 'none';
+        }
+
         voteIntroScreen.classList.remove('hidden');
         voteIntroFill.style.width = '0%';
         voteOverlay.classList.add('open');
@@ -4781,7 +5538,7 @@
         });
 
         if (voteIntroTimer) clearTimeout(voteIntroTimer);
-        voteIntroTimer = setTimeout(dismissVoteIntro, 2600);
+        voteIntroTimer = setTimeout(dismissVoteIntro, hasResume ? 4200 : 2600);
       }
 
       function closeVoteOverlay() {
@@ -5018,6 +5775,7 @@
       }
 
       document.getElementById('btn-skip-vote-intro').addEventListener('click', dismissVoteIntro);
+      if (btnResetVotes) btnResetVotes.addEventListener('click', resetAllVotes);
       document.getElementById('btn-exit-vote').addEventListener('click', closeVoteOverlay);
 
       hiddenQuestionImgInput.addEventListener('change', async (e) => {
@@ -5177,9 +5935,9 @@
         act4El.style.visibility = a4 > 0.001 ? 'visible' : 'hidden';
         act4El.style.transform = `scale(${(0.95 + a4 * 0.05).toFixed(4)})`;
         act4El.classList.toggle('interactive', a4 > 0.5);
-
-        // Bandes cinémascope dynamiques
-        const lb = lerp(22, 34, smoothstep(0.28, 0.75, p)) * (1 - smoothstep(0.86, 0.94, p) * 0.65);
+        // Bandes cinémascope dynamiques (plus fines sur mobile pour préserver la hauteur utile)
+        const isMobile = W <= 600;
+        const lb = lerp(isMobile ? 6 : 22, isMobile ? 12 : 34, smoothstep(0.28, 0.75, p)) * (1 - smoothstep(0.86, 0.94, p) * 0.65);
         document.documentElement.style.setProperty('--letterbox-h', `${lb.toFixed(1)}px`);
 
         // Rail vertical & chapitres (design original)
@@ -5224,6 +5982,7 @@
         if (dustCtx) dustCtx.setTransform(dustDpr, 0, 0, dustDpr, 0, 0);
 
         initParticles();
+        updateResponsiveNavLabels();
         if (carouselCards.length) updateCarouselLayout();
       }
 
