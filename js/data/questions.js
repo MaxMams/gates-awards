@@ -396,7 +396,7 @@ export const VOTE_QUESTIONS = [
       { key: 'jujumax', label: '« C’est qui qui a réservé la chambre ? C’est Bibi ! »', sub: 'Julien-Maxime — au Panama', media: 'replique_bibi' },
       { key: 'simon', label: '« Ben Glan »', sub: 'Simon — Coupe du monde 2026, Ben Glan le voyant', media: 'replique_benglan' },
       { key: 'simon', label: '« Adam »', sub: 'Simon — avec l’accent québécois', media: 'replique_adam' },
-      { label: '« Maxime, un super coach »', sub: 'La cliente de l’Espace Beach — été 2026', media: 'replique_coach' },
+      { key: 'maxime', label: '« Maxime, un super coach »', sub: 'La cliente de l’Espace Beach — été 2026', media: 'replique_coach' },
       { key: 'mathias', label: '« Zébi »', sub: 'Mathias', media: 'replique_zebi' },
       { key: 'mateo', label: '« Non Yuki, non gros »', sub: 'Mateo', media: 'replique_yuki' },
       { key: 'mathias', label: '« Les choses simples les gars, les choses simples. »', sub: 'Mathias — au Panama', media: 'replique_choses_simples' }
@@ -427,9 +427,9 @@ export const VOTE_QUESTIONS = [
     emoji: '🚨',
     defaultHint: 'Illustration Connerie',
     choices: [
-      { key: 'mathias', label: 'Mathias', sub: 'Fuit un contrôleur SNCF', media: 'connerie_mathias_sncf' },
-      { key: 'mateo', label: 'Mateo', sub: 'La triche au drive de Auchan', media: 'connerie_mateo_auchan' },
-      { key: 'mathias', label: 'Mathias', sub: 'Baignade interdite en Thaïlande, à deux doigts de l’expulsion', media: 'connerie_mathias_thailande' }
+      { key: 'mathias', label: 'Mathias', sub: 'Fuit un contrôleur SNCF' },
+      { key: 'mateo', label: 'Mateo', sub: 'La triche au drive de Auchan' },
+      { key: 'mathias', label: 'Mathias', sub: 'Baignade interdite en Thaïlande, à deux doigts de l’expulsion' }
     ]
   },
   {
@@ -457,7 +457,7 @@ export const VOTE_QUESTIONS = [
     emoji: '⚡',
     defaultHint: 'Illustration Embrouille',
     choices: [
-      { key: 'yohann', label: 'Yohann & Aurélie', sub: 'Fin du couple', media: 'embrouille_yohann_aurelie' }
+      { key: 'yohann', label: 'Yohann & Aurélie', sub: 'Fin du couple' }
     ]
   },
   {
@@ -470,13 +470,13 @@ export const VOTE_QUESTIONS = [
     emoji: '✨',
     defaultHint: 'Illustration Insolite',
     choices: [
-      { key: 'maxime', label: 'Maxime', sub: 'Croise son ex Lysa au ski à Font-Romeu et lui reparle', media: 'insolite_maxime_lysa' },
-      { keys: ['maxime', 'jujumax', 'mathias'], label: 'Maxime, Julien-Maxime & Mathias', sub: 'Partent tous les trois à l’autre bout de la planète', media: 'insolite_voyage_trio' },
-      { keys: ['maxime', 'yohann'], label: 'Maxime & Yohann', sub: 'Retravaillent ensemble tout l’été juillet-août', media: 'insolite_maxime_yohann' },
-      { key: 'mateo', label: 'Mateo', sub: 'S’achète une nouvelle voiture', media: 'insolite_mateo_voiture' },
-      { key: 'simon', label: 'Simon', sub: 'Date une Chinoise en fin d’année', media: 'insolite_simon_chinoise' },
-      { key: 'mathias', label: 'Mathias', sub: 'Passe à la télé sur TF1 en tant que douanier', media: 'insolite_mathias_tf1' },
-      { key: 'calvas', label: 'Calvas', sub: 'Faillit pécho une Italienne 10/10', media: 'insolite_calvas_italienne' }
+      { key: 'maxime', label: 'Maxime', sub: 'Croise son ex Lysa au ski à Font-Romeu et lui reparle' },
+      { keys: ['maxime', 'jujumax', 'mathias'], label: 'Maxime, Julien-Maxime & Mathias', sub: 'Partent tous les trois à l’autre bout de la planète' },
+      { keys: ['maxime', 'yohann'], label: 'Maxime & Yohann', sub: 'Retravaillent ensemble tout l’été juillet-août' },
+      { key: 'mateo', label: 'Mateo', sub: 'S’achète une nouvelle voiture' },
+      { key: 'simon', label: 'Simon', sub: 'Date une Chinoise en fin d’année' },
+      { key: 'mathias', label: 'Mathias', sub: 'Passe à la télé sur TF1 en tant que douanier' },
+      { key: 'calvas', label: 'Calvas', sub: 'Faillit pécho une Italienne 10/10' }
     ]
   },
   {
