@@ -1,5 +1,5 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 80 QUESTIONS)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 77 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 9 nominés (optionnel : `nicknames`, `nominees`, `image`)
@@ -260,14 +260,14 @@ export const VOTE_QUESTIONS = [
     defaultHint: 'Illustration Ski'
   },
   {
-    id: 'pirate_sport_2026',
+    id: 'tricheur_sport_2026',
     chapter: 'sport',
     type: 'nominees',
     badge: 'Chapitre I · Fair-Play Relatif',
-    title: 'Award du plus gros pirate en sport',
+    title: 'Award du plus gros tricheur en sport',
     desc: 'Fautes tactiques, balles jugées dehors au feeling et règles réinventées en plein match.',
-    emoji: '🏴‍☠️',
-    defaultHint: 'Illustration Pirate'
+    emoji: '🃏',
+    defaultHint: 'Illustration Tricheur'
   },
   {
     id: 'chambreur_2026',
@@ -291,7 +291,7 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (29 QUESTIONS)
+     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (27 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'maladroit_2026',
@@ -588,45 +588,6 @@ export const VOTE_QUESTIONS = [
     desc: 'Tenues soignées, paires propres et allure impeccable à chaque sortie.',
     emoji: '👔',
     defaultHint: 'Illustration Style'
-  },
-  {
-    id: 'meilleur_pote_mateo_2026',
-    chapter: 'groupe',
-    type: 'choices',
-    badge: 'Chapitre II · Cercle Rapproché',
-    title: 'Award du meilleur pote de Mateo',
-    desc: 'Qui détient officiellement le titre de numéro un dans le cœur de Mateo en 2026 ?',
-    emoji: '🤜',
-    defaultHint: 'Illustration Pote Mateo',
-    choices: [
-      { key: 'yohann', label: 'Yohann', sub: '' },
-      { key: 'mathias', label: 'Mathias', sub: '' },
-      { key: 'jujumax', label: 'Julien-Maxime', sub: '' },
-      { key: 'maxime', label: 'Maxime', sub: '' },
-      { key: 'calvas', label: 'Calvas', sub: '' },
-      { key: 'simon', label: 'Simon', sub: '' },
-      { key: 'maris', label: 'Maris', sub: '' }
-    ]
-  },
-  {
-    id: 'meilleure_pote_marilou_2026',
-    chapter: 'groupe',
-    type: 'choices',
-    badge: 'Chapitre II · Cercle Rapproché',
-    title: 'Award de la meilleure pote de Marilou',
-    desc: 'Qui décroche la place de complice numéro un de Marilou pour cette année 2026 ?',
-    emoji: '💫',
-    defaultHint: 'Illustration Pote Marilou',
-    choices: [
-      { key: 'yohann', label: 'Yohann', sub: '' },
-      { key: 'mathias', label: 'Mathias', sub: '' },
-      { key: 'jujumax', label: 'Julien-Maxime', sub: '' },
-      { key: 'maxime', label: 'Maxime', sub: '' },
-      { key: 'calvas', label: 'Calvas', sub: '' },
-      { key: 'simon', label: 'Simon', sub: '' },
-      { label: 'Lauriane', sub: '' },
-      { label: 'Théo', sub: '' }
-    ]
   },
 
   /* -----------------------------------------------------------------------
@@ -971,7 +932,7 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE V — LES PRIX MAJEURS & FINALE (10 QUESTIONS)
+     CHAPITRE V — LES PRIX MAJEURS & FINALE (9 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'contre_perf_2026',
@@ -1026,20 +987,6 @@ export const VOTE_QUESTIONS = [
       { keys: ['simon', 'yohann'], label: 'Simon × Yohann', sub: '' },
       { keys: ['mathias', 'mateo'], label: 'Mathias × Mateo', sub: '' },
       { keys: ['mathias', 'calvas'], label: 'Mathias × Calvas', sub: '' }
-    ]
-  },
-  {
-    id: 'podium_presences_2026',
-    chapter: 'finale',
-    type: 'choices',
-    badge: 'Chapitre V · Prix Honorifique',
-    title: 'Podium des plus présents aux événements de l’année 2026',
-    desc: 'Question honorifique — le grand vainqueur Mateo et la 2ᵉ place ex æquo Maxime & Simon.',
-    emoji: '🎖️',
-    defaultHint: 'Illustration Podium Présences',
-    choices: [
-      { key: 'mateo', label: '🥇 1er — Mateo', sub: 'L’omniprésent de l’année 2026' },
-      { keys: ['maxime', 'simon'], label: '🥈 2ᵉ ex æquo — Maxime & Simon', sub: 'Sur le podium de l’assiduité 2026' }
     ]
   },
   {
