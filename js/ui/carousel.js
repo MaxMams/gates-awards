@@ -7,7 +7,7 @@ import { savePhotoToDB, restoreNomineePhotos } from '../engine/storage.js';
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
-export function createCarousel({ openModal, showToast, isAct4Interactive }) {
+export function createCarousel({ openModal, showToast, isAct4Interactive, onPhotoUpdated }) {
   const carouselStage = document.getElementById('nominee-carousel');
   const carActiveName = document.getElementById('car-active-name');
   const carActiveSub = document.getElementById('car-active-sub');
@@ -49,6 +49,7 @@ export function createCarousel({ openModal, showToast, isAct4Interactive }) {
       card.classList.add('has-photo');
     }
     updatePhotosCountUI();
+    if (onPhotoUpdated) onPhotoUpdated(idx, url);
   }
 
   async function handleBatchPhotos(fileList) {

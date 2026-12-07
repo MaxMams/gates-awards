@@ -14,16 +14,18 @@ const DB_NAME = 'gates_awards_2026_media_db';
 const DB_STORE = 'clips';
 const PHOTO_STORE = 'photos';
 const QIMG_STORE = 'question_imgs';
+const CHOICE_MEDIA_STORE = 'choice_media';
 
 function openMediaDB() {
   return new Promise((resolve, reject) => {
     if (!('indexedDB' in window)) return reject(new Error('IndexedDB absent'));
-    const req = indexedDB.open(DB_NAME, 3);
+    const req = indexedDB.open(DB_NAME, 4);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
       if (!db.objectStoreNames.contains(PHOTO_STORE)) db.createObjectStore(PHOTO_STORE);
       if (!db.objectStoreNames.contains(QIMG_STORE)) db.createObjectStore(QIMG_STORE);
+      if (!db.objectStoreNames.contains(CHOICE_MEDIA_STORE)) db.createObjectStore(CHOICE_MEDIA_STORE);
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -79,14 +81,102 @@ export const saveClipToDB = (year, file) =>
 export const loadClipFromDB = (year) => loadFromStore(DB_STORE, year);
 export const deleteClipFromDB = (year) => deleteFromStore(DB_STORE, year);
 
+export const saveChoiceMediaToDB = (mediaId, file) =>
+  saveToStore(CHOICE_MEDIA_STORE, mediaId, {
+    blob: file,
+    name: file.name || mediaId,
+    type: file.type || ''
+  });
+export const loadChoiceMediaFromDB = (mediaId) => loadFromStore(CHOICE_MEDIA_STORE, mediaId);
+export const deleteChoiceMediaFromDB = (mediaId) => deleteFromStore(CHOICE_MEDIA_STORE, mediaId);
+
+export function detectMediaKind(nameOrUrl = '', mimeType = '') {
+  const mime = String(mimeType || '').toLowerCase();
+  if (mime.startsWith('video/')) return 'video';
+  if (mime.startsWith('audio/')) return 'audio';
+  if (mime.startsWith('image/')) return 'image';
+
+  const clean = String(nameOrUrl || '').split('?')[0].split('#')[0].toLowerCase();
+  if (/\.(mp4|mov|webm|m4v|ogv)$/.test(clean)) return 'video';
+  if (/\.(mp3|m4a|wav|ogg|aac|flac)$/.test(clean)) return 'audio';
+  return 'image';
+}
+
 export async function probeFirstUrl(candidates) {
   for (const url of candidates) {
     try {
       const res = await fetch(url, { method: 'HEAD' });
-      if (res.ok) return url;
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (res.ok && !ct.includes('text/html')) return url;
     } catch (_) {}
   }
   return null;
+}
+
+export async function probeChoiceMedia(mediaId) {
+  if (!mediaId) return null;
+  const exts = mediaId.startsWith('son_')
+    ? ['mp3', 'm4a', 'mp4', 'mov', 'MOV', 'jpg', 'png', 'webp']
+    : ['mp4', 'mov', 'MOV', 'mp3', 'm4a', 'jpg', 'png', 'webp'];
+  const candidates = exts.map((ext) => `./questions/${mediaId}.${ext}`);
+  const found = await probeFirstUrl(candidates);
+  if (!found) return null;
+  return {
+    url: found,
+    kind: detectMediaKind(found),
+    name: found.replace('./questions/', ''),
+    source: 'local'
+  };
+}
+
+/**
+ * Restaure les preuves média (vidéo / audio / image) des choix depuis IndexedDB
+ * puis vérifie automatiquement la présence d'un fichier dans ./questions/.
+ */
+export async function restoreChoiceMedia(onMediaReady) {
+  const mediaIds = [];
+  VOTE_QUESTIONS.forEach((q) => {
+    (q.choices || []).forEach((ch) => {
+      if (ch.media && !mediaIds.includes(ch.media)) {
+        mediaIds.push(ch.media);
+      }
+    });
+  });
+
+  const toProbe = [];
+  for (const mediaId of mediaIds) {
+    const saved = await loadChoiceMediaFromDB(mediaId);
+    if (saved && saved.blob) {
+      onMediaReady(mediaId, {
+        url: URL.createObjectURL(saved.blob),
+        kind: detectMediaKind(saved.name || mediaId, saved.type || saved.blob.type),
+        name: saved.name || mediaId,
+        source: 'db'
+      });
+    } else {
+      toProbe.push(mediaId);
+    }
+  }
+
+  if (!toProbe.length) return;
+
+  // Laisse les portraits nominés charger en priorité avant le sondage ./questions/
+  await new Promise((resolve) => setTimeout(resolve, 350));
+
+  const concurrency = 3;
+  let cursor = 0;
+
+  async function worker() {
+    while (cursor < toProbe.length) {
+      const mediaId = toProbe[cursor++];
+      const localFound = await probeChoiceMedia(mediaId);
+      if (localFound) {
+        onMediaReady(mediaId, localFound);
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, toProbe.length) }, () => worker()));
 }
 
 /**

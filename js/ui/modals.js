@@ -285,7 +285,11 @@ export function createModalsManager({
     // Raccourcis clavier globaux (Échap, Flèches Gauche/Droite)
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        document.querySelectorAll('.modal-backdrop.open').forEach((m) => closeModal(m.id));
+        const openModals = Array.from(document.querySelectorAll('.modal-backdrop.open'));
+        if (openModals.length) {
+          openModals.forEach((m) => closeModal(m.id));
+          return;
+        }
         if (isVoteOpen && isVoteOpen() && closeVote) closeVote();
         return;
       }

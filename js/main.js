@@ -39,7 +39,8 @@ function bootstrap() {
   carousel = createCarousel({
     openModal: modals.openModal,
     showToast,
-    isAct4Interactive: () => Boolean(timeline && timeline.isAct4Interactive())
+    isAct4Interactive: () => Boolean(timeline && timeline.isAct4Interactive()),
+    onPhotoUpdated: () => vote && vote.refreshIfOpen()
   });
 
   vote = createVoteManager({

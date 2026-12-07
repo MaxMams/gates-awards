@@ -392,8 +392,13 @@
   }
 
   .vote-photo-choice-card .vote-nom-name {
-    font-size: 13px;
-    letter-spacing: 0.06em;
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+  }
+
+  .vote-photo-choice-card .vote-nom-name.is-long-label {
+    font-size: 11px;
+    line-height: 1.2;
   }
 
   .vote-nom-sub {
@@ -401,8 +406,43 @@
   }
 
   .vote-photo-choice-card .vote-nom-sub {
-    font-size: 8.5px;
-    line-height: 1.26;
+    font-size: 8px;
+    line-height: 1.24;
+  }
+
+  .vote-media-btn {
+    top: 6px;
+    left: 6px;
+    padding: 3px 7px;
+    font-size: 7.5px;
+    letter-spacing: 0.06em;
+  }
+
+  .vote-nom-mono-ring {
+    width: 52px;
+    height: 52px;
+  }
+
+  .vote-nom-mono-ring .vote-nom-mono {
+    font-size: 26px;
+  }
+
+  .vote-nom-split-mono {
+    font-size: 24px;
+  }
+
+  .lightbox-proof-box {
+    width: 94vw;
+  }
+
+  .lightbox-proof-bar {
+    gap: 8px;
+  }
+
+  .lightbox-proof-actions .btn-gold-sm,
+  .lightbox-proof-actions .btn-muted-sm {
+    padding: 6px 10px;
+    font-size: 9px;
   }
 
   .vote-nom-check {

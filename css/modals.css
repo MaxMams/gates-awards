@@ -254,6 +254,240 @@
   color: var(--champagne);
 }
 
+/* Lightbox Preuve Média (Vidéo / Audio / Image — par-dessus l'espace des votes) */
+.modal-backdrop.modal-proof {
+  z-index: 85;
+}
+
+.lightbox-proof-box {
+  width: min(92vw, 880px);
+  max-height: 92vh;
+}
+
+.lightbox-proof-bar {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.lightbox-proof-heading {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+}
+
+.lightbox-proof-title {
+  font-family: var(--font-serif);
+  font-size: clamp(16px, 2.2vw, 22px);
+  letter-spacing: 0.04em;
+  color: var(--ivory);
+  line-height: 1.2;
+}
+
+.lightbox-proof-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--champagne);
+  opacity: 0.85;
+}
+
+.lightbox-proof-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.lightbox-proof-stage {
+  position: relative;
+  width: 100%;
+  max-height: 76vh;
+  min-height: 240px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--hairline-strong);
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 25%, rgba(212, 175, 55, 0.12) 0%, rgba(8, 7, 7, 0.96) 72%);
+  box-shadow: 0 36px 120px rgba(0, 0, 0, 0.92);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.lightbox-proof-stage.drag-over {
+  border-color: var(--champagne);
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.35), 0 36px 120px rgba(0, 0, 0, 0.92);
+}
+
+.lightbox-proof-stage.is-video,
+.lightbox-proof-stage.is-image {
+  background: #050506;
+}
+
+.lightbox-proof-video {
+  display: block;
+  max-width: 100%;
+  max-height: 75vh;
+  width: auto;
+  height: auto;
+  background: #000;
+}
+
+.lightbox-proof-img {
+  display: block;
+  max-width: 100%;
+  max-height: 75vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.lightbox-proof-audio-card {
+  width: 100%;
+  max-width: 500px;
+  padding: clamp(26px, 4vw, 42px) clamp(20px, 4vw, 36px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.lightbox-proof-audio-cover {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 2px solid rgba(212, 175, 55, 0.62);
+  background: radial-gradient(circle at 50% 35%, rgba(212, 175, 55, 0.22), rgba(8, 7, 7, 0.96));
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72), 0 0 28px rgba(212, 175, 55, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 6px;
+}
+
+.lightbox-proof-audio-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  opacity: 0;
+}
+
+.lightbox-proof-audio-cover.has-photo img {
+  opacity: 1;
+}
+
+.lightbox-proof-audio-mono {
+  font-family: var(--font-serif);
+  font-size: 44px;
+  font-style: italic;
+  color: var(--champagne);
+}
+
+.lightbox-proof-audio-cover.has-photo .lightbox-proof-audio-mono {
+  opacity: 0;
+}
+
+.lightbox-proof-audio-kicker {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.lightbox-proof-audio-label {
+  font-family: var(--font-serif);
+  font-size: clamp(20px, 3vw, 28px);
+  color: var(--ivory);
+  line-height: 1.2;
+}
+
+.lightbox-proof-audio-sub {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--stone);
+}
+
+.lightbox-proof-audio {
+  width: 100%;
+  margin-top: 12px;
+  filter: sepia(20%) saturate(110%) contrast(98%);
+}
+
+.lightbox-proof-empty {
+  padding: clamp(28px, 5vw, 48px) clamp(20px, 4vw, 40px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  max-width: 520px;
+}
+
+.lightbox-proof-empty-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.48);
+  background: rgba(212, 175, 55, 0.12);
+  color: var(--champagne);
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lightbox-proof-empty-title {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  color: var(--ivory);
+}
+
+.lightbox-proof-empty-desc {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: rgba(239, 236, 230, 0.78);
+}
+
+.lightbox-proof-empty-desc code {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  background: rgba(212, 175, 55, 0.10);
+  color: var(--champagne);
+}
+
+.lightbox-proof-exts {
+  color: var(--stone);
+  font-size: 12px;
+}
+
+.lightbox-proof-pick-btn {
+  margin-top: 6px;
+  padding: 12px 24px;
+}
+
+.lightbox-proof-drop-hint {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--stone);
+}
+
 /* Dossier Nominé — Vue Cinématique Split (Photo à gauche, Description à droite) */
 .modal-card.dossier-card {
   max-width: 960px;

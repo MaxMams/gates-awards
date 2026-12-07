@@ -1,10 +1,10 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CHAPITRES I & II (31 QUESTIONS · PRÊT POUR 60–70)
+   DONNÉES DE VOTE — CHAPITRES I, II & III (38 QUESTIONS · PRÊT POUR 60–70)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 9 nominés (optionnel : `nicknames`, `nominees`, `image`)
    2. `type: 'duos'`     — Cartes duo split-screen (`choices: [{ keys: ['a','b'], label, sub }]`)
-   3. `type: 'choices'`  — Cartes texte élégantes (optionnel : `key` pour afficher la mini-photo ronde)
+   3. `type: 'choices'`  — Cartes photos plein cadre (`key`, `keys`, `media`) ou cartes texte élégantes
    ========================================================================= */
 
 export const VOTE_CHAPTERS = [
@@ -21,6 +21,13 @@ export const VOTE_CHAPTERS = [
     short: 'Chap. II · Groupe',
     title: 'Vie de Groupe & Caractère',
     subtitle: 'Les grands classiques, les habitudes cultes et les vérités qui fâchent.'
+  },
+  {
+    id: 'anecdotes',
+    num: 'Chapitre III',
+    short: 'Chap. III · 2026',
+    title: 'Anecdotes, Répliques & Délire 2026',
+    subtitle: 'Les phrases cultes, bêtises, galères et moments improbables de l’année.'
   }
 ];
 
@@ -371,5 +378,121 @@ export const VOTE_QUESTIONS = [
     desc: 'Valise faite 10 minutes avant le départ et planning 100 % improvisation.',
     emoji: '🌀',
     defaultHint: 'Illustration Organisation'
+  },
+
+  /* -----------------------------------------------------------------------
+     CHAPITRE III — ANECDOTES, RÉPLIQUES & DÉLIRE 2026 (7 QUESTIONS)
+     ----------------------------------------------------------------------- */
+  {
+    id: 'replique_2026',
+    chapter: 'anecdotes',
+    type: 'choices',
+    badge: 'Chapitre III · Punchlines',
+    title: 'Réplique de l’année 2026',
+    desc: 'Quelle phrase culte restera gravée dans la légende du groupe pour toute l’année 2026 ?',
+    emoji: '💬',
+    defaultHint: 'Illustration Réplique',
+    choices: [
+      { key: 'jujumax', label: '« C’est qui qui a réservé la chambre ? C’est Bibi ! »', sub: 'Julien-Maxime — au Panama', media: 'replique_bibi' },
+      { key: 'simon', label: '« Ben Glan »', sub: 'Simon — Coupe du monde 2026, Ben Glan le voyant', media: 'replique_benglan' },
+      { key: 'simon', label: '« Adam »', sub: 'Simon — avec l’accent québécois', media: 'replique_adam' },
+      { label: '« Maxime, un super coach »', sub: 'La cliente de l’Espace Beach — été 2026', media: 'replique_coach' },
+      { key: 'mathias', label: '« Zébi »', sub: 'Mathias', media: 'replique_zebi' },
+      { key: 'mateo', label: '« Non Yuki, non gros »', sub: 'Mateo', media: 'replique_yuki' },
+      { key: 'mathias', label: '« Les choses simples les gars, les choses simples. »', sub: 'Mathias — au Panama', media: 'replique_choses_simples' }
+    ]
+  },
+  {
+    id: 'son_2026',
+    chapter: 'anecdotes',
+    type: 'choices',
+    badge: 'Chapitre III · Bande-Son',
+    title: 'Son de l’année 2026',
+    desc: 'Quel son mythique a tourné en boucle et marqué les esprits cette année ?',
+    emoji: '🎵',
+    defaultHint: 'Illustration Son',
+    choices: [
+      { key: 'jujumax', label: '« Jujumax au Panama »', sub: 'Julien-Maxime', media: 'son_jujumax_panama' },
+      { key: 'maxime', label: '« Maxime positionné en faux 9 »', sub: 'Maxime', media: 'son_maxime_faux9' },
+      { key: 'mathias', label: '« Mathias en Thaïlande »', sub: 'Mathias', media: 'son_mathias_thailande' }
+    ]
+  },
+  {
+    id: 'connerie_2026',
+    chapter: 'anecdotes',
+    type: 'choices',
+    badge: 'Chapitre III · Bêtises',
+    title: 'Pire connerie de l’année 2026',
+    desc: 'Mauvaises idées assumées, improvisations douteuses et prises de risques légendaires.',
+    emoji: '🚨',
+    defaultHint: 'Illustration Connerie',
+    choices: [
+      { key: 'mathias', label: 'Mathias', sub: 'Fuit un contrôleur SNCF', media: 'connerie_mathias_sncf' },
+      { key: 'mateo', label: 'Mateo', sub: 'La triche au drive de Auchan', media: 'connerie_mateo_auchan' },
+      { key: 'mathias', label: 'Mathias', sub: 'Baignade interdite en Thaïlande, à deux doigts de l’expulsion', media: 'connerie_mathias_thailande' }
+    ]
+  },
+  {
+    id: 'galere_2026',
+    chapter: 'anecdotes',
+    type: 'choices',
+    badge: 'Chapitre III · Loi de Murphy',
+    title: 'Plus grosse galère de 2026',
+    desc: 'Quand tout dérape loin de la maison : quelle péripétie décroche la palme de la poisse ?',
+    emoji: '🩹',
+    defaultHint: 'Illustration Galère',
+    choices: [
+      { key: 'mathias', label: 'Mathias', sub: 'Tombe malade et finit à l’hôpital au Panama', media: 'galere_mathias_hopital' },
+      { keys: ['mathias', 'maxime', 'jujumax'], label: 'Mathias, Maxime & Julien-Maxime', sub: 'Pneu de voiture crevé dès le 2ᵉ jour au Panama', media: 'galere_pneu_panama' },
+      { key: 'maxime', label: 'Maxime', sub: 'Bloqué à l’aéroport de Madrid à cause de son passeport russe', media: 'galere_maxime_madrid' }
+    ]
+  },
+  {
+    id: 'embrouille_2026',
+    chapter: 'anecdotes',
+    type: 'choices',
+    badge: 'Chapitre III · Drama',
+    title: 'Meilleure / Plus grosse embrouille de 2026',
+    desc: 'L’événement qui a secoué le groupe cette année.',
+    emoji: '⚡',
+    defaultHint: 'Illustration Embrouille',
+    choices: [
+      { key: 'yohann', label: 'Yohann & Aurélie', sub: 'Fin du couple', media: 'embrouille_yohann_aurelie' }
+    ]
+  },
+  {
+    id: 'insolite_2026',
+    chapter: 'anecdotes',
+    type: 'choices',
+    badge: 'Chapitre III · Scénario Improbable',
+    title: 'Award insolite 2026',
+    desc: 'Les événements les plus inattendus de l’année : si on l’avait prédit au 1er janvier, personne n’y aurait cru.',
+    emoji: '✨',
+    defaultHint: 'Illustration Insolite',
+    choices: [
+      { key: 'maxime', label: 'Maxime', sub: 'Croise son ex Lysa au ski à Font-Romeu et lui reparle', media: 'insolite_maxime_lysa' },
+      { keys: ['maxime', 'jujumax', 'mathias'], label: 'Maxime, Julien-Maxime & Mathias', sub: 'Partent tous les trois à l’autre bout de la planète', media: 'insolite_voyage_trio' },
+      { keys: ['maxime', 'yohann'], label: 'Maxime & Yohann', sub: 'Retravaillent ensemble tout l’été juillet-août', media: 'insolite_maxime_yohann' },
+      { key: 'mateo', label: 'Mateo', sub: 'S’achète une nouvelle voiture', media: 'insolite_mateo_voiture' },
+      { key: 'simon', label: 'Simon', sub: 'Date une Chinoise en fin d’année', media: 'insolite_simon_chinoise' },
+      { key: 'mathias', label: 'Mathias', sub: 'Passe à la télé sur TF1 en tant que douanier', media: 'insolite_mathias_tf1' },
+      { key: 'calvas', label: 'Calvas', sub: 'Faillit pécho une Italienne 10/10', media: 'insolite_calvas_italienne' }
+    ]
+  },
+  {
+    id: 'troll_pranker_2026',
+    chapter: 'anecdotes',
+    type: 'choices',
+    badge: 'Chapitre III · Catégorie Spéciale',
+    title: 'Award du plus gros pranker de l’année 2026',
+    desc: 'Un scrutin parfaitement objectif et totalement ouvert pour désigner le maître du prank.',
+    emoji: '🃏',
+    defaultHint: 'Illustration Pranker',
+    choices: [
+      { key: 'mateo', label: 'Mateo', sub: '' },
+      { key: 'mateo', label: 'Matéo Freemont', sub: '' },
+      { key: 'mateo', label: 'Non Yuki, non gros', sub: '' },
+      { key: 'mateo', label: 'Mataio', sub: '' }
+    ]
   }
 ];
