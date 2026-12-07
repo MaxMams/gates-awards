@@ -1,5 +1,5 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 60 QUESTIONS)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 80 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 9 nominés (optionnel : `nicknames`, `nominees`, `image`)
@@ -47,7 +47,7 @@ export const VOTE_CHAPTERS = [
 
 export const VOTE_QUESTIONS = [
   /* -----------------------------------------------------------------------
-     CHAPITRE I — SPORT & COMPÉTITION (17 QUESTIONS)
+     CHAPITRE I — SPORT & COMPÉTITION (20 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'foot_2026',
@@ -259,9 +259,39 @@ export const VOTE_QUESTIONS = [
     emoji: '⛷️',
     defaultHint: 'Illustration Ski'
   },
+  {
+    id: 'pirate_sport_2026',
+    chapter: 'sport',
+    type: 'nominees',
+    badge: 'Chapitre I · Fair-Play Relatif',
+    title: 'Award du plus gros pirate en sport',
+    desc: 'Fautes tactiques, balles jugées dehors au feeling et règles réinventées en plein match.',
+    emoji: '🏴‍☠️',
+    defaultHint: 'Illustration Pirate'
+  },
+  {
+    id: 'chambreur_2026',
+    chapter: 'sport',
+    type: 'nominees',
+    badge: 'Chapitre I · Trash-Talk',
+    title: 'Award du plus grand chambreur',
+    desc: 'Célébrations appuyées, petites phrases bien placées et chambrage sans relâche.',
+    emoji: '😏',
+    defaultHint: 'Illustration Chambrage'
+  },
+  {
+    id: 'pire_cardio_2026',
+    chapter: 'sport',
+    type: 'nominees',
+    badge: 'Chapitre I · Souffle Court',
+    title: 'Award de celui qui a le moins bon cardio',
+    desc: 'Mains sur les genoux au bout de cinq minutes et demande de pause eau immédiate.',
+    emoji: '🫁',
+    defaultHint: 'Illustration Cardio'
+  },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (21 QUESTIONS)
+     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (29 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'maladroit_2026',
@@ -302,6 +332,16 @@ export const VOTE_QUESTIONS = [
     desc: 'Experts du centime près, des Lydia oubliés et des économies de bout de chandelle.',
     emoji: '🐀',
     defaultHint: 'Illustration Économie'
+  },
+  {
+    id: 'depensier_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Carte Bleue',
+    title: 'Award du plus grand dépensier',
+    desc: 'Achats impulsifs, tournées sans compter et carte bleue qui chauffe en permanence.',
+    emoji: '💳',
+    defaultHint: 'Illustration Dépensier'
   },
   {
     id: 'drole_2026',
@@ -421,6 +461,16 @@ export const VOTE_QUESTIONS = [
     defaultHint: 'Illustration Mauvais Perdant'
   },
   {
+    id: 'rageux_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Sang Chaud',
+    title: 'Award du plus gros rageux',
+    desc: 'Montée en pression éclair, cris mémorables et manettes en danger de mort.',
+    emoji: '🤬',
+    defaultHint: 'Illustration Rageux'
+  },
+  {
     id: 'tete_en_lair_2026',
     chapter: 'groupe',
     type: 'nominees',
@@ -491,6 +541,92 @@ export const VOTE_QUESTIONS = [
     desc: 'Emploi du temps ultra aéré, grasses matinées en série et disponibilité 24h/24.',
     emoji: '🛋️',
     defaultHint: 'Illustration Chômeur'
+  },
+  {
+    id: 'accro_telephone_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Temps d’Écran',
+    title: 'Award du plus accro à son téléphone',
+    desc: 'Batterie toujours branchée, notifications non-stop et regard scotché à l’écran.',
+    emoji: '📱',
+    defaultHint: 'Illustration Téléphone'
+  },
+  {
+    id: 'flemmard_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Mode Éco',
+    title: 'Award du plus gros flemmard',
+    desc: 'Spécialiste du « on verra demain » et champion olympique du moindre effort.',
+    emoji: '🦥',
+    defaultHint: 'Illustration Flemme'
+  },
+  {
+    id: 'moins_vu_2026',
+    chapter: 'groupe',
+    type: 'choices',
+    badge: 'Chapitre II · Apparition Rare',
+    title: 'Award de la personne qu’on a vue le moins souvent en 2026',
+    desc: 'Entre voyages, études et agendas chargés, qui a joué les invités surprises cette année ?',
+    emoji: '🕵️',
+    defaultHint: 'Illustration Apparition Rare',
+    choices: [
+      { key: 'yohann', label: 'Yohann', sub: '' },
+      { key: 'mathias', label: 'Mathias', sub: '' },
+      { key: 'simon', label: 'Simon', sub: '' },
+      { key: 'maxime', label: 'Maxime', sub: '' },
+      { key: 'mateo', label: 'Mateo', sub: '' }
+    ]
+  },
+  {
+    id: 'mieux_sape_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Fashion Week',
+    title: 'Award du mieux sapé de 2026',
+    desc: 'Tenues soignées, paires propres et allure impeccable à chaque sortie.',
+    emoji: '👔',
+    defaultHint: 'Illustration Style'
+  },
+  {
+    id: 'meilleur_pote_mateo_2026',
+    chapter: 'groupe',
+    type: 'choices',
+    badge: 'Chapitre II · Cercle Rapproché',
+    title: 'Award du meilleur pote de Mateo',
+    desc: 'Qui détient officiellement le titre de numéro un dans le cœur de Mateo en 2026 ?',
+    emoji: '🤜',
+    defaultHint: 'Illustration Pote Mateo',
+    choices: [
+      { key: 'yohann', label: 'Yohann', sub: '' },
+      { key: 'mathias', label: 'Mathias', sub: '' },
+      { key: 'jujumax', label: 'Julien-Maxime', sub: '' },
+      { key: 'maxime', label: 'Maxime', sub: '' },
+      { key: 'calvas', label: 'Calvas', sub: '' },
+      { key: 'simon', label: 'Simon', sub: '' },
+      { key: 'maris', label: 'Maris', sub: '' }
+    ]
+  },
+  {
+    id: 'meilleure_pote_marilou_2026',
+    chapter: 'groupe',
+    type: 'choices',
+    badge: 'Chapitre II · Cercle Rapproché',
+    title: 'Award de la meilleure pote de Marilou',
+    desc: 'Qui décroche la place de complice numéro un de Marilou pour cette année 2026 ?',
+    emoji: '💫',
+    defaultHint: 'Illustration Pote Marilou',
+    choices: [
+      { key: 'yohann', label: 'Yohann', sub: '' },
+      { key: 'mathias', label: 'Mathias', sub: '' },
+      { key: 'jujumax', label: 'Julien-Maxime', sub: '' },
+      { key: 'maxime', label: 'Maxime', sub: '' },
+      { key: 'calvas', label: 'Calvas', sub: '' },
+      { key: 'simon', label: 'Simon', sub: '' },
+      { label: 'Lauriane', sub: '' },
+      { label: 'Théo', sub: '' }
+    ]
   },
 
   /* -----------------------------------------------------------------------
@@ -610,7 +746,7 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE IV — SOIRÉES, VOYAGES & GAMING (9 QUESTIONS)
+     CHAPITRE IV — SOIRÉES, VOYAGES & GAMING (14 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'globe_trotter_2026',
@@ -662,6 +798,43 @@ export const VOTE_QUESTIONS = [
     desc: 'Charme ravageur, conquêtes et légende nocturne : qui repart avec le titre 2026 ?',
     emoji: '🔥',
     defaultHint: 'Illustration Séduction'
+  },
+  {
+    id: 'charo_2026',
+    chapter: 'soirees',
+    type: 'nominees',
+    badge: 'Chapitre IV · Séduction Non-Stop',
+    title: 'Award du plus gros charo de 2026',
+    desc: 'DM à la chaîne, approche tous azimuts et radar activé du 1er janvier au 31 décembre.',
+    emoji: '💘',
+    defaultHint: 'Illustration Charo'
+  },
+  {
+    id: 'meilleur_danseur_2026',
+    chapter: 'soirees',
+    type: 'nominees',
+    badge: 'Chapitre IV · Dancefloor',
+    title: 'Meilleur danseur de 2026',
+    desc: 'Pas de danse mythiques, maîtrise du rythme et show assuré au milieu du cercle.',
+    emoji: '🕺',
+    defaultHint: 'Illustration Danseur'
+  },
+  {
+    id: 'meilleur_jeu_2026',
+    chapter: 'soirees',
+    type: 'choices',
+    badge: 'Chapitre IV · Jeu de l’Année',
+    title: 'Meilleur jeu vidéo de l’année 2026',
+    desc: 'Question collective : quel jeu a rassemblé la bande et offert les meilleures soirées ?',
+    emoji: '🎮',
+    defaultHint: 'Illustration Jeu Vidéo',
+    choices: [
+      { emoji: '🪂', label: 'Fortnite', sub: '' },
+      { emoji: '⚽', label: 'EA FC / FIFA', sub: '' },
+      { emoji: '🏎️', label: 'Mario Kart', sub: '' },
+      { emoji: '⛏️', label: 'Minecraft', sub: '' },
+      { emoji: '🚀', label: 'Rocket League', sub: '' }
+    ]
   },
   {
     id: 'geek_2026',
@@ -738,6 +911,45 @@ export const VOTE_QUESTIONS = [
     ]
   },
   {
+    id: 'mario_kart_2026',
+    chapter: 'soirees',
+    type: 'choices',
+    badge: 'Chapitre IV · Carapace Bleue',
+    title: 'Award du meilleur joueur sur Mario Kart',
+    desc: 'Drifts parfaits, raccourcis maîtrisés et sang-froid dans le dernier tour.',
+    emoji: '🏎️',
+    defaultHint: 'Illustration Mario Kart',
+    choices: [
+      { key: 'yohann', label: 'Yohann', sub: '' },
+      { key: 'mathias', label: 'Mathias', sub: '' },
+      { key: 'mateo', label: 'Mateo', sub: '' },
+      { key: 'jujumax', label: 'Julien-Maxime', sub: '' },
+      { key: 'maxime', label: 'Maxime', sub: '' },
+      { key: 'calvas', label: 'Calvas', sub: '' },
+      { key: 'simon', label: 'Simon', sub: '' }
+    ]
+  },
+  {
+    id: 'minecraft_2026',
+    chapter: 'soirees',
+    type: 'choices',
+    badge: 'Chapitre IV · Survie & Build',
+    title: 'Award du meilleur joueur sur Minecraft',
+    desc: 'Constructions monumentales, minage optimisé et survie dans le Nether.',
+    emoji: '⛏️',
+    defaultHint: 'Illustration Minecraft',
+    choices: [
+      { key: 'yohann', label: 'Yohann', sub: '' },
+      { key: 'mathias', label: 'Mathias', sub: '' },
+      { key: 'mateo', label: 'Mateo', sub: '' },
+      { key: 'jujumax', label: 'Julien-Maxime', sub: '' },
+      { key: 'maxime', label: 'Maxime', sub: '' },
+      { key: 'calvas', label: 'Calvas', sub: '' },
+      { key: 'simon', label: 'Simon', sub: '' },
+      { label: 'Lauriane', sub: '' }
+    ]
+  },
+  {
     id: 'moment_2026',
     chapter: 'soirees',
     type: 'choices',
@@ -759,7 +971,7 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE V — LES PRIX MAJEURS & FINALE (6 QUESTIONS)
+     CHAPITRE V — LES PRIX MAJEURS & FINALE (10 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'contre_perf_2026',
@@ -773,7 +985,8 @@ export const VOTE_QUESTIONS = [
     choices: [
       { key: 'calvas', label: 'Calvas', sub: 'Échoue en voulant pécho une Italienne 10/10' },
       { key: 'simon', label: 'Simon', sub: 'Échoue lors de son date à Toulouse pour pécho une Chinoise' },
-      { key: 'jujumax', label: 'Julien-Maxime', sub: 'Dit non quand une Espagnole lui dit « viens faire l’amour avec moi »' }
+      { key: 'jujumax', label: 'Julien-Maxime', sub: 'Dit non quand une Espagnole lui dit « viens faire l’amour avec moi »' },
+      { keys: ['maxime', 'yohann'], label: 'Maxime & Yohann', sub: 'Ratent le concours de prof de sport' }
     ]
   },
   {
@@ -816,6 +1029,40 @@ export const VOTE_QUESTIONS = [
     ]
   },
   {
+    id: 'podium_presences_2026',
+    chapter: 'finale',
+    type: 'choices',
+    badge: 'Chapitre V · Prix Honorifique',
+    title: 'Podium des plus présents aux événements de l’année 2026',
+    desc: 'Question honorifique — le grand vainqueur Mateo et la 2ᵉ place ex æquo Maxime & Simon.',
+    emoji: '🎖️',
+    defaultHint: 'Illustration Podium Présences',
+    choices: [
+      { key: 'mateo', label: '🥇 1er — Mateo', sub: 'L’omniprésent de l’année 2026' },
+      { keys: ['maxime', 'simon'], label: '🥈 2ᵉ ex æquo — Maxime & Simon', sub: 'Sur le podium de l’assiduité 2026' }
+    ]
+  },
+  {
+    id: 'personne_marquante_2026',
+    chapter: 'finale',
+    type: 'nominees',
+    badge: 'Chapitre V · Empreinte 2026',
+    title: 'Personne la plus marquante de l’année 2026',
+    desc: 'Par ses moments forts, son énergie ou son impact sur le groupe tout au long de 2026.',
+    emoji: '🌟',
+    defaultHint: 'Illustration Marquante'
+  },
+  {
+    id: 'revelation_2026',
+    chapter: 'finale',
+    type: 'nominees',
+    badge: 'Chapitre V · Révélation',
+    title: 'Révélation de l’année 2026',
+    desc: 'La plus belle surprise de cette année : montée en puissance et statut totalement renouvelé.',
+    emoji: '🚀',
+    defaultHint: 'Illustration Révélation'
+  },
+  {
     id: 'glow_up_2026',
     chapter: 'finale',
     type: 'nominees',
@@ -834,6 +1081,16 @@ export const VOTE_QUESTIONS = [
     desc: 'Régularité, polyvalence et performances sur toute l’année.',
     emoji: '🥇',
     defaultHint: 'Illustration Sportif de l’Année'
+  },
+  {
+    id: 'prime_2026',
+    chapter: 'finale',
+    type: 'nominees',
+    badge: 'Chapitre V · Apogée',
+    title: 'Meilleur « prime » de l’année 2026',
+    desc: 'Qui a atteint son niveau de forme, de charisme et de réussite absolu en 2026 ?',
+    emoji: '⚡',
+    defaultHint: 'Illustration Prime'
   },
   {
     id: 'gate_or_2026',

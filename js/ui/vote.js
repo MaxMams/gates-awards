@@ -633,7 +633,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
         const hasSub = Boolean(ch.sub && ch.sub.trim());
         const isLongSub = hasSub && ch.sub.trim().length > 52;
         const isSel = selectedVal === idx;
-        const isEmojiPlaceholder = Boolean(ch.photo && ch.emoji);
+        const isEmojiPlaceholder = Boolean(ch.emoji);
 
         let visualHtml = '';
         if (isMulti) {
