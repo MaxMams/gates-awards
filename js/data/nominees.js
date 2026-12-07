@@ -67,7 +67,7 @@ export const NOMINEES = [
     work: 'Licence STAPS · Running & Padel',
     bio: [
       'Premier nom gravé dans l’histoire des Gâtés Awards en 2023 avec son entrée légendaire par le rideau.',
-      'Capable d’enchaîner les marathons et un 50 km tout en brillant au foot et au padel.'
+      'Capable d’enchaîner les marathons et un 51 km tout en brillant au foot et au padel.'
     ]
   },
   {

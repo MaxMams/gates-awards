@@ -786,7 +786,7 @@ export const VOTE_QUESTIONS = [
     emoji: '🏆',
     defaultHint: 'Illustration Performance',
     choices: [
-      { key: 'mateo', label: 'Mateo', sub: 'Marathon en 3h27, trail de 50 km (2 300 m D+) & Aiguille de la Grande Sassière' },
+      { key: 'mateo', label: 'Mateo', sub: 'Marathon en 3h27, trail de 51 km (2 300 m D+) & Aiguille de la Grande Sassière' },
       { keys: ['yohann', 'mateo'], label: 'Yohann & Mateo', sub: 'Vainqueurs de deux tournois P50 et finalistes d’un P100 au padel' },
       { key: 'maxime', label: 'Maxime', sub: '7ᵉ sur 300 à la course de la Romeufontaine & randonnée des 3 sommets en moins de 24h dans les Pyrénées' },
       { key: 'simon', label: 'Simon', sub: 'Obtention de son Master' },
