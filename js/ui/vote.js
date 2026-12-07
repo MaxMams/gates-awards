@@ -250,6 +250,10 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
     const isDuosQuestion =
       q.type === 'duos' ||
       (q.type === 'choices' && (q.choices || []).some((ch) => Array.isArray(ch.keys || ch.pair) && (ch.keys || ch.pair).length >= 2));
+    const isPhotoChoices =
+      !isDuosQuestion &&
+      q.type === 'choices' &&
+      (q.choices || []).some((ch) => Boolean(ch.key));
     let optionsHtml = '';
 
     if (isDuosQuestion) {
@@ -290,6 +294,31 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
         `;
       }).join('');
       optionsHtml = `<div class="vote-pairs-grid">${pairsHtml}</div>`;
+    } else if (isPhotoChoices) {
+      const photoChoicesHtml = (q.choices || []).map((ch, idx) => {
+        const nomIdx = NOMINEES.findIndex((n) => n.key === ch.key);
+        const nom = nomIdx >= 0 ? NOMINEES[nomIdx] : null;
+        const photo = nomIdx >= 0 ? nomineePhotoUrls[nomIdx] : null;
+        const displayName = (ch.label || (nom ? nom.name : '')).toUpperCase();
+        const initial = displayName.charAt(0) || '?';
+        const isSel = selectedVal === idx;
+        return `
+          <div class="vote-nom-card vote-photo-choice-card ${photo ? 'has-photo' : ''} ${isSel ? 'selected' : ''}" data-choice-idx="${idx}">
+            <img class="vote-nom-photo" src="${photo || ''}" alt="${displayName}" />
+            <div class="vote-nom-placeholder">
+              <span class="vote-nom-mono">${initial}</span>
+            </div>
+            <div class="vote-nom-grad"></div>
+            <div class="vote-nom-inner-frame"></div>
+            <span class="vote-nom-check">✓</span>
+            <div class="vote-nom-bottom">
+              <p class="vote-nom-name">${displayName}</p>
+              ${ch.sub ? `<p class="vote-nom-sub">${ch.sub}</p>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+      optionsHtml = `<div class="vote-nominees-grid vote-photo-choices-grid">${photoChoicesHtml}</div>`;
     } else if (q.type === 'choices') {
       const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
       const choicesHtml = (q.choices || []).map((ch, idx) => {
@@ -391,6 +420,25 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
           userVotes[q.id] = picked;
           saveVotesToStorage();
           allPairCards.forEach((c) => {
+            const isMatch = c === card;
+            c.classList.toggle('selected', isMatch);
+            c.classList.remove('just-selected');
+            if (isMatch) {
+              void c.offsetWidth;
+              c.classList.add('just-selected');
+            }
+          });
+          if (btnNext) btnNext.style.opacity = '1';
+        });
+      });
+    } else if (isPhotoChoices) {
+      const allPhotoChoiceCards = Array.from(voteStage.querySelectorAll('.vote-photo-choice-card'));
+      allPhotoChoiceCards.forEach((card) => {
+        card.addEventListener('click', () => {
+          const picked = Number(card.dataset.choiceIdx);
+          userVotes[q.id] = picked;
+          saveVotesToStorage();
+          allPhotoChoiceCards.forEach((c) => {
             const isMatch = c === card;
             c.classList.toggle('selected', isMatch);
             c.classList.remove('just-selected');

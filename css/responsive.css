@@ -353,6 +353,13 @@
     gap: 9px;
   }
 
+  .vote-nominees-grid.vote-photo-choices-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+
   .vote-nom-card {
     flex: none;
     min-width: 0;
@@ -361,10 +368,22 @@
     border-radius: 11px;
   }
 
+  .vote-photo-choice-card {
+    flex: 0 0 calc((100% - 10px) / 2);
+    width: calc((100% - 10px) / 2);
+    border-radius: 12px;
+  }
+
   .vote-nom-bottom {
     left: 7px;
     right: 7px;
     bottom: 7px;
+  }
+
+  .vote-photo-choice-card .vote-nom-bottom {
+    left: 9px;
+    right: 9px;
+    bottom: 9px;
   }
 
   .vote-nom-name {
@@ -372,9 +391,18 @@
     letter-spacing: 0.04em;
   }
 
+  .vote-photo-choice-card .vote-nom-name {
+    font-size: 13px;
+    letter-spacing: 0.06em;
+  }
+
   .vote-nom-sub {
     font-size: 8px;
-    -webkit-line-clamp: 1;
+  }
+
+  .vote-photo-choice-card .vote-nom-sub {
+    font-size: 8.5px;
+    line-height: 1.26;
   }
 
   .vote-nom-check {
