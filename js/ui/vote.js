@@ -12,7 +12,9 @@ import {
   deleteChoiceMediaFromDB,
   detectMediaKind,
   probeChoiceMedia,
-  restoreChoiceMedia
+  restoreChoiceMedia,
+  saveChoicePhotoToDB,
+  restoreChoicePhotos
 } from '../engine/storage.js';
 
 const VOTE_STORAGE_KEY = 'gates_awards_2026_votes_v1';
@@ -50,14 +52,52 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
   let showingChapterId = null;
   let voteIntroTimer = null;
   let pendingQuestionImgId = null;
+  let pendingChoicePhotoId = null;
   let activeProofChoice = null;
   let isVoteTransitioning = false;
   const userVotes = {};
   const questionImages = {};
   const choiceMedia = {};
+  const choicePhotos = {};
 
   let proofModalEl = null;
   let proofInputEl = null;
+  let choicePhotoInputEl = null;
+
+  function ensureChoicePhotoInput() {
+    if (choicePhotoInputEl) return choicePhotoInputEl;
+    const existing = document.getElementById('hidden-choice-photo-input');
+    if (existing) {
+      choicePhotoInputEl = existing;
+    } else {
+      choicePhotoInputEl = document.createElement('input');
+      choicePhotoInputEl.type = 'file';
+      choicePhotoInputEl.id = 'hidden-choice-photo-input';
+      choicePhotoInputEl.className = 'sr-file';
+      choicePhotoInputEl.accept = 'image/*,.jpg,.jpeg,.png,.webp';
+      document.body.appendChild(choicePhotoInputEl);
+    }
+
+    if (!choicePhotoInputEl.dataset.bound) {
+      choicePhotoInputEl.dataset.bound = '1';
+      choicePhotoInputEl.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file && pendingChoicePhotoId) {
+          const prev = choicePhotos[pendingChoicePhotoId];
+          if (prev && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+          const url = URL.createObjectURL(file);
+          choicePhotos[pendingChoicePhotoId] = url;
+          await saveChoicePhotoToDB(pendingChoicePhotoId, file);
+          pendingChoicePhotoId = null;
+          if (isOpen() && !showingChapterId && !isVoteTransitioning) {
+            renderVoteStep();
+          }
+          showToast('Photo souvenir sauvegardée');
+        }
+      });
+    }
+    return choicePhotoInputEl;
+  }
 
   function ensureProofModal() {
     if (proofModalEl) return proofModalEl;
@@ -546,58 +586,10 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
 
     const qImgUrl = questionImages[q.id] || '';
     const selectedVal = userVotes[q.id];
-    const isDuosQuestion = q.type === 'duos';
-    const isPhotoChoices =
-      !isDuosQuestion &&
-      q.type === 'choices' &&
-      (q.chapter === 'anecdotes' ||
-        (q.choices || []).some(
-          (ch) =>
-            Boolean(ch.key) ||
-            (Array.isArray(ch.keys) && ch.keys.length > 0) ||
-            Boolean(ch.media)
-        ));
+    const isPhotoChoices = q.type === 'choices' || q.type === 'duos';
     let optionsHtml = '';
 
-    if (isDuosQuestion) {
-      const renderPairHalf = (nomKey) => {
-        const nomIdx = NOMINEES.findIndex((n) => n.key === nomKey);
-        const nom = nomIdx >= 0 ? NOMINEES[nomIdx] : null;
-        const photo = nomIdx >= 0 ? nomineePhotoUrls[nomIdx] : null;
-        const initial = nom ? nom.name.charAt(0) : String(nomKey || '?').charAt(0).toUpperCase();
-        const altName = nom ? nom.name : nomKey;
-        return `
-          <div class="vote-pair-half ${photo ? 'has-photo' : ''}">
-            <img class="vote-pair-photo" src="${photo || ''}" alt="${altName}" />
-            <div class="vote-pair-placeholder">
-              <span class="vote-pair-mono">${initial}</span>
-            </div>
-          </div>
-        `;
-      };
-
-      const pairsHtml = (q.choices || []).map((ch, idx) => {
-        const isSel = selectedVal === idx;
-        const [k1, k2] = ch.keys || ch.pair || [];
-        return `
-          <button type="button" class="vote-pair-card ${isSel ? 'selected' : ''}" data-choice-idx="${idx}">
-            <div class="vote-pair-split">
-              ${renderPairHalf(k1)}
-              ${renderPairHalf(k2)}
-            </div>
-            <span class="vote-pair-divider" aria-hidden="true"></span>
-            <div class="vote-nom-grad"></div>
-            <div class="vote-nom-inner-frame"></div>
-            <span class="vote-nom-check">✓</span>
-            <div class="vote-pair-bottom">
-              <p class="vote-pair-name">${ch.label}</p>
-              ${ch.sub ? `<p class="vote-pair-sub">${ch.sub}</p>` : ''}
-            </div>
-          </button>
-        `;
-      }).join('');
-      optionsHtml = `<div class="vote-pairs-grid">${pairsHtml}</div>`;
-    } else if (isPhotoChoices) {
+    if (isPhotoChoices) {
       const renderSplitSlot = (nomKey) => {
         const nomIdx = NOMINEES.findIndex((n) => n.key === nomKey);
         const nom = nomIdx >= 0 ? NOMINEES[nomIdx] : null;
@@ -623,24 +615,30 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
         const nomIdx = singleKey ? NOMINEES.findIndex((n) => n.key === singleKey) : -1;
         const nom = nomIdx >= 0 ? NOMINEES[nomIdx] : null;
         const mediaEntry = ch.media ? choiceMedia[ch.media] : null;
+        const souvenirPhoto = ch.photo ? choicePhotos[ch.photo] : null;
 
         let singlePhoto = nomIdx >= 0 ? nomineePhotoUrls[nomIdx] : null;
+        if (!isMulti && !singlePhoto && souvenirPhoto) {
+          singlePhoto = souvenirPhoto;
+        }
         if (!isMulti && !singlePhoto && mediaEntry && mediaEntry.kind === 'image') {
           singlePhoto = mediaEntry.url;
         }
 
         const rawLabel = ch.label || (nom ? nom.name : '');
-        const displayName = q.chapter === 'anecdotes' ? rawLabel : rawLabel.toUpperCase();
+        const displayName = rawLabel;
         const initial = getDisplayInitial(rawLabel || (nom ? nom.name : ''));
         const isLongLabel = rawLabel.length > 22;
         const isQuote = rawLabel.trim().startsWith('«');
         const hasSub = Boolean(ch.sub && ch.sub.trim());
+        const isLongSub = hasSub && ch.sub.trim().length > 52;
         const isSel = selectedVal === idx;
+        const isEmojiPlaceholder = Boolean(ch.photo && ch.emoji);
 
         let visualHtml = '';
         if (isMulti) {
           visualHtml = `
-            <div class="vote-nom-split" style="grid-template-columns: repeat(${keysList.length}, 1fr);">
+            <div class="vote-nom-split vote-nom-split-${keysList.length}" style="grid-template-columns: repeat(${keysList.length}, 1fr);">
               ${keysList.map(renderSplitSlot).join('')}
             </div>
           `;
@@ -648,17 +646,19 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
           visualHtml = `
             <img class="vote-nom-photo" src="${singlePhoto || ''}" alt="${escapeHtml(displayName)}" />
             <div class="vote-nom-placeholder">
-              <span class="vote-nom-mono-ring">
-                <span class="vote-nom-mono">${escapeHtml(initial)}</span>
+              <span class="vote-nom-mono-ring ${isEmojiPlaceholder ? 'is-emoji' : ''}">
+                ${isEmojiPlaceholder
+                  ? `<span class="vote-nom-emoji" aria-hidden="true">${ch.emoji}</span>`
+                  : `<span class="vote-nom-mono">${escapeHtml(initial)}</span>`}
               </span>
             </div>
           `;
         }
 
-        let mediaBtnHtml = '';
+        let topLeftBtnHtml = '';
         if (ch.media) {
-          let btnLabel = '+ Preuve';
-          let btnTitle = 'Importer ou voir la preuve média';
+          let btnLabel = '<span class="vote-media-ico" aria-hidden="true">▶</span> Voir le clip';
+          let btnTitle = 'Lire ou importer le clip preuve';
           if (mediaEntry) {
             if (mediaEntry.kind === 'image') {
               btnLabel = '<span class="vote-media-ico" aria-hidden="true">🖼</span> Voir la preuve';
@@ -671,7 +671,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
               btnTitle = 'Lire le clip avec le son';
             }
           }
-          mediaBtnHtml = `
+          topLeftBtnHtml = `
             <button
               type="button"
               class="vote-media-btn ${mediaEntry ? 'has-media' : 'is-empty'}"
@@ -679,52 +679,32 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
               title="${escapeHtml(btnTitle)}"
             >${btnLabel}</button>
           `;
+        } else if (ch.photo) {
+          topLeftBtnHtml = `
+            <button
+              type="button"
+              class="vote-media-btn vote-photo-btn ${souvenirPhoto ? 'has-media' : 'is-empty'}"
+              data-photo-id="${escapeHtml(ch.photo)}"
+              title="${souvenirPhoto ? 'Changer la photo souvenir' : 'Ajouter une photo souvenir'}"
+            >${souvenirPhoto ? '↺ Photo' : '+ Photo'}</button>
+          `;
         }
 
         return `
-          <div class="vote-nom-card vote-photo-choice-card ${isMulti ? 'is-multi-photo' : ''} ${!isMulti && singlePhoto ? 'has-photo' : ''} ${!isMulti && !singlePhoto ? 'is-monogram-card' : ''} ${isSel ? 'selected' : ''}" data-choice-idx="${idx}">
+          <div class="vote-nom-card vote-photo-choice-card ${isMulti ? 'is-multi-photo' : ''} ${!isMulti && singlePhoto ? 'has-photo' : ''} ${!isMulti && !singlePhoto ? 'is-monogram-card' : ''} ${isLongSub ? 'has-long-sub' : ''} ${isSel ? 'selected' : ''}" data-choice-idx="${idx}">
             ${visualHtml}
             <div class="vote-nom-grad"></div>
             <div class="vote-nom-inner-frame"></div>
-            ${mediaBtnHtml}
+            ${topLeftBtnHtml}
             <span class="vote-nom-check">✓</span>
             <div class="vote-nom-bottom">
               <p class="vote-nom-name ${isLongLabel ? 'is-long-label' : ''} ${isQuote ? 'is-quote' : ''}">${escapeHtml(displayName)}</p>
-              ${hasSub ? `<p class="vote-nom-sub">${escapeHtml(ch.sub)}</p>` : ''}
+              ${hasSub ? `<p class="vote-nom-sub ${isLongSub ? 'is-long-sub' : ''}">${escapeHtml(ch.sub)}</p>` : ''}
             </div>
           </div>
         `;
       }).join('');
       optionsHtml = `<div class="vote-nominees-grid vote-photo-choices-grid">${photoChoicesHtml}</div>`;
-    } else if (q.type === 'choices') {
-      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-      const choicesHtml = (q.choices || []).map((ch, idx) => {
-        const isSel = selectedVal === idx;
-        let avatarHtml = '';
-        if (ch.key) {
-          const nomIdx = NOMINEES.findIndex((n) => n.key === ch.key);
-          const nom = nomIdx >= 0 ? NOMINEES[nomIdx] : null;
-          const photo = nomIdx >= 0 ? nomineePhotoUrls[nomIdx] : null;
-          const initial = nom ? nom.name.charAt(0) : String(ch.label || '?').charAt(0).toUpperCase();
-          avatarHtml = `
-            <span class="vote-choice-avatar ${photo ? 'has-photo' : ''}" aria-hidden="true">
-              <img class="vote-choice-avatar-img" src="${photo || ''}" alt="${nom ? nom.name : ch.label}" />
-              <span class="vote-choice-avatar-mono">${initial}</span>
-            </span>
-          `;
-        }
-        return `
-          <button type="button" class="vote-choice-card ${ch.key ? 'has-avatar' : ''} ${isSel ? 'selected' : ''}" data-choice-idx="${idx}">
-            ${avatarHtml}
-            <span class="vote-choice-body">
-              <span class="vote-choice-label">${ch.label}</span>
-              ${ch.sub ? `<span class="vote-choice-sub">${ch.sub}</span>` : ''}
-            </span>
-            <span class="vote-choice-key">${isSel ? '✓' : (letters[idx] || idx + 1)}</span>
-          </button>
-        `;
-      }).join('');
-      optionsHtml = `<div class="vote-choices-list">${choicesHtml}</div>`;
     } else {
       const allowedKeys = Array.isArray(q.nominees) && q.nominees.length ? q.nominees : null;
       const nomineesHtml = NOMINEES.map((n, idx) => {
@@ -789,26 +769,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
 
     const btnNext = document.getElementById('btn-vote-next');
 
-    if (isDuosQuestion) {
-      const allPairCards = Array.from(voteStage.querySelectorAll('.vote-pair-card'));
-      allPairCards.forEach((card) => {
-        card.addEventListener('click', () => {
-          const picked = Number(card.dataset.choiceIdx);
-          userVotes[q.id] = picked;
-          saveVotesToStorage();
-          allPairCards.forEach((c) => {
-            const isMatch = c === card;
-            c.classList.toggle('selected', isMatch);
-            c.classList.remove('just-selected');
-            if (isMatch) {
-              void c.offsetWidth;
-              c.classList.add('just-selected');
-            }
-          });
-          if (btnNext) btnNext.style.opacity = '1';
-        });
-      });
-    } else if (isPhotoChoices) {
+    if (isPhotoChoices) {
       const allPhotoChoiceCards = Array.from(voteStage.querySelectorAll('.vote-photo-choice-card'));
       allPhotoChoiceCards.forEach((card) => {
         card.addEventListener('click', () => {
@@ -837,22 +798,17 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
           if (choice) openProofModal(choice);
         });
       });
-    } else if (q.type === 'choices') {
-      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-      const allChoiceCards = Array.from(voteStage.querySelectorAll('.vote-choice-card'));
-      allChoiceCards.forEach((card) => {
-        card.addEventListener('click', () => {
-          const picked = Number(card.dataset.choiceIdx);
-          userVotes[q.id] = picked;
-          saveVotesToStorage();
-          allChoiceCards.forEach((c) => {
-            const idx = Number(c.dataset.choiceIdx);
-            const isMatch = c === card;
-            c.classList.toggle('selected', isMatch);
-            const keyEl = c.querySelector('.vote-choice-key');
-            if (keyEl) keyEl.textContent = isMatch ? '✓' : (letters[idx] || idx + 1);
-          });
-          if (btnNext) btnNext.style.opacity = '1';
+
+      voteStage.querySelectorAll('.vote-photo-btn[data-photo-id]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          pendingChoicePhotoId = btn.dataset.photoId;
+          const input = ensureChoicePhotoInput();
+          if (input) {
+            input.value = '';
+            input.click();
+          }
         });
       });
     } else {
@@ -989,6 +945,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
     });
 
     ensureProofModal();
+    ensureChoicePhotoInput();
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && isProofModalOpen()) {
@@ -1002,6 +959,16 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
       if (isOpen() && !showingChapterId && !isVoteTransitioning) {
         const curQ = VOTE_QUESTIONS[currentVoteStep];
         if (curQ && (curQ.choices || []).some((ch) => ch.media === mediaId)) {
+          renderVoteStep();
+        }
+      }
+    });
+
+    restoreChoicePhotos((photoId, url) => {
+      choicePhotos[photoId] = url;
+      if (isOpen() && !showingChapterId && !isVoteTransitioning) {
+        const curQ = VOTE_QUESTIONS[currentVoteStep];
+        if (curQ && (curQ.choices || []).some((ch) => ch.photo === photoId)) {
           renderVoteStep();
         }
       }

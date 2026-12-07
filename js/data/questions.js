@@ -1,10 +1,10 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CHAPITRES I, II & III (38 QUESTIONS · PRÊT POUR 60–70)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 60 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 9 nominés (optionnel : `nicknames`, `nominees`, `image`)
-   2. `type: 'duos'`     — Cartes duo split-screen (`choices: [{ keys: ['a','b'], label, sub }]`)
-   3. `type: 'choices'`  — Cartes photos plein cadre (`key`, `keys`, `media`) ou cartes texte élégantes
+   2. `type: 'duos'`     — Cartes photo carrées split-screen (`choices: [{ keys: ['a','b'], label, sub }]`)
+   3. `type: 'choices'`  — Cartes photos plein cadre (`key`, `keys`, `photo`, `emoji`, `media`, `label`, `sub`)
    ========================================================================= */
 
 export const VOTE_CHAPTERS = [
@@ -13,14 +13,14 @@ export const VOTE_CHAPTERS = [
     num: 'Chapitre I',
     short: 'Chap. I · Sport',
     title: 'Sport & Compétition',
-    subtitle: 'Terrain, salle, running et mauvaise foi sportive.'
+    subtitle: 'Terrain, salle, running, sommets et mauvaise foi sportive.'
   },
   {
     id: 'groupe',
     num: 'Chapitre II',
     short: 'Chap. II · Groupe',
     title: 'Vie de Groupe & Caractère',
-    subtitle: 'Les grands classiques, les habitudes cultes et les vérités qui fâchent.'
+    subtitle: 'Les habitudes légendaires, les dossiers et les vérités qui fâchent.'
   },
   {
     id: 'anecdotes',
@@ -28,12 +28,26 @@ export const VOTE_CHAPTERS = [
     short: 'Chap. III · 2026',
     title: 'Anecdotes, Répliques & Délire 2026',
     subtitle: 'Les phrases cultes, bêtises, galères et moments improbables de l’année.'
+  },
+  {
+    id: 'soirees',
+    num: 'Chapitre IV',
+    short: 'Chap. IV · Soirées',
+    title: 'Soirées, Voyages & Gaming',
+    subtitle: 'Passeports, descente, boîtes de nuit, manettes et souvenirs collectifs.'
+  },
+  {
+    id: 'finale',
+    num: 'Chapitre V',
+    short: 'Chap. V · Finale',
+    title: 'Les Prix Majeurs & Finale',
+    subtitle: 'Les récompenses ultimes de cette Édition 4.'
   }
 ];
 
 export const VOTE_QUESTIONS = [
   /* -----------------------------------------------------------------------
-     CHAPITRE I — SPORT & COMPÉTITION (12 QUESTIONS)
+     CHAPITRE I — SPORT & COMPÉTITION (17 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'foot_2026',
@@ -159,6 +173,19 @@ export const VOTE_QUESTIONS = [
     defaultHint: 'Illustration Salle'
   },
   {
+    id: 'gros_biceps_2026',
+    chapter: 'sport',
+    type: 'nominees',
+    badge: 'Chapitre I · Puissance',
+    title: 'Award de la personne qui a les plus gros biceps',
+    desc: 'Qui impose le respect rien qu’en retroussant les manches cette année ?',
+    emoji: '💪',
+    defaultHint: 'Illustration Biceps',
+    nicknames: {
+      marilou: 'Favorite indiscutable'
+    }
+  },
+  {
     id: 'course_longue_2026',
     chapter: 'sport',
     type: 'nominees',
@@ -178,9 +205,63 @@ export const VOTE_QUESTIONS = [
     emoji: '⛰️',
     defaultHint: 'Illustration Randonnée'
   },
+  {
+    id: 'ekiden_leucate_2026',
+    chapter: 'sport',
+    type: 'choices',
+    badge: 'Chapitre I · Relais Officiel',
+    title: 'Award du plus emblématique à l’Ekiden de Port-Leucate',
+    desc: 'Entre chrono, panache et ambiance de relais, qui a le plus marqué l’Ekiden de Port-Leucate ?',
+    emoji: '🏅',
+    defaultHint: 'Illustration Ekiden',
+    choices: [
+      { key: 'jujumax', label: 'Julien-Maxime', sub: '' },
+      { key: 'calvas', label: 'Calvas', sub: '' },
+      { key: 'maxime', label: 'Maxime', sub: '' },
+      { key: 'yohann', label: 'Yohann', sub: '' },
+      { key: 'mateo', label: 'Mateo', sub: '' },
+      { key: 'mathias', label: 'Mathias', sub: '' }
+    ]
+  },
+  {
+    id: 'grande_sassiere_2026',
+    chapter: 'sport',
+    type: 'choices',
+    badge: 'Chapitre I · Haute Altitude',
+    title: 'Award du randonneur le plus emblématique à l’Aiguille de la Grande Sassière',
+    desc: 'À 3 747 m d’altitude dans les Alpes, qui incarne le mieux l’expédition de la Grande Sassière ?',
+    emoji: '🏔️',
+    defaultHint: 'Illustration Grande Sassière',
+    choices: [
+      { key: 'yohann', label: 'Yohann', sub: '' },
+      { key: 'simon', label: 'Simon', sub: '' },
+      { key: 'maxime', label: 'Maxime', sub: '' },
+      { key: 'mateo', label: 'Mateo', sub: '' }
+    ]
+  },
+  {
+    id: 'petanque_2026',
+    chapter: 'sport',
+    type: 'nominees',
+    badge: 'Chapitre I · Boulodrome',
+    title: 'Meilleur joueur de pétanque de 2026',
+    desc: 'Carreaux propres, pointage au millimètre et sang-froid au cochonnet.',
+    emoji: '⚪',
+    defaultHint: 'Illustration Pétanque'
+  },
+  {
+    id: 'skieur_2026',
+    chapter: 'sport',
+    type: 'nominees',
+    badge: 'Chapitre I · Sports d’Hiver',
+    title: 'Award du meilleur skieur de 2026',
+    desc: 'Pistes noires avalées, carving maîtrisé et style impeccable en station.',
+    emoji: '⛷️',
+    defaultHint: 'Illustration Ski'
+  },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (19 QUESTIONS)
+     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (21 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'maladroit_2026',
@@ -379,6 +460,38 @@ export const VOTE_QUESTIONS = [
     emoji: '🌀',
     defaultHint: 'Illustration Organisation'
   },
+  {
+    id: 'etudes_2026',
+    chapter: 'groupe',
+    type: 'choices',
+    badge: 'Chapitre II · Académie',
+    title: 'Award de la personne ayant suivi les études les plus longues et exigeantes',
+    desc: 'Partiels interminables, mémoires et nuits blanches : qui décroche la palme académique ?',
+    emoji: '🎓',
+    defaultHint: 'Illustration Études',
+    choices: [
+      { key: 'yohann', label: 'Yohann', sub: '' },
+      { key: 'mathias', label: 'Mathias', sub: '' },
+      { key: 'mateo', label: 'Mateo', sub: '' },
+      { key: 'jujumax', label: 'Julien-Maxime', sub: '' },
+      { key: 'maxime', label: 'Maxime', sub: '' },
+      { key: 'calvas', label: 'Calvas', sub: '' },
+      { key: 'simon', label: 'Simon', sub: '' },
+      { key: 'maris', label: 'Maris', sub: '' },
+      { key: 'marilou', label: 'Marilou', sub: '' },
+      { label: 'Lauriane', sub: '' }
+    ]
+  },
+  {
+    id: 'chomeur_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Temps Libre',
+    title: 'Award du plus gros chômeur de 2026',
+    desc: 'Emploi du temps ultra aéré, grasses matinées en série et disponibilité 24h/24.',
+    emoji: '🛋️',
+    defaultHint: 'Illustration Chômeur'
+  },
 
   /* -----------------------------------------------------------------------
      CHAPITRE III — ANECDOTES, RÉPLIQUES & DÉLIRE 2026 (7 QUESTIONS)
@@ -494,5 +607,242 @@ export const VOTE_QUESTIONS = [
       { key: 'mateo', label: 'Non Yuki, non gros', sub: '' },
       { key: 'mateo', label: 'Mataio', sub: '' }
     ]
+  },
+
+  /* -----------------------------------------------------------------------
+     CHAPITRE IV — SOIRÉES, VOYAGES & GAMING (9 QUESTIONS)
+     ----------------------------------------------------------------------- */
+  {
+    id: 'globe_trotter_2026',
+    chapter: 'soirees',
+    type: 'choices',
+    badge: 'Chapitre IV · Passeport Tamponné',
+    title: 'Plus gros globe-trotter de l’année 2026',
+    desc: 'Kilomètres en avion, décalages horaires et valises jamais vraiment rangées.',
+    emoji: '✈️',
+    defaultHint: 'Illustration Voyages',
+    choices: [
+      { key: 'maxime', label: 'Maxime', sub: 'Panama, République Dominicaine' },
+      { key: 'jujumax', label: 'Julien-Maxime', sub: 'Panama, République Dominicaine, Madrid' },
+      { key: 'mathias', label: 'Mathias', sub: 'Panama, République Dominicaine, Thaïlande' },
+      { key: 'yohann', label: 'Yohann', sub: '' },
+      { key: 'mateo', label: 'Mateo', sub: '' },
+      { key: 'calvas', label: 'Calvas', sub: '' },
+      { key: 'simon', label: 'Simon', sub: '' },
+      { key: 'maris', label: 'Maris', sub: '' },
+      { key: 'marilou', label: 'Marilou', sub: '' }
+    ]
+  },
+  {
+    id: 'buveur_2026',
+    chapter: 'soirees',
+    type: 'nominees',
+    badge: 'Chapitre IV · Comptoir',
+    title: 'Plus gros buveur (de binouze)',
+    desc: 'Qui tient le mieux la cadence des tournées quand les verres s’enchaînent ?',
+    emoji: '🍺',
+    defaultHint: 'Illustration Binouze'
+  },
+  {
+    id: 'sorties_boite_2026',
+    chapter: 'soirees',
+    type: 'nominees',
+    badge: 'Chapitre IV · Nightlife',
+    title: 'Award de celui qui sort le plus en boîte',
+    desc: 'Carré VIP, fermetures à l’aube et présence quasi hebdomadaire sur la piste.',
+    emoji: '🪩',
+    defaultHint: 'Illustration Boîte de Nuit'
+  },
+  {
+    id: 'plus_gros_baiseur_2026',
+    chapter: 'soirees',
+    type: 'nominees',
+    badge: 'Chapitre IV · Tableau de Chasse',
+    title: 'Award du plus gros baiseur de 2026',
+    desc: 'Charme ravageur, conquêtes et légende nocturne : qui repart avec le titre 2026 ?',
+    emoji: '🔥',
+    defaultHint: 'Illustration Séduction'
+  },
+  {
+    id: 'geek_2026',
+    chapter: 'soirees',
+    type: 'choices',
+    badge: 'Chapitre IV · Manettes & Écrans',
+    title: 'Award du plus gros geek en 2026',
+    desc: 'Heures de jeu cumulées, pseudos mythiques et nuits blanches sur Discord.',
+    emoji: '🎮',
+    defaultHint: 'Illustration Gaming',
+    choices: [
+      { label: 'Lauriane', sub: '(Lolo)' },
+      { key: 'mateo', label: 'Mateo', sub: '(Mataio, Mateoenvertvert)' },
+      { key: 'yohann', label: 'Yohann', sub: '(French_TimaY)' },
+      { key: 'marilou', label: 'Marilou', sub: '(Loup)' },
+      { key: 'jujumax', label: 'Julien-Maxime', sub: '(Juju Max)' },
+      { key: 'mathias', label: 'Mathias', sub: '(LeMoutonBleu, Mathauv)' },
+      { key: 'simon', label: 'Simon', sub: '(Pratix_11, Strenger66, Simongentil, la bête)' },
+      { key: 'maxime', label: 'Maxime', sub: '(TheMaxiou16, FroxyGames)' }
+    ]
+  },
+  {
+    id: 'monteur_video_2026',
+    chapter: 'soirees',
+    type: 'choices',
+    badge: 'Chapitre IV · Post-Production',
+    title: 'Award du meilleur monteur vidéo de 2026',
+    desc: 'Rythme, transitions, dossiers bien placés et rendus dignes du grand écran.',
+    emoji: '🎬',
+    defaultHint: 'Illustration Montage',
+    choices: [
+      { key: 'mateo', label: 'Mateo', sub: '' },
+      { key: 'mathias', label: 'Mathias', sub: '' },
+      { key: 'simon', label: 'Simon', sub: '' },
+      { key: 'maxime', label: 'Maxime', sub: '' }
+    ]
+  },
+  {
+    id: 'fifa_2026',
+    chapter: 'soirees',
+    type: 'choices',
+    badge: 'Chapitre IV · Manette FIFA',
+    title: 'Award du meilleur joueur sur FIFA',
+    desc: 'Skills, célébrations provocantes et victoire à la 90e minute : le patron du terrain virtuel.',
+    emoji: '🕹️',
+    defaultHint: 'Illustration FIFA',
+    choices: [
+      { key: 'yohann', label: 'Yohann', sub: '' },
+      { key: 'mathias', label: 'Mathias', sub: '' },
+      { key: 'mateo', label: 'Mateo', sub: '' },
+      { key: 'jujumax', label: 'Julien-Maxime', sub: '' },
+      { key: 'maxime', label: 'Maxime', sub: '' },
+      { key: 'calvas', label: 'Calvas', sub: '' },
+      { key: 'simon', label: 'Simon', sub: '' }
+    ]
+  },
+  {
+    id: 'fortnite_2026',
+    chapter: 'soirees',
+    type: 'choices',
+    badge: 'Chapitre IV · Top 1 Royal',
+    title: 'Award du meilleur joueur sur Fortnite',
+    desc: 'Build, aim et clutch en fin de zone : qui porte la squad jusqu’au Top 1 ?',
+    emoji: '🪂',
+    defaultHint: 'Illustration Fortnite',
+    choices: [
+      { key: 'yohann', label: 'Yohann', sub: '' },
+      { key: 'mathias', label: 'Mathias', sub: '' },
+      { key: 'mateo', label: 'Mateo', sub: '' },
+      { key: 'jujumax', label: 'Julien-Maxime', sub: '' },
+      { key: 'maxime', label: 'Maxime', sub: '' },
+      { key: 'calvas', label: 'Calvas', sub: '' },
+      { key: 'simon', label: 'Simon', sub: '' }
+    ]
+  },
+  {
+    id: 'moment_2026',
+    chapter: 'soirees',
+    type: 'choices',
+    badge: 'Chapitre IV · Souvenir Collectif',
+    title: 'Meilleur moment / événement de l’année 2026',
+    desc: 'Question collective : quel grand souvenir d’équipe restera le moment phare de notre année 2026 ?',
+    emoji: '📸',
+    defaultHint: 'Illustration Souvenir',
+    choices: [
+      { photo: 'moment_espace_beach', emoji: '🏖️', label: 'L’été à l’Espace Beach', sub: 'Maxime & Yohann — saison juillet-août' },
+      { photo: 'moment_ekiden_2026', emoji: '🏃', label: 'L’Ekiden 2026', sub: 'La course en relais' },
+      { photo: 'moment_grande_sassiere', emoji: '🏔️', label: 'La grande randonnée : Aiguille de la Grande Sassière', sub: 'Dans les Alpes' },
+      { photo: 'moment_soirs_play', emoji: '🎮', label: 'Les soirs de Play', sub: 'Fortnite, Minecraft et autres' },
+      { photo: 'moment_ski_font_romeu', emoji: '⛷️', label: 'Le ski à Font-Romeu', sub: '' },
+      { photo: 'moment_panama_repdom', emoji: '🌴', label: 'Le voyage au Panama / République Dominicaine', sub: 'Maxime, Julien-Maxime & Mathias' },
+      { photo: 'moment_pacific', emoji: '🍣', label: 'Les buffets à volonté au Pacific', sub: '' },
+      { photo: 'moment_foots_2026', emoji: '⚽', label: 'Les foots de l’année', sub: '' }
+    ]
+  },
+
+  /* -----------------------------------------------------------------------
+     CHAPITRE V — LES PRIX MAJEURS & FINALE (6 QUESTIONS)
+     ----------------------------------------------------------------------- */
+  {
+    id: 'contre_perf_2026',
+    chapter: 'finale',
+    type: 'choices',
+    badge: 'Chapitre V · Raté Légendaire',
+    title: 'Award de la contre-performance de l’année 2026',
+    desc: 'L’occasion en or manquée devant le but vide : quel raté entre au panthéon de 2026 ?',
+    emoji: '💀',
+    defaultHint: 'Illustration Contre-Performance',
+    choices: [
+      { key: 'calvas', label: 'Calvas', sub: 'Échoue en voulant pécho une Italienne 10/10' },
+      { key: 'simon', label: 'Simon', sub: 'Échoue lors de son date à Toulouse pour pécho une Chinoise' },
+      { key: 'jujumax', label: 'Julien-Maxime', sub: 'Dit non quand une Espagnole lui dit « viens faire l’amour avec moi »' }
+    ]
+  },
+  {
+    id: 'meilleure_perf_2026',
+    chapter: 'finale',
+    type: 'choices',
+    badge: 'Chapitre V · Exploits 2026',
+    title: 'Award de la meilleure performance de l’année 2026',
+    desc: 'Chronos, podiums, sommets et diplômes : quel exploit mérite la standing ovation ?',
+    emoji: '🏆',
+    defaultHint: 'Illustration Performance',
+    choices: [
+      { key: 'mateo', label: 'Mateo', sub: 'Marathon en 3h27, trail de 50 km (2 300 m D+) & Aiguille de la Grande Sassière' },
+      { keys: ['yohann', 'mateo'], label: 'Yohann & Mateo', sub: 'Vainqueurs de deux tournois P50 et finalistes d’un P100 au padel' },
+      { key: 'maxime', label: 'Maxime', sub: '7ᵉ sur 300 à la course de la Romeufontaine & randonnée des 3 sommets en moins de 24h dans les Pyrénées' },
+      { key: 'simon', label: 'Simon', sub: 'Obtention de son Master' },
+      { keys: ['mateo', 'simon', 'yohann', 'maxime'], label: 'Mateo, Simon, Yohann & Maxime', sub: 'Ascension de l’Aiguille de la Grande Sassière (3 747 m, plus haute randonnée d’Europe)' }
+    ]
+  },
+  {
+    id: 'meilleur_duo_2026',
+    chapter: 'finale',
+    type: 'duos',
+    badge: 'Chapitre V · Binôme de l’Année',
+    title: 'Meilleur duo de l’année 2026',
+    desc: 'Complicité, aventures partagées et duo inséparable : quelle paire a marqué 2026 ?',
+    emoji: '🤝',
+    defaultHint: 'Illustration Meilleur Duo',
+    choices: [
+      { keys: ['yohann', 'maxime'], label: 'Yohann × Maxime', sub: 'Espace Beach' },
+      { keys: ['maxime', 'mathias'], label: 'Maxime × Mathias', sub: 'Globe-trotteurs' },
+      { keys: ['yohann', 'mateo'], label: 'Yohann × Mateo', sub: 'Padel' },
+      { keys: ['mathias', 'jujumax'], label: 'Mathias × Julien-Maxime', sub: 'Football' },
+      { keys: ['maxime', 'mateo'], label: 'Maxime × Mateo', sub: 'Course à pied' },
+      { keys: ['simon', 'mateo'], label: 'Simon × Mateo', sub: 'Pacific' },
+      { keys: ['simon', 'maxime'], label: 'Simon × Maxime', sub: 'Covoit Portel' },
+      { keys: ['simon', 'yohann'], label: 'Simon × Yohann', sub: '' },
+      { keys: ['mathias', 'mateo'], label: 'Mathias × Mateo', sub: '' },
+      { keys: ['mathias', 'calvas'], label: 'Mathias × Calvas', sub: '' }
+    ]
+  },
+  {
+    id: 'glow_up_2026',
+    chapter: 'finale',
+    type: 'nominees',
+    badge: 'Chapitre V · Métamorphose',
+    title: 'Plus gros glow up de l’année 2026',
+    desc: 'La plus belle progression physique, mentale ou de style.',
+    emoji: '✨',
+    defaultHint: 'Illustration Glow Up'
+  },
+  {
+    id: 'sportif_annee_2026',
+    chapter: 'finale',
+    type: 'nominees',
+    badge: 'Chapitre V · Excellence Sportive',
+    title: 'Plus grand sportif de l’année 2026',
+    desc: 'Régularité, polyvalence et performances sur toute l’année.',
+    emoji: '🥇',
+    defaultHint: 'Illustration Sportif de l’Année'
+  },
+  {
+    id: 'gate_or_2026',
+    chapter: 'finale',
+    type: 'nominees',
+    badge: 'Chapitre V · Le Sacre Suprême',
+    title: 'Grand Gâté d’Or 2026',
+    desc: 'Le sacre ultime de cette Édition 4 : qui mérite de succéder à Yohann et d’entrer dans l’histoire ?',
+    emoji: '👑',
+    defaultHint: 'Illustration Gâté d’Or'
   }
 ];

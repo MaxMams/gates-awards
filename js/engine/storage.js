@@ -90,6 +90,11 @@ export const saveChoiceMediaToDB = (mediaId, file) =>
 export const loadChoiceMediaFromDB = (mediaId) => loadFromStore(CHOICE_MEDIA_STORE, mediaId);
 export const deleteChoiceMediaFromDB = (mediaId) => deleteFromStore(CHOICE_MEDIA_STORE, mediaId);
 
+export const saveChoicePhotoToDB = (photoId, file) =>
+  saveToStore(CHOICE_MEDIA_STORE, `photo:${photoId}`, file);
+export const loadChoicePhotoFromDB = (photoId) =>
+  loadFromStore(CHOICE_MEDIA_STORE, `photo:${photoId}`);
+
 export function detectMediaKind(nameOrUrl = '', mimeType = '') {
   const mime = String(mimeType || '').toLowerCase();
   if (mime.startsWith('video/')) return 'video';
@@ -173,6 +178,55 @@ export async function restoreChoiceMedia(onMediaReady) {
       if (localFound) {
         onMediaReady(mediaId, localFound);
       }
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, toProbe.length) }, () => worker()));
+}
+
+export async function probeChoicePhoto(photoId) {
+  if (!photoId) return null;
+  const exts = ['jpg', 'png', 'jpeg', 'webp', 'JPG', 'PNG'];
+  const candidates = exts.map((ext) => `./questions/${photoId}.${ext}`);
+  return probeFirstUrl(candidates);
+}
+
+/**
+ * Restaure les photos souvenirs collectives (champ `photo` des options)
+ * depuis IndexedDB puis vérifie automatiquement ./questions/.
+ */
+export async function restoreChoicePhotos(onPhotoReady) {
+  const photoIds = [];
+  VOTE_QUESTIONS.forEach((q) => {
+    (q.choices || []).forEach((ch) => {
+      if (ch.photo && !photoIds.includes(ch.photo)) {
+        photoIds.push(ch.photo);
+      }
+    });
+  });
+
+  const toProbe = [];
+  for (const photoId of photoIds) {
+    const saved = await loadChoicePhotoFromDB(photoId);
+    if (saved) {
+      onPhotoReady(photoId, URL.createObjectURL(saved), 'db');
+    } else {
+      toProbe.push(photoId);
+    }
+  }
+
+  if (!toProbe.length) return;
+
+  await new Promise((resolve) => setTimeout(resolve, 420));
+
+  const concurrency = 3;
+  let cursor = 0;
+
+  async function worker() {
+    while (cursor < toProbe.length) {
+      const photoId = toProbe[cursor++];
+      const found = await probeChoicePhoto(photoId);
+      if (found) onPhotoReady(photoId, found, 'local');
     }
   }
 

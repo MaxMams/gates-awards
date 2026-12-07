@@ -374,6 +374,10 @@
     border-radius: 12px;
   }
 
+  .vote-photo-choice-card.has-long-sub {
+    aspect-ratio: 10 / 11;
+  }
+
   .vote-nom-bottom {
     left: 7px;
     right: 7px;
@@ -410,6 +414,11 @@
     line-height: 1.24;
   }
 
+  .vote-photo-choice-card .vote-nom-sub.is-long-sub {
+    font-size: 7.4px;
+    line-height: 1.2;
+  }
+
   .vote-media-btn {
     top: 6px;
     left: 6px;
@@ -425,6 +434,10 @@
 
   .vote-nom-mono-ring .vote-nom-mono {
     font-size: 26px;
+  }
+
+  .vote-nom-emoji {
+    font-size: 25px;
   }
 
   .vote-nom-split-mono {

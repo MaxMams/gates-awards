@@ -1,18 +1,18 @@
 ===========================================================================
-GÂTÉS AWARDS 2026 — DOSSIER ./questions/ (PREUVES VIDÉO, AUDIO & IMAGE)
+GÂTÉS AWARDS 2026 — DOSSIER ./questions/ (PREUVES & PHOTOS SOUVENIRS)
 ===========================================================================
 
-Déposez vos fichiers preuve directement dans ce dossier en utilisant le nom
-exact ci-dessous, avec l'une des extensions détectées automatiquement :
-  .mp4  |  .mov  |  .MOV  |  .mp3  |  .m4a  |  .jpg  |  .png  |  .webp
+Déposez vos fichiers directement dans ce dossier en utilisant le nom exact
+ci-dessous.
 
-Les médias peuvent aussi être importés directement depuis le site (stockage
-local IndexedDB dans votre navigateur).
+- Preuves (vidéo / audio / image) : .mp4 | .mov | .MOV | .mp3 | .m4a | .jpg | .png | .webp
+- Photos souvenirs (moment_2026)  : .jpg | .png | .jpeg | .webp | .JPG | .PNG
 
-Catégories équipées de preuves : Réplique (7), Son (3) et Galère (3).
+Les fichiers peuvent également être importés directement depuis le site
+(sauvegarde locale IndexedDB dans votre navigateur).
 
 ---------------------------------------------------------------------------
-1. RÉPLIQUE DE L'ANNÉE 2026 (replique_2026)
+1. RÉPLIQUE DE L'ANNÉE 2026 (replique_2026 — Preuves)
 ---------------------------------------------------------------------------
 - replique_bibi            -> Julien-Maxime — « C’est qui qui a réservé la chambre ? C’est Bibi ! »
 - replique_benglan         -> Simon — « Ben Glan »
@@ -23,15 +23,27 @@ Catégories équipées de preuves : Réplique (7), Son (3) et Galère (3).
 - replique_choses_simples  -> Mathias — « Les choses simples les gars, les choses simples. »
 
 ---------------------------------------------------------------------------
-2. SON DE L'ANNÉE 2026 (son_2026)
+2. SON DE L'ANNÉE 2026 (son_2026 — Preuves)
 ---------------------------------------------------------------------------
 - son_jujumax_panama       -> Julien-Maxime — « Jujumax au Panama »
 - son_maxime_faux9         -> Maxime — « Maxime positionné en faux 9 »
 - son_mathias_thailande    -> Mathias — « Mathias en Thaïlande »
 
 ---------------------------------------------------------------------------
-3. PLUS GROSSE GALÈRE DE 2026 (galere_2026)
+3. PLUS GROSSE GALÈRE DE 2026 (galere_2026 — Preuves)
 ---------------------------------------------------------------------------
 - galere_mathias_hopital   -> Mathias — Tombe malade et finit à l’hôpital au Panama
 - galere_pneu_panama       -> Mathias, Maxime & Julien-Maxime — Pneu crevé au Panama
 - galere_maxime_madrid     -> Maxime — Bloqué à l’aéroport de Madrid
+
+---------------------------------------------------------------------------
+4. MEILLEUR MOMENT / ÉVÉNEMENT DE L'ANNÉE 2026 (moment_2026 — Photos)
+---------------------------------------------------------------------------
+- moment_espace_beach      -> L’été à l’Espace Beach (Maxime & Yohann)
+- moment_ekiden_2026       -> L’Ekiden 2026 (La course en relais)
+- moment_grande_sassiere   -> La grande randonnée : Aiguille de la Grande Sassière
+- moment_soirs_play        -> Les soirs de Play (Fortnite, Minecraft et autres)
+- moment_ski_font_romeu    -> Le ski à Font-Romeu
+- moment_panama_repdom     -> Le voyage au Panama / République Dominicaine
+- moment_pacific           -> Les buffets à volonté au Pacific
+- moment_foots_2026        -> Les foots de l’année

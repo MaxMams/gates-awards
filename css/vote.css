@@ -463,11 +463,21 @@
   margin-top: 3px;
   font-family: var(--font-mono);
   font-size: 9px;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   color: var(--champagne);
-  opacity: 0.92;
+  opacity: 0.94;
   line-height: 1.28;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: break-word;
+  word-break: break-word;
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.98);
+}
+
+.vote-nom-sub.is-long-sub {
+  font-size: 8.5px;
+  line-height: 1.24;
+  letter-spacing: 0.03em;
 }
 
 /* Cartes photos plein cadre multi-personnes, monogrammes & bouton Preuve (Chap. III) */
@@ -548,14 +558,38 @@
   line-height: 1;
 }
 
+.vote-nom-mono-ring.is-emoji {
+  border-color: rgba(212, 175, 55, 0.5);
+  background: radial-gradient(circle at 50% 35%, rgba(212, 175, 55, 0.2), rgba(5, 5, 6, 0.72));
+}
+
+.vote-nom-emoji {
+  font-size: 32px;
+  line-height: 1;
+  filter: drop-shadow(0 0 12px rgba(212, 175, 55, 0.45));
+}
+
 .vote-photo-choice-card .vote-nom-grad {
   background: linear-gradient(
     180deg,
-    rgba(5, 5, 6, 0.22) 0%,
-    rgba(5, 5, 6, 0.10) 32%,
-    rgba(5, 5, 6, 0.72) 68%,
+    rgba(5, 5, 6, 0.05) 0%,
+    rgba(5, 5, 6, 0.12) 38%,
     rgba(5, 5, 6, 0.96) 100%
   );
+}
+
+.vote-photo-choice-card.has-long-sub .vote-nom-grad {
+  background: linear-gradient(
+    180deg,
+    rgba(5, 5, 6, 0.05) 0%,
+    rgba(5, 5, 6, 0.20) 30%,
+    rgba(5, 5, 6, 0.84) 60%,
+    rgba(5, 5, 6, 0.97) 100%
+  );
+}
+
+.vote-nom-split-4 .vote-nom-split-mono {
+  font-size: 22px;
 }
 
 .vote-photo-choice-card .vote-nom-name {
@@ -603,10 +637,10 @@
 }
 
 .vote-media-btn.is-empty {
-  border-color: rgba(212, 175, 55, 0.28);
-  background: rgba(8, 7, 6, 0.62);
-  color: rgba(243, 227, 188, 0.76);
-  opacity: 0.86;
+  border-color: rgba(212, 175, 55, 0.44);
+  background: rgba(8, 7, 6, 0.72);
+  color: rgba(243, 227, 188, 0.88);
+  opacity: 0.92;
 }
 
 .vote-media-btn:hover {
