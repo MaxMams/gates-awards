@@ -121,10 +121,10 @@ export const NOMINEES = [
     status: 'Nominé 2026 · La Bête',
     captionSub: 'Nominé 2026 · La Bête',
     mood: 'Showman · Toujours dans les bons coups',
-    work: 'Master & Prépa Gendarmerie · Montage Vidéo',
+    work: 'Master & Prépa Gendarmerie · Natation & Montage',
     bio: [
-      'Fraîchement diplômé de son Master et désormais en école pour préparer le concours de gendarme, Simonus est une véritable machine à anecdotes mémorables.',
-      'Toujours dans les bons coups, c’est le showman avec qui on ne s’ennuie jamais, de la salle de montage aux retours de soirée épiques.'
+      'Fraîchement diplômé de son Master, récemment lancé dans la natation et désormais en école pour préparer le concours de gendarme, Simonus est une véritable machine à anecdotes mémorables.',
+      'Showman toujours dans les bons coups avec qui on ne s’ennuie jamais : il nage déjà comme un poisson dans l’eau, reste à voir s’il va couler la concurrence pour le trophée 2026.'
     ]
   },
   {
