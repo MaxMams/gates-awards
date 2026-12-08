@@ -1,5 +1,5 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 80 QUESTIONS)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 81 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 10 nominés (optionnel : `nicknames`, `nominees`, `image`)
@@ -672,11 +672,12 @@ export const VOTE_QUESTIONS = [
     type: 'choices',
     badge: 'Chapitre III · Drama',
     title: 'Meilleure / Plus grosse embrouille de 2026',
-    desc: 'L’événement qui a secoué le groupe cette année.',
+    desc: 'Les tensions et moments électriques qui ont secoué le groupe cette année.',
     emoji: '⚡',
     defaultHint: 'Illustration Embrouille',
     choices: [
-      { key: 'yohann', label: 'Yohann & Aurélie', sub: 'Fin du couple' }
+      { key: 'yohann', label: 'Yohann & Aurélie', sub: 'Fin du couple' },
+      { keys: ['mathias', 'jujumax'], label: 'Mathias & Julien-Maxime', sub: 'Petite embrouille au Panama parce que Julien-Maxime ne voulait pas faire venir des Latinas' }
     ]
   },
   {
@@ -716,7 +717,7 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE IV — SOIRÉES, VOYAGES & GAMING (15 QUESTIONS)
+     CHAPITRE IV — SOIRÉES, VOYAGES & GAMING (16 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'globe_trotter_2026',
@@ -749,6 +750,16 @@ export const VOTE_QUESTIONS = [
     desc: 'Qui tient le mieux la cadence des tournées quand les verres s’enchaînent ?',
     emoji: '🍺',
     defaultHint: 'Illustration Binouze'
+  },
+  {
+    id: 'plus_bourre_2026',
+    chapter: 'soirees',
+    type: 'nominees',
+    badge: 'Chapitre IV · Hors Limite',
+    title: 'Award de la personne qui a été la plus bourrée en 2026',
+    desc: 'Lendemains très compliqués, dossiers mémorables et soirées en mode pilote automatique.',
+    emoji: '🥴',
+    defaultHint: 'Illustration Soirée Arrosée'
   },
   {
     id: 'sorties_boite_2026',
@@ -892,25 +903,6 @@ export const VOTE_QUESTIONS = [
     ]
   },
   {
-    id: 'mario_kart_2026',
-    chapter: 'soirees',
-    type: 'choices',
-    badge: 'Chapitre IV · Carapace Bleue',
-    title: 'Award du meilleur joueur sur Mario Kart',
-    desc: 'Drifts parfaits, raccourcis maîtrisés et sang-froid dans le dernier tour.',
-    emoji: '🏎️',
-    defaultHint: 'Illustration Mario Kart',
-    choices: [
-      { key: 'yohann', label: 'Yohann', sub: '' },
-      { key: 'mathias', label: 'Mathias', sub: '' },
-      { key: 'mateo', label: 'Mateo', sub: '' },
-      { key: 'jujumax', label: 'Julien-Maxime', sub: '' },
-      { key: 'maxime', label: 'Maxime', sub: '' },
-      { key: 'calvas', label: 'Calvas', sub: '' },
-      { key: 'simon', label: 'Simon', sub: '' }
-    ]
-  },
-  {
     id: 'minecraft_2026',
     chapter: 'soirees',
     type: 'choices',
@@ -928,6 +920,25 @@ export const VOTE_QUESTIONS = [
       { key: 'calvas', label: 'Calvas', sub: '' },
       { key: 'simon', label: 'Simon', sub: '' },
       { key: 'laurianne', label: 'Laurianne', sub: '' }
+    ]
+  },
+  {
+    id: 'joueur_rageux_jeu_2026',
+    chapter: 'soirees',
+    type: 'choices',
+    badge: 'Chapitre IV · Manette en Danger',
+    title: 'Award de celui qui rage le plus sur les jeux vidéo',
+    desc: 'Cris dans le micro Discord, excuses sur la connexion et manettes menacées de vol plané.',
+    emoji: '🎮',
+    defaultHint: 'Illustration Rage Gaming',
+    choices: [
+      { key: 'yohann', label: 'Yohann', sub: '' },
+      { key: 'mathias', label: 'Mathias', sub: '' },
+      { key: 'mateo', label: 'Mateo', sub: '' },
+      { key: 'jujumax', label: 'Julien-Maxime', sub: '' },
+      { key: 'maxime', label: 'Maxime', sub: '' },
+      { key: 'calvas', label: 'Calvas', sub: '' },
+      { key: 'simon', label: 'Simon', sub: '' }
     ]
   },
   {
@@ -966,8 +977,7 @@ export const VOTE_QUESTIONS = [
     choices: [
       { key: 'calvas', label: 'Calvas', sub: 'Échoue en voulant pécho une Italienne 10/10' },
       { key: 'simon', label: 'Simon', sub: 'Échoue lors de son date à Toulouse pour pécho une Chinoise' },
-      { key: 'jujumax', label: 'Julien-Maxime', sub: 'Dit non quand une Espagnole lui dit « viens faire l’amour avec moi »' },
-      { keys: ['maxime', 'yohann'], label: 'Maxime & Yohann', sub: 'Ratent le concours de prof de sport' }
+      { key: 'jujumax', label: 'Julien-Maxime', sub: 'Dit non quand une Espagnole lui dit « viens faire l’amour avec moi »' }
     ]
   },
   {
@@ -1010,26 +1020,6 @@ export const VOTE_QUESTIONS = [
     ]
   },
   {
-    id: 'personne_marquante_2026',
-    chapter: 'finale',
-    type: 'nominees',
-    badge: 'Chapitre V · Empreinte 2026',
-    title: 'Personne la plus marquante de l’année 2026',
-    desc: 'Par ses moments forts, son énergie ou son impact sur le groupe tout au long de 2026.',
-    emoji: '🌟',
-    defaultHint: 'Illustration Marquante'
-  },
-  {
-    id: 'revelation_2026',
-    chapter: 'finale',
-    type: 'nominees',
-    badge: 'Chapitre V · Révélation',
-    title: 'Révélation de l’année 2026',
-    desc: 'La plus belle surprise de cette année : montée en puissance et statut totalement renouvelé.',
-    emoji: '🚀',
-    defaultHint: 'Illustration Révélation'
-  },
-  {
     id: 'glow_up_2026',
     chapter: 'finale',
     type: 'nominees',
@@ -1058,6 +1048,26 @@ export const VOTE_QUESTIONS = [
     desc: 'Qui a atteint son niveau de forme, de charisme et de réussite absolu en 2026 ?',
     emoji: '⚡',
     defaultHint: 'Illustration Prime'
+  },
+  {
+    id: 'revelation_2026',
+    chapter: 'finale',
+    type: 'nominees',
+    badge: 'Chapitre V · Révélation',
+    title: 'Révélation de l’année 2026',
+    desc: 'La plus belle surprise de cette année : montée en puissance et statut totalement renouvelé.',
+    emoji: '🚀',
+    defaultHint: 'Illustration Révélation'
+  },
+  {
+    id: 'mvp_soirees_2026',
+    chapter: 'finale',
+    type: 'nominees',
+    badge: 'Chapitre V · Ambianceur Officiel',
+    title: 'MVP des soirées / Ambianceur de l’année 2026',
+    desc: 'Celui ou celle qui transforme chaque soirée en moment légendaire du début à la fin.',
+    emoji: '🎉',
+    defaultHint: 'Illustration MVP Soirées'
   },
   {
     id: 'gate_or_2026',
