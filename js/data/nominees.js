@@ -93,10 +93,10 @@ export const NOMINEES = [
     status: 'Nominé 2026 · La Vitesse',
     captionSub: 'Nominé 2026 · La Vitesse',
     mood: 'Montagne · Trail & Business',
-    work: 'Pic Aneto · Maratrail · Vinted',
+    work: 'Randonnée · Vinted & Coaching',
     bio: [
-      'L’homme des sommets et des longs trails, entre l’ascension du Pic Aneto, les Ekiden et les pointes de vitesse sur le terrain.',
-      'Également architecte des Gâtés Awards et roi incontesté des colis Vinted.'
+      'L’homme des randonnées et de la montagne, entre l’ascension du Pic Aneto, les Ekiden et les pointes de vitesse sur le terrain.',
+      'Également architecte des Gâtés Awards, roi incontesté des colis Vinted et coach sportif à ses heures perdues.'
     ]
   },
   {
