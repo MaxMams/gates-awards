@@ -50,11 +50,11 @@ export const NOMINEES = [
     role: 'champion',
     status: 'Vainqueur 2024 · Le Douanier',
     captionSub: 'Vainqueur 2024 · Le Douanier',
-    mood: 'El Pistolero · Célébration Champomy',
-    work: 'Douanes · Bench & Globe-trotter',
+    mood: 'El Pistolero',
+    work: 'Douanes · Globe-trotter',
     bio: [
       'Vainqueur mémorable de l’édition 2024, bouteille de Champomy en main et passeport toujours rempli du Panama à la Thaïlande.',
-      'Puissance à la salle (107,5 kg au bench, muscle up) et répliques cultes garanties à chaque soirée.'
+      'Douanier officiel du groupe et machine à répliques cultes : attention, il est prêt à fouiller tous les sacs pour remettre la main sur le trophée des Gâtés Awards 2026.'
     ]
   },
   {
