@@ -1045,7 +1045,8 @@ export const VOTE_QUESTIONS = [
     choices: [
       { key: 'calvas', label: 'Calvas', sub: 'Échoue en voulant pécho une Italienne 10/10' },
       { key: 'simon', label: 'Simon', sub: 'Échoue lors de son date à Toulouse pour pécho une Chinoise' },
-      { key: 'jujumax', label: 'Julien-Maxime', sub: 'Dit non quand une Espagnole lui dit « viens faire l’amour avec moi »' }
+      { key: 'jujumax', label: 'Julien-Maxime', sub: 'Dit non quand une Espagnole lui dit « viens faire l’amour avec moi »' },
+      { key: 'maxime', label: 'Maxime', sub: 'Perd le concours photo et passe à côté des 1 400 €' }
     ]
   },
   {
