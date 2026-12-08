@@ -1,5 +1,5 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 88 QUESTIONS)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 87 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 10 nominés (optionnel : `nicknames`, `nominees`, `image`)
@@ -302,7 +302,7 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (33 QUESTIONS)
+     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (32 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'maladroit_2026',
@@ -505,21 +505,11 @@ export const VOTE_QUESTIONS = [
     id: 'mauvais_perdant_2026',
     chapter: 'groupe',
     type: 'nominees',
-    badge: 'Chapitre II · Fair-Play',
-    title: 'Plus mauvais perdant',
-    desc: 'C’est la faute du terrain, du vent, de la manette ou de l’arbitre — jamais la sienne.',
+    badge: 'Chapitre II · Fair-Play & Sang Chaud',
+    title: 'Award du plus gros rageux / mauvais perdant',
+    desc: 'Incapable d’accepter la défaite, trouve toujours une excuse ou pète un câble.',
     emoji: '😤',
     defaultHint: 'Illustration Mauvais Perdant'
-  },
-  {
-    id: 'rageux_2026',
-    chapter: 'groupe',
-    type: 'nominees',
-    badge: 'Chapitre II · Sang Chaud',
-    title: 'Award du plus gros rageux',
-    desc: 'Montée en pression éclair, cris mémorables et manettes en danger de mort.',
-    emoji: '🤬',
-    defaultHint: 'Illustration Rageux'
   },
   {
     id: 'tete_en_lair_2026',
