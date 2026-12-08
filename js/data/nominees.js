@@ -160,13 +160,13 @@ export const NOMINEES = [
     no: '10',
     name: 'LAURIANNE',
     role: 'nominee',
-    status: 'Nominée 2026 · La 10ᵉ Prétendante',
-    captionSub: 'Nominée 2026 · Lolo',
-    mood: 'Gaming · Études & Bonne Humeur',
-    work: 'Études supérieures · Minecraft & Discord',
+    status: 'Nominée 2026 · Jury Officielle',
+    captionSub: 'Nominée 2026 · Jury Officielle',
+    mood: 'Cérémonie · Rigueur & Bonne Humeur',
+    work: 'Jury Officielle · Décompte & Études',
     bio: [
       'Dixième nominée officielle de cette Édition 4, Laurianne entre officiellement dans la course aux Gâtés Awards 2026.',
-      'Incontournable sur Minecraft et lors des soirées gaming, elle complète le casting officiel de cette année.'
+      'Jury officielle historique de la cérémonie — chargée du décompte des votes lors des éditions précédentes — et compagne de Mateo, elle complète le casting officiel de cette année.'
     ]
   }
 ];

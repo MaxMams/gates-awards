@@ -961,8 +961,7 @@ export const VOTE_QUESTIONS = [
       { key: 'jujumax', label: 'Julien-Maxime', sub: '' },
       { key: 'maxime', label: 'Maxime', sub: '' },
       { key: 'calvas', label: 'Calvas', sub: '' },
-      { key: 'simon', label: 'Simon', sub: '' },
-      { key: 'laurianne', label: 'Laurianne', sub: '' }
+      { key: 'simon', label: 'Simon', sub: '' }
     ]
   },
   {
