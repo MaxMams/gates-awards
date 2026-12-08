@@ -1,5 +1,5 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 84 QUESTIONS)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 85 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 10 nominés (optionnel : `nicknames`, `nominees`, `image`)
@@ -292,7 +292,7 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (30 QUESTIONS)
+     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (31 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'maladroit_2026',
@@ -410,6 +410,16 @@ export const VOTE_QUESTIONS = [
     desc: 'Toujours prêt à régaler, dépanner ou partager sans jamais compter.',
     emoji: '🎁',
     defaultHint: 'Illustration Générosité'
+  },
+  {
+    id: 'mytho_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Affabulation',
+    title: 'Award du plus gros mytho de 2026',
+    desc: 'Histoires inventées, exagérations XXL et excuses improbables.',
+    emoji: '🤥',
+    defaultHint: 'Illustration Mytho'
   },
   {
     id: 'pire_conducteur_2026',
