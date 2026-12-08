@@ -1073,9 +1073,9 @@ export const VOTE_QUESTIONS = [
       { keys: ['maxime', 'mateo'], label: 'Maxime × Mateo', sub: 'Course à pied' },
       { keys: ['simon', 'mateo'], label: 'Simon × Mateo', sub: 'Pacific' },
       { keys: ['simon', 'maxime'], label: 'Simon × Maxime', sub: 'Covoit Portel' },
-      { keys: ['simon', 'yohann'], label: 'Simon × Yohann', sub: '' },
-      { keys: ['mathias', 'mateo'], label: 'Mathias × Mateo', sub: '' },
-      { keys: ['mathias', 'calvas'], label: 'Mathias × Calvas', sub: '' }
+      { keys: ['simon', 'yohann'], label: 'Simon × Yohann', sub: 'Le duo de R6' },
+      { keys: ['mathias', 'mateo'], label: 'Mathias × Mateo', sub: 'Les Narbonnais' },
+      { keys: ['mathias', 'calvas'], label: 'Mathias × Calvas', sub: 'La fac' }
     ]
   },
   {
