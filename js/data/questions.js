@@ -1123,7 +1123,7 @@ export const VOTE_QUESTIONS = [
     chapter: 'finale',
     type: 'nominees',
     badge: 'Chapitre V · Ambianceur Officiel',
-    title: 'MVP des soirées / Ambianceur de l’année 2026',
+    title: 'MVP ambianceur de l’année 2026',
     desc: 'Celui ou celle qui transforme chaque soirée en moment légendaire du début à la fin.',
     emoji: '🎉',
     defaultHint: 'Illustration MVP Soirées'
