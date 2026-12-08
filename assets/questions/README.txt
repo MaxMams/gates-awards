@@ -72,7 +72,7 @@ CHAPITRE II — VIE DE GROUPE & CARACTÈRE (32 questions)
 54. revendeur_vinted_2026        -> Award du plus grand revendeur d’articles Vinted
 
 ---------------------------------------------------------------------------
-CHAPITRE III — ANECDOTES, RÉPLIQUES & DÉLIRE 2026 (8 questions)
+CHAPITRE III — ANECDOTES, RÉPLIQUES & DÉLIRE 2026 (9 questions)
 ---------------------------------------------------------------------------
 55. replique_2026                -> Réplique de l’année 2026
 56. son_2026                     -> Son de l’année 2026
@@ -82,36 +82,37 @@ CHAPITRE III — ANECDOTES, RÉPLIQUES & DÉLIRE 2026 (8 questions)
 60. insolite_2026                -> Award insolite 2026
 61. troll_pranker_2026           -> Award du plus gros pranker de l’année 2026
 62. plus_grande_deception_2026   -> Award de la plus grande déception de 2026
+63. sosies_2026                  -> Award de celui qui a eu le plus de sosies en 2026
 
 ---------------------------------------------------------------------------
 CHAPITRE IV — SOIRÉES, VOYAGES & GAMING (15 questions)
 ---------------------------------------------------------------------------
-63. globe_trotter_2026           -> Plus gros globe-trotter de l’année 2026
-64. buveur_2026                  -> Plus gros buveur (de binouze)
-65. plus_bourre_2026             -> Award de la personne qui a été la plus bourrée en 2026
-66. sorties_boite_2026           -> Award de celui qui sort le plus en boîte
-67. plus_gros_baiseur_2026       -> Award du plus gros baiseur de 2026
-68. plus_conquetes_2026          -> Award de celui qui a eu le plus de conquêtes en 2026
-69. meilleur_danseur_2026        -> Meilleur danseur de 2026
-70. meilleur_jeu_2026            -> Meilleur jeu vidéo de l’année 2026
-71. geek_2026                    -> Award du plus gros geek en 2026
-72. monteur_video_2026           -> Award du meilleur monteur vidéo de 2026
-73. fifa_2026                    -> Award du meilleur joueur sur FIFA
-74. fortnite_2026                -> Award du meilleur joueur sur Fortnite
-75. minecraft_2026               -> Award du meilleur joueur sur Minecraft
-76. joueur_rageux_jeu_2026       -> Award de celui qui rage le plus sur les jeux vidéo
-77. moment_2026                  -> Meilleur moment / événement de l’année 2026
+64. globe_trotter_2026           -> Plus gros globe-trotter de l’année 2026
+65. buveur_2026                  -> Plus gros buveur (de binouze)
+66. plus_bourre_2026             -> Award de la personne qui a été la plus bourrée en 2026
+67. sorties_boite_2026           -> Award de celui qui sort le plus en boîte
+68. plus_gros_baiseur_2026       -> Award du plus gros baiseur de 2026
+69. plus_conquetes_2026          -> Award de celui qui a eu le plus de conquêtes en 2026
+70. meilleur_danseur_2026        -> Meilleur danseur de 2026
+71. meilleur_jeu_2026            -> Meilleur jeu vidéo de l’année 2026
+72. geek_2026                    -> Award du plus gros geek en 2026
+73. monteur_video_2026           -> Award du meilleur monteur vidéo de 2026
+74. fifa_2026                    -> Award du meilleur joueur sur FIFA
+75. fortnite_2026                -> Award du meilleur joueur sur Fortnite
+76. minecraft_2026               -> Award du meilleur joueur sur Minecraft
+77. joueur_rageux_jeu_2026       -> Award de celui qui rage le plus sur les jeux vidéo
+78. moment_2026                  -> Meilleur moment / événement de l’année 2026
 
 ---------------------------------------------------------------------------
 CHAPITRE V — LES PRIX MAJEURS & FINALE (10 questions)
 ---------------------------------------------------------------------------
-78. plus_gros_changement_2026    -> Award du plus gros bouleversement / changement de 2026
-79. contre_perf_2026             -> Award de la contre-performance de l’année 2026
-80. meilleure_perf_2026          -> Award de la meilleure performance de l’année 2026
-81. meilleur_duo_2026            -> Meilleur duo de l’année 2026
-82. glow_up_2026                 -> Plus gros glow up de l’année 2026
-83. sportif_annee_2026           -> Plus grand sportif de l’année 2026
-84. prime_2026                   -> Meilleur « prime » de l’année 2026
-85. revelation_2026              -> Révélation de l’année 2026
-86. mvp_soirees_2026             -> MVP ambianceur de l’année 2026
-87. gate_or_2026                 -> Grand Gâté d’Or 2026
+79. plus_gros_changement_2026    -> Award du plus gros bouleversement / changement de 2026
+80. contre_perf_2026             -> Award de la contre-performance de l’année 2026
+81. meilleure_perf_2026          -> Award de la meilleure performance de l’année 2026
+82. meilleur_duo_2026            -> Meilleur duo de l’année 2026
+83. glow_up_2026                 -> Plus gros glow up de l’année 2026
+84. sportif_annee_2026           -> Plus grand sportif de l’année 2026
+85. prime_2026                   -> Meilleur « prime » de l’année 2026
+86. revelation_2026              -> Révélation de l’année 2026
+87. mvp_soirees_2026             -> MVP ambianceur de l’année 2026
+88. gate_or_2026                 -> Grand Gâté d’Or 2026

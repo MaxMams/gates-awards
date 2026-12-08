@@ -1,5 +1,5 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 87 QUESTIONS)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 88 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 10 nominés (optionnel : `nicknames`, `nominees`, `image`)
@@ -650,7 +650,7 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE III — ANECDOTES, RÉPLIQUES & DÉLIRE 2026 (8 QUESTIONS)
+     CHAPITRE III — ANECDOTES, RÉPLIQUES & DÉLIRE 2026 (9 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'replique_2026',
@@ -777,6 +777,16 @@ export const VOTE_QUESTIONS = [
     choices: [
       { photo: 'deception_fortnite_og', emoji: '🎮', label: 'Fortnite', sub: 'Suppression du mode Fortnite OG' }
     ]
+  },
+  {
+    id: 'sosies_2026',
+    chapter: 'anecdotes',
+    type: 'nominees',
+    badge: 'Chapitre III · Multivers 2026',
+    title: 'Award de celui qui a eu le plus de sosies en 2026',
+    desc: 'Les apparitions improbables et doubles officiels croisés aux quatre coins de l’année.',
+    emoji: '👯',
+    defaultHint: 'Sosie officiel'
   },
 
   /* -----------------------------------------------------------------------
