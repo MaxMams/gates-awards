@@ -1,8 +1,8 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 77 QUESTIONS)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 80 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
-   1. `type: 'nominees'` — Grille photo des 9 nominés (optionnel : `nicknames`, `nominees`, `image`)
+   1. `type: 'nominees'` — Grille photo des 10 nominés (optionnel : `nicknames`, `nominees`, `image`)
    2. `type: 'duos'`     — Cartes photo carrées split-screen (`choices: [{ keys: ['a','b'], label, sub }]`)
    3. `type: 'choices'`  — Cartes photos plein cadre (`key`, `keys`, `photo`, `emoji`, `media`, `label`, `sub`)
    ========================================================================= */
@@ -67,7 +67,8 @@ export const VOTE_QUESTIONS = [
       calvas: 'La brute',
       simon: 'La bête',
       maris: 'Le moteur',
-      marilou: 'Gros biceps'
+      marilou: 'Gros biceps',
+      laurianne: ''
     }
   },
   {
@@ -291,7 +292,7 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (27 QUESTIONS)
+     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (29 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'maladroit_2026',
@@ -513,24 +514,12 @@ export const VOTE_QUESTIONS = [
   {
     id: 'etudes_2026',
     chapter: 'groupe',
-    type: 'choices',
+    type: 'nominees',
     badge: 'Chapitre II · Académie',
     title: 'Award de la personne ayant suivi les études les plus longues et exigeantes',
     desc: 'Partiels interminables, mémoires et nuits blanches : qui décroche la palme académique ?',
     emoji: '🎓',
-    defaultHint: 'Illustration Études',
-    choices: [
-      { key: 'yohann', label: 'Yohann', sub: '' },
-      { key: 'mathias', label: 'Mathias', sub: '' },
-      { key: 'mateo', label: 'Mateo', sub: '' },
-      { key: 'jujumax', label: 'Julien-Maxime', sub: '' },
-      { key: 'maxime', label: 'Maxime', sub: '' },
-      { key: 'calvas', label: 'Calvas', sub: '' },
-      { key: 'simon', label: 'Simon', sub: '' },
-      { key: 'maris', label: 'Maris', sub: '' },
-      { key: 'marilou', label: 'Marilou', sub: '' },
-      { label: 'Lauriane', sub: '' }
-    ]
+    defaultHint: 'Illustration Études'
   },
   {
     id: 'chomeur_2026',
@@ -588,6 +577,26 @@ export const VOTE_QUESTIONS = [
     desc: 'Tenues soignées, paires propres et allure impeccable à chaque sortie.',
     emoji: '👔',
     defaultHint: 'Illustration Style'
+  },
+  {
+    id: 'plus_en_couple_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Vie Sentimentale',
+    title: 'Award de celui qui s’est mis le plus de fois en couple en 2026',
+    desc: 'Nouvelles idylles, officialisations express et cœur toujours en mouvement cette année.',
+    emoji: '💞',
+    defaultHint: 'Illustration Couple'
+  },
+  {
+    id: 'revendeur_vinted_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Business Colis',
+    title: 'Award du plus grand revendeur d’articles Vinted',
+    desc: 'Colis scotchés à la chaîne, négociations serrées et évaluations 5 étoiles.',
+    emoji: '📦',
+    defaultHint: 'Illustration Vinted'
   },
 
   /* -----------------------------------------------------------------------
@@ -707,7 +716,7 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE IV — SOIRÉES, VOYAGES & GAMING (14 QUESTIONS)
+     CHAPITRE IV — SOIRÉES, VOYAGES & GAMING (15 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'globe_trotter_2026',
@@ -727,7 +736,8 @@ export const VOTE_QUESTIONS = [
       { key: 'calvas', label: 'Calvas', sub: '' },
       { key: 'simon', label: 'Simon', sub: '' },
       { key: 'maris', label: 'Maris', sub: '' },
-      { key: 'marilou', label: 'Marilou', sub: '' }
+      { key: 'marilou', label: 'Marilou', sub: '' },
+      { key: 'laurianne', label: 'Laurianne', sub: '' }
     ]
   },
   {
@@ -771,6 +781,16 @@ export const VOTE_QUESTIONS = [
     defaultHint: 'Illustration Charo'
   },
   {
+    id: 'plus_conquetes_2026',
+    chapter: 'soirees',
+    type: 'nominees',
+    badge: 'Chapitre IV · Conquêtes 2026',
+    title: 'Award de celui qui a eu le plus de conquêtes en 2026',
+    desc: 'Embrasser, faire des bails avec des meufs, etc.',
+    emoji: '💋',
+    defaultHint: 'Illustration Conquêtes'
+  },
+  {
     id: 'meilleur_danseur_2026',
     chapter: 'soirees',
     type: 'nominees',
@@ -807,7 +827,7 @@ export const VOTE_QUESTIONS = [
     emoji: '🎮',
     defaultHint: 'Illustration Gaming',
     choices: [
-      { label: 'Lauriane', sub: '(Lolo)' },
+      { key: 'laurianne', label: 'Laurianne', sub: '(Lolo)' },
       { key: 'mateo', label: 'Mateo', sub: '(Mataio, Mateoenvertvert)' },
       { key: 'yohann', label: 'Yohann', sub: '(French_TimaY)' },
       { key: 'marilou', label: 'Marilou', sub: '(Loup)' },
@@ -907,7 +927,7 @@ export const VOTE_QUESTIONS = [
       { key: 'maxime', label: 'Maxime', sub: '' },
       { key: 'calvas', label: 'Calvas', sub: '' },
       { key: 'simon', label: 'Simon', sub: '' },
-      { label: 'Lauriane', sub: '' }
+      { key: 'laurianne', label: 'Laurianne', sub: '' }
     ]
   },
   {

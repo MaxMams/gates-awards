@@ -348,8 +348,9 @@
   }
 
   .vote-nominees-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 9px;
   }
 
@@ -361,10 +362,10 @@
   }
 
   .vote-nom-card {
-    flex: none;
+    flex: 0 0 calc((100% - 18px) / 3);
     min-width: 0;
     max-width: none;
-    width: 100%;
+    width: calc((100% - 18px) / 3);
     border-radius: 11px;
   }
 

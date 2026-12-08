@@ -713,17 +713,19 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
         const isSel = selectedVal === idx;
         const nick = q.nicknames && q.nicknames[n.key] ? q.nicknames[n.key] : '';
         return `
-          <div class="vote-nom-card ${photo ? 'has-photo' : ''} ${isSel ? 'selected' : ''}" data-nom-idx="${idx}">
-            <img class="vote-nom-photo" src="${photo || ''}" alt="${n.name}" />
+          <div class="vote-nom-card ${photo ? 'has-photo' : 'is-monogram-card'} ${isSel ? 'selected' : ''}" data-nom-idx="${idx}">
+            <img class="vote-nom-photo" src="${photo || ''}" alt="${escapeHtml(n.name)}" />
             <div class="vote-nom-placeholder">
-              <span class="vote-nom-mono">${n.name.charAt(0)}</span>
+              <span class="vote-nom-mono-ring">
+                <span class="vote-nom-mono">${escapeHtml(n.name.charAt(0))}</span>
+              </span>
             </div>
             <div class="vote-nom-grad"></div>
             <div class="vote-nom-inner-frame"></div>
             <span class="vote-nom-check">✓</span>
             <div class="vote-nom-bottom">
-              <p class="vote-nom-name">${n.name}</p>
-              ${nick ? `<p class="vote-nom-sub">${nick}</p>` : ''}
+              <p class="vote-nom-name">${escapeHtml(n.name)}</p>
+              ${nick ? `<p class="vote-nom-sub">${escapeHtml(nick)}</p>` : ''}
             </div>
           </div>
         `;
@@ -765,6 +767,23 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
         hiddenQuestionImgInput.value = '';
         hiddenQuestionImgInput.click();
       }
+    });
+
+    voteStage.querySelectorAll('.vote-nom-photo').forEach((img) => {
+      img.addEventListener('error', () => {
+        const card = img.closest('.vote-nom-card');
+        if (card) {
+          card.classList.remove('has-photo');
+          card.classList.add('is-monogram-card');
+        }
+      });
+    });
+
+    voteStage.querySelectorAll('.vote-nom-split-photo').forEach((img) => {
+      img.addEventListener('error', () => {
+        const slot = img.closest('.vote-nom-split-slot');
+        if (slot) slot.classList.remove('has-photo');
+      });
     });
 
     const btnNext = document.getElementById('btn-vote-next');

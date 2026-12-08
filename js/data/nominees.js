@@ -24,7 +24,8 @@ export const NOMINEE_PHOTO_FILES = {
 
 export const NOMINEE_PHOTO_ALIASES = {
   calvas: ['calvas', 'calva'],
-  simon: ['simonus', 'simon']
+  simon: ['simonus', 'simon'],
+  laurianne: ['laurianne', 'lauriane']
 };
 
 export const NOMINEES = [
@@ -152,6 +153,20 @@ export const NOMINEES = [
     bio: [
       'La force pure du groupe, redoutable à la salle comme en 2vs2 à la plage.',
       'Incollable sur les tests de personnalité et prête à décrocher le premier sacre historique de sa carrière.'
+    ]
+  },
+  {
+    key: 'laurianne',
+    no: '10',
+    name: 'LAURIANNE',
+    role: 'nominee',
+    status: 'Nominée 2026 · La 10ᵉ Prétendante',
+    captionSub: 'Nominée 2026 · Lolo',
+    mood: 'Gaming · Études & Bonne Humeur',
+    work: 'Études supérieures · Minecraft & Discord',
+    bio: [
+      'Dixième nominée officielle de cette Édition 4, Laurianne entre officiellement dans la course aux Gâtés Awards 2026.',
+      'Incontournable sur Minecraft et lors des soirées gaming, elle complète le casting officiel de cette année.'
     ]
   }
 ];

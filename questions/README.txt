@@ -12,6 +12,15 @@ Les fichiers peuvent également être importés directement depuis le site
 (sauvegarde locale IndexedDB dans votre navigateur).
 
 ---------------------------------------------------------------------------
+NOTE — PORTRAIT DE LA 10ᵉ NOMINÉE (LAURIANNE)
+---------------------------------------------------------------------------
+La photo de Laurianne pourra être déposée dès réception dans :
+  ./photos/LAURIANNE.PNG (ou .jpg / .webp)
+  ou ./assets/nominees/laurianne.jpg (ou .png / .webp)
+En attendant, son monogramme doré (L) s'affiche automatiquement sur toutes
+ses cartes de vote et dans le carrousel officiel.
+
+---------------------------------------------------------------------------
 1. RÉPLIQUE DE L'ANNÉE 2026 (replique_2026 — Preuves)
 ---------------------------------------------------------------------------
 - replique_bibi            -> Julien-Maxime — « C’est qui qui a réservé la chambre ? C’est Bibi ! »

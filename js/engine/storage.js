@@ -278,6 +278,10 @@ export async function restoreNomineePhotos(onPhotoReady) {
     }
     const baseNames = NOMINEE_PHOTO_ALIASES[key] || [key];
     baseNames.forEach((b) => {
+      ['jpg', 'png', 'webp', 'JPG', 'PNG'].forEach((ext) => {
+        const assetUrl = `./assets/nominees/${b}.${ext}`;
+        if (!candidates.includes(assetUrl)) candidates.push(assetUrl);
+      });
       [b.toUpperCase(), b, b.charAt(0).toUpperCase() + b.slice(1)].forEach((name) => {
         exts.forEach((ext) => {
           const url = `./photos/${name}.${ext}`;
