@@ -295,20 +295,48 @@ export async function restoreNomineePhotos(onPhotoReady) {
   }
 }
 
+const probedQuestionIds = new Set();
+
+export async function probeQuestionIllustration(q) {
+  if (!q || !q.id) return null;
+  const exts = ['jpg', 'png', 'jpeg', 'webp', 'JPG', 'PNG'];
+  const candidates = [];
+  if (q.image) candidates.push(q.image);
+  exts.forEach((ext) => {
+    candidates.push(`./assets/questions/${q.id}.${ext}`);
+  });
+  return probeFirstUrl(candidates);
+}
+
 /**
- * Restaure les images d'illustration des questions (IndexedDB + champ optionnel `q.image`).
- * Évite tout probing inutile qui générerait des erreurs 404 en console.
+ * Restaure l'illustration d'une question spécifique à la demande (IndexedDB + ./assets/questions/<id>.*)
+ * avec cache en mémoire pour éviter tout double sondage.
+ */
+export async function loadQuestionIllustration(q, onImageReady) {
+  if (!q || !q.id || probedQuestionIds.has(q.id)) return;
+  probedQuestionIds.add(q.id);
+
+  const saved = await loadQImgFromDB(q.id);
+  if (saved) {
+    onImageReady(q.id, URL.createObjectURL(saved));
+    return;
+  }
+
+  const found = await probeQuestionIllustration(q);
+  if (found) {
+    onImageReady(q.id, found);
+  }
+}
+
+/**
+ * Restaure les images d'illustration des questions déjà en IndexedDB au démarrage.
  */
 export async function restoreQuestionImages(onImageReady) {
   for (const q of VOTE_QUESTIONS) {
     const saved = await loadQImgFromDB(q.id);
     if (saved) {
+      probedQuestionIds.add(q.id);
       onImageReady(q.id, URL.createObjectURL(saved));
-      continue;
-    }
-    if (q.image) {
-      const found = await probeFirstUrl([q.image]);
-      if (found) onImageReady(q.id, found);
     }
   }
 }

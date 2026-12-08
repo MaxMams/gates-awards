@@ -6,8 +6,8 @@
 import { NOMINEES } from '../data/nominees.js';
 import { VOTE_CHAPTERS, VOTE_QUESTIONS } from '../data/questions.js';
 import {
-  saveQImgToDB,
   restoreQuestionImages,
+  loadQuestionIllustration,
   saveChoiceMediaToDB,
   deleteChoiceMediaFromDB,
   detectMediaKind,
@@ -44,14 +44,12 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
   const voteProgressLbl = document.getElementById('vote-progress-lbl');
   const voteProgressFill = document.getElementById('vote-progress-fill');
   const voteChapPill = document.getElementById('vote-chap-pill');
-  const hiddenQuestionImgInput = document.getElementById('hidden-question-img-input');
   const btnPasserVote = document.getElementById('btn-passer-vote');
   const btnScrollToVote = document.getElementById('btn-scroll-to-vote');
 
   let currentVoteStep = 0;
   let showingChapterId = null;
   let voteIntroTimer = null;
-  let pendingQuestionImgId = null;
   let pendingChoicePhotoId = null;
   let activeProofChoice = null;
   let isVoteTransitioning = false;
@@ -735,18 +733,17 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
 
     voteStage.innerHTML = `
       <div class="vote-question-hero">
-        <div class="vote-q-media ${qImgUrl ? 'has-img' : ''}">
-          <img src="${qImgUrl}" alt="${q.title}" />
+        <div class="vote-q-media ${qImgUrl ? 'has-img' : ''}" data-q-media-id="${escapeHtml(q.id)}">
+          <img src="${qImgUrl}" alt="${escapeHtml(q.title)}" />
           <div class="vote-q-placeholder">
             <div class="vote-q-emoji">${q.emoji}</div>
-            <p class="vote-q-media-hint">${q.defaultHint}</p>
+            <p class="vote-q-media-hint">${escapeHtml(q.defaultHint)}</p>
           </div>
-          <button type="button" class="vote-q-img-btn" id="btn-q-img">✦ Image</button>
         </div>
         <div>
-          <p class="vote-q-kicker">${q.badge}</p>
-          <h3 class="vote-q-title">${q.title}</h3>
-          <p class="vote-q-desc">${q.desc}</p>
+          <p class="vote-q-kicker">${escapeHtml(q.badge)}</p>
+          <h3 class="vote-q-title">${escapeHtml(q.title)}</h3>
+          <p class="vote-q-desc">${escapeHtml(q.desc)}</p>
         </div>
       </div>
 
@@ -761,13 +758,33 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
       </div>
     `;
 
-    document.getElementById('btn-q-img').addEventListener('click', () => {
-      pendingQuestionImgId = q.id;
-      if (hiddenQuestionImgInput) {
-        hiddenQuestionImgInput.value = '';
-        hiddenQuestionImgInput.click();
+    const qMediaEl = voteStage.querySelector('.vote-q-media');
+    const qMediaImg = qMediaEl ? qMediaEl.querySelector('img') : null;
+    if (qMediaImg) {
+      qMediaImg.addEventListener('error', () => {
+        if (qMediaEl) qMediaEl.classList.remove('has-img');
+      });
+    }
+
+    const applyQuestionImage = (qId, url) => {
+      questionImages[qId] = url;
+      const activeBox = voteStage.querySelector(`.vote-q-media[data-q-media-id="${qId}"]`);
+      if (activeBox) {
+        const img = activeBox.querySelector('img');
+        if (img) img.src = url;
+        activeBox.classList.add('has-img');
       }
-    });
+    };
+
+    if (!questionImages[q.id]) {
+      loadQuestionIllustration(q, applyQuestionImage);
+    }
+    const nextQ = VOTE_QUESTIONS[currentVoteStep + 1];
+    if (nextQ && !questionImages[nextQ.id]) {
+      loadQuestionIllustration(nextQ, (qId, url) => {
+        questionImages[qId] = url;
+      });
+    }
 
     voteStage.querySelectorAll('.vote-nom-photo').forEach((img) => {
       img.addEventListener('error', () => {
@@ -946,18 +963,6 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
     if (btnSkipVoteIntro) btnSkipVoteIntro.addEventListener('click', dismissVoteIntro);
     if (btnResetVotes) btnResetVotes.addEventListener('click', resetAllVotes);
     if (btnExitVote) btnExitVote.addEventListener('click', close);
-
-    if (hiddenQuestionImgInput) {
-      hiddenQuestionImgInput.addEventListener('change', async (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (file && pendingQuestionImgId) {
-          await saveQImgToDB(pendingQuestionImgId, file);
-          questionImages[pendingQuestionImgId] = URL.createObjectURL(file);
-          renderVoteStep();
-          showToast('Image de catégorie sauvegardée');
-        }
-      });
-    }
 
     restoreQuestionImages((qId, url) => {
       questionImages[qId] = url;
