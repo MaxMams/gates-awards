@@ -1,5 +1,5 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 87 QUESTIONS)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 86 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 10 nominés (optionnel : `nicknames`, `nominees`, `image`)
@@ -770,7 +770,7 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE IV — SOIRÉES, VOYAGES & GAMING (16 QUESTIONS)
+     CHAPITRE IV — SOIRÉES, VOYAGES & GAMING (15 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'globe_trotter_2026',
@@ -833,16 +833,6 @@ export const VOTE_QUESTIONS = [
     desc: 'Charme ravageur, conquêtes et légende nocturne : qui repart avec le titre 2026 ?',
     emoji: '🔥',
     defaultHint: 'Illustration Séduction'
-  },
-  {
-    id: 'charo_2026',
-    chapter: 'soirees',
-    type: 'nominees',
-    badge: 'Chapitre IV · Séduction Non-Stop',
-    title: 'Award du plus gros charo de 2026',
-    desc: 'DM à la chaîne, approche tous azimuts et radar activé du 1er janvier au 31 décembre.',
-    emoji: '💘',
-    defaultHint: 'Illustration Charo'
   },
   {
     id: 'plus_conquetes_2026',
