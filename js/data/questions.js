@@ -1,5 +1,5 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 86 QUESTIONS)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 87 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 10 nominés (optionnel : `nicknames`, `nominees`, `image`)
@@ -47,7 +47,7 @@ export const VOTE_CHAPTERS = [
 
 export const VOTE_QUESTIONS = [
   /* -----------------------------------------------------------------------
-     CHAPITRE I — SPORT & COMPÉTITION (20 QUESTIONS)
+     CHAPITRE I — SPORT & COMPÉTITION (21 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'foot_2026',
@@ -70,6 +70,16 @@ export const VOTE_QUESTIONS = [
       marilou: 'Gros biceps',
       laurianne: ''
     }
+  },
+  {
+    id: 'foot_nul_2026',
+    chapter: 'sport',
+    type: 'nominees',
+    badge: 'Chapitre I · Pieds Carrés',
+    title: 'Award du plus nul au football en 2026',
+    desc: 'Pieds carrés, contrôles américains et vendanges devant le but.',
+    emoji: '🥅',
+    defaultHint: 'Illustration Football'
   },
   {
     id: 'paire_foot_2026',
