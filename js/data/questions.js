@@ -1,5 +1,5 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 85 QUESTIONS)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 86 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 10 nominés (optionnel : `nicknames`, `nominees`, `image`)
@@ -292,7 +292,7 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (31 QUESTIONS)
+     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (32 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'maladroit_2026',
@@ -440,6 +440,16 @@ export const VOTE_QUESTIONS = [
     desc: 'Pacific, KFC, BK, McDo…',
     emoji: '🍔',
     defaultHint: 'Illustration Appétit'
+  },
+  {
+    id: 'fast_food_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Livraison Express',
+    title: 'Award du plus grand consommateur de fast-food',
+    desc: 'Abonné à vie aux commandes Uber Eats, KFC, BK et McDo.',
+    emoji: '🍟',
+    defaultHint: 'Illustration Fast-Food'
   },
   {
     id: 'tetu_2026',
