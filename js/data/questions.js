@@ -1,5 +1,5 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 83 QUESTIONS)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 84 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 10 nominés (optionnel : `nicknames`, `nominees`, `image`)
@@ -292,7 +292,7 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (29 QUESTIONS)
+     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (30 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'maladroit_2026',
@@ -400,6 +400,16 @@ export const VOTE_QUESTIONS = [
     desc: 'Toujours là pour rendre service, arranger tout le monde et garder la bonne humeur.',
     emoji: '💛',
     defaultHint: 'Illustration Gentillesse'
+  },
+  {
+    id: 'genereux_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Grand Cœur',
+    title: 'Award de la personne la plus généreuse',
+    desc: 'Toujours prêt à régaler, dépanner ou partager sans jamais compter.',
+    emoji: '🎁',
+    defaultHint: 'Illustration Générosité'
   },
   {
     id: 'pire_conducteur_2026',
