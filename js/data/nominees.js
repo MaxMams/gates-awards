@@ -64,11 +64,11 @@ export const NOMINEES = [
     role: 'champion',
     status: 'Vainqueur 2023 · L’Originel',
     captionSub: 'Vainqueur 2023 · L’Originel',
-    mood: 'Multi-marathonien · Technique pure',
-    work: 'Licence STAPS · Running & Padel',
+    mood: 'Multi-marathonien',
+    work: 'Drive Auchan · Running & Padel',
     bio: [
       'Premier nom gravé dans l’histoire des Gâtés Awards en 2023 avec son entrée légendaire par le rideau.',
-      'Capable d’enchaîner les marathons et un 51 km tout en brillant au foot et au padel.'
+      'Capable d’enchaîner les marathons et un 51 km tout en performant sur les courts de padel — une chose est sûre : si cette Édition 4 se joue à l’endurance, il compte bien reprendre sa couronne.'
     ]
   },
   {
