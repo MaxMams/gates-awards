@@ -151,7 +151,7 @@ export const NOMINEES = [
     mood: 'Gros biceps · Tests de personnalité',
     work: 'Salle · Animés & Compétition',
     bio: [
-      'La force pure du groupe, redoutable à la salle comme en 2vs2 à la plage.',
+      'La force pure du groupe grâce à ses gros biceps, et véritable passionnée d’animés.',
       'Incollable sur les tests de personnalité et prête à décrocher le premier sacre historique de sa carrière.'
     ]
   },
