@@ -56,3 +56,8 @@ ses cartes de vote et dans le carrousel officiel.
 - moment_panama_repdom     -> Le voyage au Panama / République Dominicaine
 - moment_pacific           -> Les buffets à volonté au Pacific
 - moment_foots_2026        -> Les foots de l’année
+
+---------------------------------------------------------------------------
+5. PLUS GRANDE DÉCEPTION DE 2026 (plus_grande_deception_2026 — Photo opt.)
+---------------------------------------------------------------------------
+- deception_fortnite_og    -> Fortnite — Suppression du mode Fortnite OG

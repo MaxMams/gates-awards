@@ -1,5 +1,5 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 81 QUESTIONS)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 82 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 10 nominés (optionnel : `nicknames`, `nominees`, `image`)
@@ -600,7 +600,7 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE III — ANECDOTES, RÉPLIQUES & DÉLIRE 2026 (7 QUESTIONS)
+     CHAPITRE III — ANECDOTES, RÉPLIQUES & DÉLIRE 2026 (8 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'replique_2026',
@@ -713,6 +713,19 @@ export const VOTE_QUESTIONS = [
       { key: 'mateo', label: 'Matéo Freemont', sub: '' },
       { key: 'mateo', label: 'Non Yuki, non gros', sub: '' },
       { key: 'mateo', label: 'Mataio', sub: '' }
+    ]
+  },
+  {
+    id: 'plus_grande_deception_2026',
+    chapter: 'anecdotes',
+    type: 'choices',
+    badge: 'Chapitre III · Désillusion',
+    title: 'Award de la plus grande déception de 2026',
+    desc: 'Les gros coups durs, trahisons et désillusions de l’année (prix collectif / hors nominés).',
+    emoji: '💔',
+    defaultHint: 'Illustration Déception',
+    choices: [
+      { photo: 'deception_fortnite_og', emoji: '🎮', label: 'Fortnite', sub: 'Suppression du mode Fortnite OG' }
     ]
   },
 
