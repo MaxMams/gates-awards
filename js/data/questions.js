@@ -1,5 +1,5 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 87 QUESTIONS)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 88 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 10 nominés (optionnel : `nicknames`, `nominees`, `image`)
@@ -302,7 +302,7 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (32 QUESTIONS)
+     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (33 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'maladroit_2026',
@@ -470,6 +470,16 @@ export const VOTE_QUESTIONS = [
     desc: 'Même face à une preuve vidéo en 4K, impossible de lui faire lâcher son point de vue.',
     emoji: '🐂',
     defaultHint: 'Illustration Têtu'
+  },
+  {
+    id: 'raler_plaint_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Râleur Officiel',
+    title: 'Award de celui qui se plaint le plus en 2026',
+    desc: 'Trop chaud, trop froid, trop loin, fatigué… râle pour tout et pour rien.',
+    emoji: '😮‍💨',
+    defaultHint: 'Illustration Râleur'
   },
   {
     id: 'pire_cuisinier_2026',
