@@ -118,10 +118,7 @@ export const VOTE_QUESTIONS = [
     title: 'Meilleur joueur de padel',
     desc: 'Vitre, vibora et smash par 3 : qui est le vrai patron de la piste cette année ?',
     emoji: '🏓',
-    defaultHint: 'Illustration Padel',
-    nicknames: {
-      simon: 'Le coach officiel'
-    }
+    defaultHint: 'Illustration Padel'
   },
   {
     id: 'beach_fort_2026',
