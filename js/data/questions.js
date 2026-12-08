@@ -1,5 +1,5 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 86 QUESTIONS)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 87 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 10 nominés (optionnel : `nicknames`, `nominees`, `image`)
@@ -47,7 +47,7 @@ export const VOTE_CHAPTERS = [
 
 export const VOTE_QUESTIONS = [
   /* -----------------------------------------------------------------------
-     CHAPITRE I — SPORT & COMPÉTITION (21 QUESTIONS)
+     CHAPITRE I — SPORT & COMPÉTITION (22 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'foot_2026',
@@ -296,6 +296,19 @@ export const VOTE_QUESTIONS = [
     desc: 'Mains sur les genoux au bout de cinq minutes et demande de pause eau immédiate.',
     emoji: '🫁',
     defaultHint: 'Illustration Cardio'
+  },
+  {
+    id: 'pronostiqueur_2026',
+    chapter: 'sport',
+    type: 'nominees',
+    badge: 'Chapitre I · Coupe du Monde 2026',
+    title: 'Meilleur pronostiqueur de l’année 2026',
+    desc: 'Spécial Coupe du monde 2026 — où Maxime a terminé 1er de la ligue, rien que ça.',
+    emoji: '🔮',
+    defaultHint: 'Pronos CDM 2026',
+    nicknames: {
+      maxime: '1er de la ligue CDM 2026'
+    }
   },
 
   /* -----------------------------------------------------------------------
