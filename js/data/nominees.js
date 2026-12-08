@@ -78,11 +78,11 @@ export const NOMINEES = [
     role: 'nominee',
     status: 'Nominé 2026 · L’Endurant',
     captionSub: 'Nominé 2026 · L’Endurant',
-    mood: 'Moteur inépuisable',
-    work: 'Running · Ekiden & Football',
+    mood: 'Le danseur fou du Panama',
+    work: 'Golf · Ekiden & Football',
     bio: [
-      'Toujours prêt à répondre présent sur les courses collectives comme sur le terrain de football.',
-      'Un cardio solide, un mental fiable et une vraie carte à jouer pour cette Édition 4.'
+      'Entre les greens de golf, les relais d’Ekiden et les terrains de football, Julien-Maxime répond toujours présent.',
+      'Véritable outsider de cette Édition 4, il a clairement sa carte à jouer cette année — notamment grâce à son clip officiel « Jujumax au Panama ».'
     ]
   },
   {
