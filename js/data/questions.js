@@ -1,5 +1,5 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 82 QUESTIONS)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 83 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 10 nominés (optionnel : `nicknames`, `nominees`, `image`)
@@ -976,8 +976,24 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE V — LES PRIX MAJEURS & FINALE (9 QUESTIONS)
+     CHAPITRE V — LES PRIX MAJEURS & FINALE (10 QUESTIONS)
      ----------------------------------------------------------------------- */
+  {
+    id: 'plus_gros_changement_2026',
+    chapter: 'finale',
+    type: 'choices',
+    badge: 'Chapitre V · Grand Tournant',
+    title: 'Award du plus gros bouleversement / changement de 2026',
+    desc: 'Les grands tournants de vie qui ont pris tout le groupe par surprise.',
+    emoji: '🔄',
+    defaultHint: 'Illustration Bouleversement',
+    choices: [
+      { key: 'maxime', label: 'Maxime', sub: 'Quitte définitivement Font-Romeu' },
+      { key: 'yohann', label: 'Yohann', sub: 'N’est plus en couple avec Aurélie après 7 ans de relation' },
+      { key: 'mathias', label: 'Mathias', sub: 'Après de nombreuses conquêtes éphémères, se pose et se met en couple' },
+      { key: 'mateo', label: 'Mateo', sub: 'Change de voiture et dit adieu à sa Polo increvable' }
+    ]
+  },
   {
     id: 'contre_perf_2026',
     chapter: 'finale',
