@@ -120,11 +120,11 @@ export const NOMINEES = [
     role: 'nominee',
     status: 'Nominé 2026 · La Bête',
     captionSub: 'Nominé 2026 · La Bête',
-    mood: 'Coach officiel · Showman',
-    work: 'Montage Vidéo & Coaching',
+    mood: 'Showman · Toujours dans les bons coups',
+    work: 'Master & Prépa Gendarmerie · Montage Vidéo',
     bio: [
-      'Coach autoproclamé au tennis, au padel et au ping-pong, Simonus est une machine à anecdotes mémorables.',
-      'Toujours dans les bons coups, de la salle de montage aux retours de soirée épiques.'
+      'Fraîchement diplômé de son Master et désormais en école pour préparer le concours de gendarme, Simonus est une véritable machine à anecdotes mémorables.',
+      'Toujours dans les bons coups, c’est le showman avec qui on ne s’ennuie jamais, de la salle de montage aux retours de soirée épiques.'
     ]
   },
   {
