@@ -110,7 +110,7 @@ export const NOMINEES = [
     work: 'Gendarmerie Nationale',
     bio: [
       'Après avoir décroché le concours de la gendarmerie, Calvas revient défendre sa légende sur cette Édition 4.',
-      'Célèbre pour son engagement physique, sa tenue militaire en rando et ses règles très personnelles en jeu de société.'
+      'Célèbre pour son engagement physique, sa tenue militaire en rando et ses règles très personnelles au beach-volley.'
     ]
   },
   {
