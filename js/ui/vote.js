@@ -55,56 +55,18 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
   let isVoteTransitioning = false;
   const userVotes = {};
   const questionImages = {};
+  const questionImgMeta = {};
+  const questionImgProbed = new Map();
   const choiceMedia = {};
   const choicePhotos = {};
-  const questionBgCache = new Map();
-  let activeBgQuestionId = null;
-  let voteBgLayerEl = null;
-  let voteBgBlurEl = null;
-  let voteBgMainEl = null;
 
   let proofModalEl = null;
   let proofInputEl = null;
   let choicePhotoInputEl = null;
 
-  function ensureVoteBgLayer() {
-    if (voteBgLayerEl) return voteBgLayerEl;
-    if (!voteOverlay) return null;
-
-    const existing = document.getElementById('vote-bg-layer');
-    if (existing) {
-      voteBgLayerEl = existing;
-    } else {
-      voteBgLayerEl = document.createElement('div');
-      voteBgLayerEl.id = 'vote-bg-layer';
-      voteBgLayerEl.className = 'vote-bg-layer';
-      voteBgLayerEl.setAttribute('aria-hidden', 'true');
-      voteBgLayerEl.innerHTML = `
-        <img class="vote-bg-blur" alt="" />
-        <img class="vote-bg-main" alt="" />
-        <div class="vote-bg-scrim"></div>
-      `;
-      voteOverlay.insertBefore(voteBgLayerEl, voteOverlay.firstChild);
-    }
-
-    voteBgBlurEl = voteBgLayerEl.querySelector('.vote-bg-blur');
-    voteBgMainEl = voteBgLayerEl.querySelector('.vote-bg-main');
-    return voteBgLayerEl;
-  }
-
-  function clearQuestionBackground() {
-    activeBgQuestionId = null;
-    if (voteBgLayerEl) {
-      voteBgLayerEl.classList.remove('is-visible', 'is-portrait', 'is-landscape');
-    }
-    if (voteOverlay) {
-      voteOverlay.classList.remove('has-question-bg');
-    }
-  }
-
-  async function probeQuestionBackground(qId) {
+  async function probeQuestionMediaFromQuestionsDir(qId) {
     if (!qId) return null;
-    if (questionBgCache.has(qId)) return questionBgCache.get(qId);
+    if (questionImgProbed.has(qId)) return questionImgProbed.get(qId);
 
     const exts = ['jpg', 'png', 'jpeg', 'webp'];
     let found = null;
@@ -119,60 +81,54 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
         }
       } catch (_) {}
     }
-
-    questionBgCache.set(qId, found);
+    questionImgProbed.set(qId, found);
     return found;
   }
 
-  function applyQuestionBackground(qId) {
-    ensureVoteBgLayer();
-    activeBgQuestionId = qId;
+  function detectImageOrientation(url) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        resolve({
+          ok: true,
+          isPortrait: img.naturalHeight > img.naturalWidth
+        });
+      };
+      img.onerror = () => resolve({ ok: false, isPortrait: false });
+      img.src = url;
+    });
+  }
 
-    if (!qId || !voteBgLayerEl) {
-      clearQuestionBackground();
-      return;
+  function openQuestionImageLightbox(q, url) {
+    if (!url) return;
+    activeProofChoice = null;
+    const modal = ensureProofModal();
+    const titleEl = document.getElementById('proof-modal-title');
+    const subEl = document.getElementById('proof-modal-sub');
+    const stageEl = document.getElementById('proof-stage');
+    const btnUpload = document.getElementById('btn-proof-upload');
+    const btnClear = document.getElementById('btn-proof-clear');
+
+    stopProofMediaPlayback();
+
+    if (titleEl) titleEl.textContent = q.title || 'Illustration';
+    if (subEl) {
+      subEl.textContent = q.badge || '';
+      subEl.classList.toggle('is-hidden', !q.badge);
+    }
+    if (btnUpload) btnUpload.classList.add('is-hidden');
+    if (btnClear) btnClear.classList.add('is-hidden');
+
+    if (stageEl) {
+      stageEl.className = 'lightbox-proof-stage is-image';
+      stageEl.innerHTML = `
+        <img id="proof-image" class="lightbox-proof-img" src="${url}" alt="${escapeHtml(q.title || 'Illustration')}" />
+      `;
     }
 
-    const revealBg = (url) => {
-      if (activeBgQuestionId !== qId) return;
-      if (!url) {
-        voteBgLayerEl.classList.remove('is-visible', 'is-portrait', 'is-landscape');
-        if (voteOverlay) voteOverlay.classList.remove('has-question-bg');
-        return;
-      }
-
-      const probeImg = new Image();
-      probeImg.onload = () => {
-        if (activeBgQuestionId !== qId) return;
-        const isPortrait = probeImg.naturalHeight > probeImg.naturalWidth;
-        if (voteBgMainEl) voteBgMainEl.src = url;
-        if (voteBgBlurEl) {
-          if (isPortrait) {
-            voteBgBlurEl.src = url;
-          } else {
-            voteBgBlurEl.removeAttribute('src');
-          }
-        }
-        voteBgLayerEl.classList.toggle('is-portrait', isPortrait);
-        voteBgLayerEl.classList.toggle('is-landscape', !isPortrait);
-        voteBgLayerEl.classList.add('is-visible');
-        if (voteOverlay) voteOverlay.classList.add('has-question-bg');
-      };
-      probeImg.onerror = () => {
-        if (activeBgQuestionId !== qId) return;
-        voteBgLayerEl.classList.remove('is-visible', 'is-portrait', 'is-landscape');
-        if (voteOverlay) voteOverlay.classList.remove('has-question-bg');
-      };
-      probeImg.src = url;
-    };
-
-    if (questionBgCache.has(qId)) {
-      revealBg(questionBgCache.get(qId));
-    } else {
-      voteBgLayerEl.classList.remove('is-visible');
-      if (voteOverlay) voteOverlay.classList.remove('has-question-bg');
-      probeQuestionBackground(qId).then(revealBg);
-    }
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-open');
   }
 
   function ensureChoicePhotoInput() {
@@ -383,7 +339,10 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
       subEl.textContent = choice.sub || '';
       subEl.classList.toggle('is-hidden', !choice.sub);
     }
-    if (btnUpload) btnUpload.textContent = entry ? '↺ Changer' : '✦ Importer';
+    if (btnUpload) {
+      btnUpload.classList.remove('is-hidden');
+      btnUpload.textContent = entry ? '↺ Changer' : '✦ Importer';
+    }
     if (btnClear) btnClear.classList.toggle('is-hidden', !(entry && entry.source === 'db'));
 
     if (!stageEl) return;
@@ -600,7 +559,6 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
 
     // 1. Écran de transition de chapitre
     if (showingChapterId) {
-      clearQuestionBackground();
       const chap = getChapterById(showingChapterId);
       const chapQuestions = VOTE_QUESTIONS.filter((item) => item.chapter === chap.id);
       const pct = Math.round((currentVoteStep / total) * 100);
@@ -632,7 +590,6 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
 
     // 2. Récapitulatif final groupé par chapitre
     if (currentVoteStep >= total) {
-      clearQuestionBackground();
       voteProgressLbl.textContent = 'Récapitulatif Final';
       voteProgressFill.style.width = '100%';
       if (voteChapPill) voteChapPill.textContent = 'Bilan';
@@ -691,11 +648,6 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
 
     // 3. Question en cours (Format A : Photos / Format B : Cartes texte)
     const q = VOTE_QUESTIONS[currentVoteStep];
-    applyQuestionBackground(q.id);
-    const upcomingQ = VOTE_QUESTIONS[currentVoteStep + 1];
-    if (upcomingQ && !questionBgCache.has(upcomingQ.id)) {
-      probeQuestionBackground(upcomingQ.id);
-    }
     const chap = getChapterById(q.chapter);
     const pct = Math.round(((currentVoteStep + 1) / total) * 100);
     voteProgressLbl.textContent = `Question ${currentVoteStep + 1} / ${total}`;
@@ -703,6 +655,8 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
     if (voteChapPill) voteChapPill.textContent = chap.short;
 
     const qImgUrl = questionImages[q.id] || '';
+    const qMeta = questionImgMeta[q.id] || null;
+    const orientCls = qImgUrl && qMeta ? (qMeta.isPortrait ? 'is-portrait' : 'is-landscape') : '';
     const selectedVal = userVotes[q.id];
     const isPhotoChoices = q.type === 'choices' || q.type === 'duos';
     let optionsHtml = '';
@@ -853,12 +807,18 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
 
     voteStage.innerHTML = `
       <div class="vote-question-hero">
-        <div class="vote-q-media ${qImgUrl ? 'has-img' : ''}" data-q-media-id="${escapeHtml(q.id)}">
-          <img src="${qImgUrl}" alt="${escapeHtml(q.title)}" />
+        <div
+          class="vote-q-media ${qImgUrl ? 'has-img' : ''} ${orientCls}"
+          data-q-media-id="${escapeHtml(q.id)}"
+          ${qImgUrl ? 'role="button" tabindex="0" aria-label="Agrandir l’illustration"' : ''}
+        >
+          <img class="vote-q-img-blur" src="${qImgUrl && qMeta && qMeta.isPortrait ? qImgUrl : ''}" alt="" aria-hidden="true" />
+          <img class="vote-q-img-main" src="${qImgUrl}" alt="${escapeHtml(q.title)}" />
           <div class="vote-q-placeholder">
             <div class="vote-q-emoji">${q.emoji}</div>
             <p class="vote-q-media-hint">${escapeHtml(q.defaultHint)}</p>
           </div>
+          <span class="vote-q-zoom-badge" aria-hidden="true">⛶ Agrandir</span>
         </div>
         <div>
           <p class="vote-q-kicker">${escapeHtml(q.badge)}</p>
@@ -879,30 +839,90 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
     `;
 
     const qMediaEl = voteStage.querySelector('.vote-q-media');
-    const qMediaImg = qMediaEl ? qMediaEl.querySelector('img') : null;
-    if (qMediaImg) {
-      qMediaImg.addEventListener('error', () => {
-        if (qMediaEl) qMediaEl.classList.remove('has-img');
+    const qMediaMainImg = qMediaEl ? qMediaEl.querySelector('.vote-q-img-main') : null;
+    if (qMediaMainImg) {
+      qMediaMainImg.addEventListener('error', () => {
+        if (qMediaEl) {
+          qMediaEl.classList.remove('has-img', 'is-portrait', 'is-landscape');
+          qMediaEl.removeAttribute('role');
+          qMediaEl.removeAttribute('tabindex');
+        }
       });
     }
 
-    const applyQuestionImage = (qId, url) => {
+    if (qMediaEl) {
+      const triggerZoom = () => {
+        const curUrl = questionImages[q.id];
+        if (curUrl && qMediaEl.classList.contains('has-img')) {
+          openQuestionImageLightbox(q, curUrl);
+        }
+      };
+      qMediaEl.addEventListener('click', triggerZoom);
+      qMediaEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          triggerZoom();
+        }
+      });
+    }
+
+    const applyQuestionImage = async (qId, url) => {
+      if (!url) return;
+      const meta = questionImgMeta[qId] || (await detectImageOrientation(url));
+      if (!meta.ok) return;
       questionImages[qId] = url;
+      questionImgMeta[qId] = meta;
+
       const activeBox = voteStage.querySelector(`.vote-q-media[data-q-media-id="${qId}"]`);
       if (activeBox) {
-        const img = activeBox.querySelector('img');
-        if (img) img.src = url;
+        const mainImg = activeBox.querySelector('.vote-q-img-main');
+        const blurImg = activeBox.querySelector('.vote-q-img-blur');
+        if (mainImg) mainImg.src = url;
+        if (blurImg) {
+          if (meta.isPortrait) {
+            blurImg.src = url;
+          } else {
+            blurImg.removeAttribute('src');
+          }
+        }
+        activeBox.classList.toggle('is-portrait', meta.isPortrait);
+        activeBox.classList.toggle('is-landscape', !meta.isPortrait);
         activeBox.classList.add('has-img');
+        activeBox.setAttribute('role', 'button');
+        activeBox.setAttribute('tabindex', '0');
+        activeBox.setAttribute('aria-label', 'Agrandir l’illustration');
       }
     };
 
+    const resolveIllustrationForQuestion = async (targetQ) => {
+      if (!targetQ || questionImages[targetQ.id]) return;
+      const fromQuestions = await probeQuestionMediaFromQuestionsDir(targetQ.id);
+      if (fromQuestions) {
+        await applyQuestionImage(targetQ.id, fromQuestions);
+        return;
+      }
+      loadQuestionIllustration(targetQ, (qId, url) => {
+        applyQuestionImage(qId, url);
+      });
+    };
+
     if (!questionImages[q.id]) {
-      loadQuestionIllustration(q, applyQuestionImage);
+      resolveIllustrationForQuestion(q);
+    } else if (!questionImgMeta[q.id]) {
+      applyQuestionImage(q.id, questionImages[q.id]);
     }
+
     const nextQ = VOTE_QUESTIONS[currentVoteStep + 1];
     if (nextQ && !questionImages[nextQ.id]) {
-      loadQuestionIllustration(nextQ, (qId, url) => {
-        questionImages[qId] = url;
+      probeQuestionMediaFromQuestionsDir(nextQ.id).then((found) => {
+        if (found) {
+          detectImageOrientation(found).then((meta) => {
+            if (meta.ok) {
+              questionImages[nextQ.id] = found;
+              questionImgMeta[nextQ.id] = meta;
+            }
+          });
+        }
       });
     }
 
@@ -1054,7 +1074,6 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
 
   function close() {
     closeProofModal();
-    clearQuestionBackground();
     if (voteIntroTimer) clearTimeout(voteIntroTimer);
     voteOverlay.classList.remove('open');
     voteOverlay.setAttribute('aria-hidden', 'true');
@@ -1089,7 +1108,6 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
       questionImages[qId] = url;
     });
 
-    ensureVoteBgLayer();
     ensureProofModal();
     ensureChoicePhotoInput();
 
