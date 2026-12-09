@@ -13,7 +13,7 @@
 export const SUPABASE_CONFIG = {
   SUPABASE_URL: '',       // ex: 'https://xxxxxxxxxxxx.supabase.co'
   SUPABASE_ANON_KEY: '',  // ex: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
-  ADMIN_PASSWORD: 'GATES2026'
+  ADMIN_PASSWORD: '16Maximemameri@'
 };
 
 const LOCAL_VOTES_KEY = 'gates_awards_2026_sealed_votes_v1';

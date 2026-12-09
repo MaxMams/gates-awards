@@ -165,7 +165,7 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const entered = String(input.value || '').trim();
-      const expected = String(SUPABASE_CONFIG.ADMIN_PASSWORD || 'GATES2026').trim();
+      const expected = String(SUPABASE_CONFIG.ADMIN_PASSWORD || '16Maximemameri@').trim();
       if (entered === expected) {
         errEl.classList.add('is-hidden');
         input.value = '';
