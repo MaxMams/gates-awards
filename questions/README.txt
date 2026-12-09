@@ -13,21 +13,28 @@ Les fichiers peuvent également être importés directement depuis le site
 (sauvegarde locale IndexedDB dans votre navigateur).
 
 ---------------------------------------------------------------------------
-0. PHOTOS DE FOND PERSONNALISÉES PAR QUESTION (88 QUESTIONS)
+0. PHOTOS DE FOND & ILLUSTRATIONS PAR QUESTION (88 QUESTIONS)
 ---------------------------------------------------------------------------
-Chaque question peut avoir sa propre photo de fond plein écran en déposant
-un fichier portant son ID exact dans ce dossier :
+Chaque question charge automatiquement son image dédiée dans ce dossier :
+  Convention : ./questions/<question.id>.jpg (ou .png | .jpeg | .webp)
   Exemples :
     ./questions/buveur_2026.jpg
-    ./questions/bavard_2026.png
+    ./questions/plus_gros_baiseur_2026.jpg
+    ./questions/prime_2026.jpg
     ./questions/pronostiqueur_2026.jpg
     ./questions/sosies_2026.jpg
-    ./questions/foot_2026.webp
 
-Gestion automatique de l'orientation :
-  - Photo horizontale / carrée : plein écran (cover), léger flou & voile sombre.
-  - Photo verticale (téléphone / Snap) : fond flouté plein écran + image
-    entière centrée (contain) afin de ne couper ni les visages ni les légendes.
+Alias automatiquement reconnus :
+  - plus_grande_deception_2026 -> ./questions/deception_2026.jpg
+  - plus_gros_changement_2026  -> ./questions/bouleversement_2026.jpg
+  - mvp_soirees_2026           -> ./questions/mvp_ambianceur_2026.jpg
+
+Cartes choix visuelles (meilleur_jeu_2026) :
+  - Fortnite       -> ./questions/fortnite_2026.jpg
+  - EA FC / FIFA   -> ./questions/fifa_2026.jpg
+  - Minecraft      -> ./questions/minecraft_2026.jpg
+  - Mario Kart     -> ./questions/mario_kart_2026.jpg (optionnel)
+  - Rocket League  -> ./questions/rocket_league_2026.jpg (optionnel)
 
 La liste complète des 88 IDs de questions est disponible dans
 ./assets/questions/README.txt.
