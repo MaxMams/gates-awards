@@ -7,12 +7,14 @@ import { createAudioEngine } from './engine/audio.js';
 import { createModalsManager, showToast } from './ui/modals.js';
 import { createCarousel } from './ui/carousel.js';
 import { createVoteManager } from './ui/vote.js';
+import { createAdminManager } from './ui/admin.js';
 import { createTimeline } from './ui/timeline.js';
 
 function bootstrap() {
   let timeline = null;
   let carousel = null;
   let vote = null;
+  let admin = null;
 
   const webgl = createWebGLEngine({
     webglCanvas: document.getElementById('bg-webgl'),
@@ -43,9 +45,20 @@ function bootstrap() {
     onPhotoUpdated: () => vote && vote.refreshIfOpen()
   });
 
+  admin = createAdminManager({
+    getNomineePhotoUrls: () => carousel.getPhotoUrls(),
+    showToast,
+    onVoteChanged: () => vote && vote.syncSealedState()
+  });
+
   vote = createVoteManager({
     getNomineePhotoUrls: () => carousel.getPhotoUrls(),
-    showToast
+    showToast,
+    onVoteSubmitted: () => admin && admin.refreshAdminData(),
+    onOpenPublicResults: () => {
+      if (vote) vote.close();
+      if (admin) admin.openPublicResults();
+    }
   });
 
   timeline = createTimeline({
@@ -60,6 +73,7 @@ function bootstrap() {
   modals.init();
   carousel.init();
   vote.init();
+  admin.init();
   timeline.init();
 }
 

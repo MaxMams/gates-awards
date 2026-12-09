@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="./css/stage.css" />
   <link rel="stylesheet" href="./css/vote.css" />
   <link rel="stylesheet" href="./css/modals.css" />
+  <link rel="stylesheet" href="./css/admin.css" />
   <link rel="stylesheet" href="./css/responsive.css" />
 </head>
 <body>
@@ -392,9 +393,11 @@
           </div>
 
           <div class="hub-footer-actions">
+            <button type="button" id="btn-hub-public-results" class="link-subtle btn-hub-results-cta is-hidden">🏆 Voir les résultats 2026</button>
             <button type="button" class="link-subtle" data-portal="ceremony">✦ Mode Cérémonie 16:9</button>
             <button type="button" id="btn-replay-intro" class="link-subtle">↺ Rejouer l’ouverture</button>
             <button type="button" id="btn-hub-videos" class="link-subtle">✦ Gérer les clips 2023–2025</button>
+            <button type="button" id="btn-open-admin" class="link-subtle link-admin-subtle" aria-label="Panneau Organisateur">ADMIN</button>
           </div>
         </div>
       </div>
@@ -422,7 +425,10 @@
         <span id="vote-progress-lbl" class="vote-progress-lbl">Question 1 / 90</span>
         <div class="vote-progress-track"><div id="vote-progress-fill" class="vote-progress-fill"></div></div>
       </div>
-      <span id="vote-chap-pill" class="nav-edition vote-topbar-edition">Chap. I</span>
+      <div class="vote-topbar-right">
+        <span id="vote-voter-pill" class="vote-voter-pill is-hidden"></span>
+        <span id="vote-chap-pill" class="nav-edition vote-topbar-edition">Chap. I</span>
+      </div>
     </div>
 
     <div id="vote-stage" class="vote-stage"></div>

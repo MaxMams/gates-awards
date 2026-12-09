@@ -11,8 +11,19 @@ import {
   saveChoicePhotoToDB,
   restoreChoicePhotos
 } from '../engine/storage.js';
+import {
+  fetchAllVotes,
+  getVoterBallot,
+  submitVoterBallot,
+  getResultsRevealState
+} from '../engine/supabase.js';
+import {
+  resolveAnswerWinners,
+  formatOptionLabel
+} from '../engine/results.js';
 
 const VOTE_STORAGE_KEY = 'gates_awards_2026_votes_v1';
+const ACTIVE_VOTER_SESSION_KEY = 'gates_awards_2026_active_voter_v1';
 
 const QUESTION_IMAGE_ALIASES = {
   plus_grande_deception_2026: ['deception_2026'],
@@ -49,7 +60,13 @@ function getDisplayInitial(str = '') {
   return (cleaned.charAt(0) || '?').toUpperCase();
 }
 
-export function createVoteManager({ getNomineePhotoUrls, showToast }) {
+function formatFirstName(rawName = '') {
+  return String(rawName)
+    .toLowerCase()
+    .replace(/(^|[\s-])([a-zà-öø-ÿ])/g, (m, sep, chr) => sep + chr.toUpperCase());
+}
+
+export function createVoteManager({ getNomineePhotoUrls, showToast, onVoteSubmitted, onOpenPublicResults }) {
   const voteOverlay = document.getElementById('vote-overlay');
   const voteIntroScreen = document.getElementById('vote-intro-screen');
   const voteIntroFill = document.getElementById('vote-intro-fill');
@@ -61,11 +78,18 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
   const voteProgressLbl = document.getElementById('vote-progress-lbl');
   const voteProgressFill = document.getElementById('vote-progress-fill');
   const voteChapPill = document.getElementById('vote-chap-pill');
+  const voteVoterPill = document.getElementById('vote-voter-pill');
   const btnPasserVote = document.getElementById('btn-passer-vote');
   const btnScrollToVote = document.getElementById('btn-scroll-to-vote');
 
   let currentVoteStep = 0;
   let showingChapterId = null;
+  let votePhase = 'identify'; // 'identify' | 'already_voted' | 'voting' | 'sealed'
+  let activeVoter = null; // { id, name }
+  let blockedVoter = null; // { id, name, created_at }
+  let invitedVoterKey = null;
+  let sealedVoterIds = new Set();
+  let resultsRevealed = false;
   let voteIntroTimer = null;
   let pendingChoicePhotoId = null;
   let activeProofChoice = null;
@@ -317,18 +341,58 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
     return VOTE_CHAPTERS.find((c) => c.id === chapId) || VOTE_CHAPTERS[0];
   }
 
-  function saveVotesToStorage() {
+  function getDraftStorageKey(voterId) {
+    return voterId ? `gates_awards_2026_draft_${voterId}` : VOTE_STORAGE_KEY;
+  }
+
+  function updateVoterPill() {
+    if (!voteVoterPill) return;
+    if (activeVoter && activeVoter.name && (votePhase === 'voting' || votePhase === 'sealed')) {
+      voteVoterPill.textContent = `VOTANT : ${activeVoter.name}`;
+      voteVoterPill.classList.remove('is-hidden');
+    } else {
+      voteVoterPill.textContent = '';
+      voteVoterPill.classList.add('is-hidden');
+    }
+  }
+
+  function saveActiveVoterSession(voter) {
     try {
-      localStorage.setItem(VOTE_STORAGE_KEY, JSON.stringify({
+      if (voter) sessionStorage.setItem(ACTIVE_VOTER_SESSION_KEY, JSON.stringify(voter));
+      else sessionStorage.removeItem(ACTIVE_VOTER_SESSION_KEY);
+    } catch (_) {}
+  }
+
+  function loadActiveVoterSession() {
+    try {
+      const raw = sessionStorage.getItem(ACTIVE_VOTER_SESSION_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.id && parsed.name) return parsed;
+    } catch (_) {}
+    return null;
+  }
+
+  function clearVotesMemory() {
+    Object.keys(userVotes).forEach((k) => delete userVotes[k]);
+    currentVoteStep = 0;
+  }
+
+  function saveVotesToStorage() {
+    if (!activeVoter || !activeVoter.id) return;
+    try {
+      localStorage.setItem(getDraftStorageKey(activeVoter.id), JSON.stringify({
         votes: userVotes,
         step: currentVoteStep
       }));
     } catch (_) {}
   }
 
-  function loadVotesFromStorage() {
+  function loadVotesFromStorage(voterId) {
+    clearVotesMemory();
+    if (!voterId) return;
     try {
-      const raw = localStorage.getItem(VOTE_STORAGE_KEY);
+      const raw = localStorage.getItem(getDraftStorageKey(voterId));
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (parsed && parsed.votes && typeof parsed.votes === 'object') {
@@ -343,35 +407,29 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
   }
 
   function formatVotePickLabel(q, val) {
-    if (val === undefined || val === null) return 'Aucun choix';
-    if (q.type === 'choices' || q.type === 'duos') {
-      const choices = q.choices || [];
-      const item = choices[val];
-      if (!item) return 'Aucun choix';
-      const hasDupLabel = choices.filter((c) => c.label === item.label).length > 1;
-      return hasDupLabel && item.sub ? `${item.label} — ${item.sub}` : item.label;
-    }
-    const nom = NOMINEES[val];
-    return nom ? nom.name : 'Aucun choix';
+    return formatOptionLabel(q, val);
   }
 
   function resolveVoteWinners(q, val) {
-    if (val === undefined || val === null) return [];
-    if (q.type === 'choices' || q.type === 'duos') {
-      const item = (q.choices || [])[val];
-      if (!item) return [];
-      if (Array.isArray(item.winners) && item.winners.length) return [...item.winners];
-      if (Array.isArray(item.keys) && item.keys.length) return [...item.keys];
-      if (item.key) return [item.key];
-      return [];
+    return resolveAnswerWinners(q, val);
+  }
+
+  async function syncSealedState() {
+    const [allVotes, revealed] = await Promise.all([
+      fetchAllVotes(),
+      getResultsRevealState()
+    ]);
+    sealedVoterIds = new Set((allVotes || []).map((v) => v.voter_id).filter(Boolean));
+    resultsRevealed = Boolean(revealed);
+    if (isOpen() && voteIntroScreen.classList.contains('hidden') && !isVoteTransitioning) {
+      if (votePhase === 'identify' || votePhase === 'already_voted' || votePhase === 'sealed') {
+        renderVoteStep();
+      }
     }
-    const nom = NOMINEES[val];
-    return nom ? [nom.key] : [];
   }
 
   /**
-   * Construit le payload structuré du bulletin final.
-   * Point d'intégration direct pour brancher Supabase ultérieurement.
+   * Construit et envoie le bulletin définitif (Supabase avec contrainte UNIQUE + fallback localStorage).
    */
   async function submitBallot() {
     const scores = {};
@@ -401,28 +459,42 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
     const maxScore = ranking.length ? ranking[0].count : 0;
     const gateOr = maxScore > 0 ? ranking.filter((r) => r.count === maxScore) : [];
 
+    let remoteResult = { ok: true };
+    if (activeVoter && activeVoter.id) {
+      remoteResult = await submitVoterBallot({
+        voter_id: activeVoter.id,
+        voter_name: activeVoter.name,
+        answers: { ...userVotes }
+      });
+
+      if (remoteResult.ok) {
+        sealedVoterIds.add(activeVoter.id);
+        try { localStorage.removeItem(getDraftStorageKey(activeVoter.id)); } catch (_) {}
+      }
+    }
+
     const payload = {
       edition: 4,
       totalQuestions: VOTE_QUESTIONS.length,
+      voter: activeVoter ? { ...activeVoter } : null,
       sealedAt: new Date().toISOString(),
       votes: { ...userVotes },
       scores,
       ranking,
       gateOr,
-      summary
+      summary,
+      remoteResult
     };
 
-    // TODO (Supabase) : envoyer `payload` vers votre table `ballots` ici
-    // ex. await supabase.from('ballots').insert([payload]);
-    saveVotesToStorage();
     return payload;
   }
 
   function resetAllVotes() {
-    Object.keys(userVotes).forEach((k) => delete userVotes[k]);
-    currentVoteStep = 0;
+    clearVotesMemory();
     showingChapterId = VOTE_QUESTIONS[0] ? VOTE_QUESTIONS[0].chapter : null;
-    try { localStorage.removeItem(VOTE_STORAGE_KEY); } catch (_) {}
+    if (activeVoter && activeVoter.id) {
+      try { localStorage.removeItem(getDraftStorageKey(activeVoter.id)); } catch (_) {}
+    }
     showToast('Progression remise à zéro');
     dismissVoteIntro();
   }
@@ -463,9 +535,226 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
     });
   }
 
+  function renderVoterIdentificationScreen(nomineePhotoUrls) {
+    activeQuestionId = null;
+    voteProgressLbl.textContent = 'Identification · Édition 4';
+    voteProgressFill.style.width = '4%';
+    if (voteChapPill) voteChapPill.textContent = 'Accès';
+    updateVoterPill();
+
+    const cardsHtml = NOMINEES.map((n, idx) => {
+      const photo = nomineePhotoUrls[idx];
+      const isAlreadyVoted = sealedVoterIds.has(n.key);
+      const isInvited = invitedVoterKey && invitedVoterKey === n.key && !isAlreadyVoted;
+      return `
+        <div
+          class="vote-nom-card vote-voter-card ${photo ? 'has-photo' : 'is-monogram-card'} ${isAlreadyVoted ? 'is-already-voted' : ''} ${isInvited ? 'is-invited' : ''}"
+          data-voter-key="${escapeHtml(n.key)}"
+          role="button"
+          tabindex="0"
+        >
+          <img class="vote-nom-photo" src="${photo || ''}" alt="${escapeHtml(n.name)}" />
+          <div class="vote-nom-placeholder">
+            <span class="vote-nom-mono-ring">
+              <span class="vote-nom-mono">${escapeHtml(n.name.charAt(0))}</span>
+            </span>
+          </div>
+          <div class="vote-nom-grad"></div>
+          <div class="vote-nom-inner-frame"></div>
+          ${isAlreadyVoted ? '<span class="vote-voter-voted-badge">✓ Déjà voté</span>' : ''}
+          ${isInvited ? '<span class="vote-voter-invite-badge">✦ Votre profil</span>' : ''}
+          <div class="vote-nom-bottom">
+            <p class="vote-nom-name">${escapeHtml(n.name)}</p>
+            <p class="vote-nom-sub">${isAlreadyVoted ? 'Bulletin déjà scellé' : 'Cliquer pour voter'}</p>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    voteStage.innerHTML = `
+      <div class="vote-identify-wrap">
+        <div class="vote-identify-head">
+          <p class="vote-identify-kicker">Identification Obligatoire · Scrutin Officiel</p>
+          <h2 class="vote-identify-title">Qui êtes-<em>vous</em> ?</h2>
+          <p class="vote-identify-sub">
+            Sélectionnez votre profil pour ouvrir votre bulletin personnel des ${VOTE_QUESTIONS.length} catégories. Un seul vote est autorisé par membre du groupe.
+          </p>
+        </div>
+        <div class="vote-nominees-grid">${cardsHtml}</div>
+      </div>
+    `;
+
+    voteStage.querySelectorAll('.vote-nom-photo').forEach((img) => {
+      img.addEventListener('error', () => {
+        const card = img.closest('.vote-nom-card');
+        if (card) {
+          card.classList.remove('has-photo');
+          card.classList.add('is-monogram-card');
+        }
+      });
+    });
+
+    const handleSelectVoter = async (card) => {
+      const voterKey = card.dataset.voterKey;
+      const nom = NOMINEES.find((n) => n.key === voterKey);
+      if (!nom || card.classList.contains('is-checking')) return;
+
+      card.classList.add('is-checking');
+      const [existingBallot, isRevealed] = await Promise.all([
+        getVoterBallot(nom.key),
+        getResultsRevealState()
+      ]);
+      resultsRevealed = Boolean(isRevealed);
+      card.classList.remove('is-checking');
+
+      if (existingBallot) {
+        sealedVoterIds.add(nom.key);
+        blockedVoter = {
+          id: nom.key,
+          name: nom.name,
+          created_at: existingBallot.created_at
+        };
+        activeVoter = null;
+        saveActiveVoterSession(null);
+        animateVoteSwap(1, () => {
+          votePhase = 'already_voted';
+          renderVoteStep();
+        });
+        return;
+      }
+
+      activeVoter = { id: nom.key, name: nom.name };
+      blockedVoter = null;
+      saveActiveVoterSession(activeVoter);
+      loadVotesFromStorage(activeVoter.id);
+
+      const answeredCount = VOTE_QUESTIONS.filter((q) => userVotes[q.id] !== undefined).length;
+      if (answeredCount > 0 && currentVoteStep <= VOTE_QUESTIONS.length) {
+        showingChapterId = null;
+        showToast(`Reprise de ton bulletin, ${formatFirstName(nom.name)} (${answeredCount}/${VOTE_QUESTIONS.length})`);
+      } else {
+        currentVoteStep = 0;
+        showingChapterId = VOTE_QUESTIONS[0] ? VOTE_QUESTIONS[0].chapter : null;
+      }
+
+      animateVoteSwap(1, () => {
+        votePhase = 'voting';
+        renderVoteStep();
+      });
+    };
+
+    voteStage.querySelectorAll('.vote-voter-card').forEach((card) => {
+      card.addEventListener('click', () => handleSelectVoter(card));
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleSelectVoter(card);
+        }
+      });
+    });
+  }
+
+  function renderAlreadyVotedScreen() {
+    activeQuestionId = null;
+    const target = blockedVoter || activeVoter || { name: 'Votant' };
+    const firstName = formatFirstName(target.name);
+    voteProgressLbl.textContent = 'Bulletin déjà scellé';
+    voteProgressFill.style.width = '100%';
+    if (voteChapPill) voteChapPill.textContent = 'Scellé';
+    updateVoterPill();
+
+    voteStage.innerHTML = `
+      <div class="vote-sealed-card">
+        <div class="vote-sealed-icon" aria-hidden="true">✦</div>
+        <p class="modal-eyebrow">Scrutin Verrouillé · Édition 4</p>
+        <h3 class="modal-title">${escapeHtml(firstName)}, ton bulletin est déjà scellé !</h3>
+        <p class="vote-sealed-text">
+          Merci pour ta participation, rendez-vous à la cérémonie des Gâtés Awards 2026.
+        </p>
+        ${resultsRevealed
+          ? `<div class="vote-sealed-actions">
+               <button type="button" class="btn-passer-vote" id="btn-sealed-open-results">
+                 <span>🏆 Découvrir les résultats officiels</span>
+               </button>
+             </div>`
+          : `<p class="vote-sealed-suspense">🔒 Bulletin scellé — Résultats révélés lors de la cérémonie</p>`}
+        <div class="vote-sealed-actions">
+          <button type="button" class="btn-muted-sm" id="btn-switch-voter">← Changer de profil</button>
+          <button type="button" class="btn-cinema-ghost" id="btn-sealed-back">Retourner aux nominés</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('btn-sealed-open-results')?.addEventListener('click', () => {
+      if (onOpenPublicResults) onOpenPublicResults();
+    });
+    document.getElementById('btn-switch-voter')?.addEventListener('click', () => {
+      blockedVoter = null;
+      activeVoter = null;
+      saveActiveVoterSession(null);
+      animateVoteSwap(-1, () => {
+        votePhase = 'identify';
+        renderVoteStep();
+      });
+    });
+    document.getElementById('btn-sealed-back')?.addEventListener('click', close);
+  }
+
   function renderVoteStep() {
     const total = VOTE_QUESTIONS.length;
     const nomineePhotoUrls = getNomineePhotoUrls();
+
+    // 0. Identification obligatoire avant la Question 1 / 90
+    if (votePhase === 'identify' || (!activeVoter && votePhase !== 'already_voted')) {
+      votePhase = 'identify';
+      renderVoterIdentificationScreen(nomineePhotoUrls);
+      return;
+    }
+
+    // 0b. Déjà voté / bloqué
+    if (votePhase === 'already_voted') {
+      renderAlreadyVotedScreen();
+      return;
+    }
+
+    // 0c. Confirmation post-scellement
+    if (votePhase === 'sealed') {
+      activeQuestionId = null;
+      const firstName = activeVoter ? formatFirstName(activeVoter.name) : '';
+      voteProgressLbl.textContent = 'Bulletin Scellé';
+      voteProgressFill.style.width = '100%';
+      if (voteChapPill) voteChapPill.textContent = 'Terminé';
+      updateVoterPill();
+
+      voteStage.innerHTML = `
+        <div class="vote-sealed-card">
+          <div class="vote-sealed-icon" aria-hidden="true">✦</div>
+          <p class="modal-eyebrow">Vote Enregistré · Merci ${escapeHtml(firstName)}</p>
+          <h3 class="modal-title">Bulletin scellé pour 2026</h3>
+          <p class="vote-sealed-text">
+            ${escapeHtml(firstName)}, tes ${total} votes pour l’Édition 4 des Gâtés Awards ont bien été enregistrés et verrouillés.
+          </p>
+          ${resultsRevealed
+            ? `<div class="vote-sealed-actions">
+                 <button type="button" class="btn-passer-vote" id="btn-final-open-results">
+                   <span>🏆 Voir le palmarès & le Gâté d’Or</span>
+                 </button>
+               </div>`
+            : `<p class="vote-sealed-suspense">🔒 Bulletin scellé — Résultats révélés lors de la cérémonie</p>`}
+          <div class="vote-sealed-actions">
+            <button type="button" class="btn-cinema-ghost" id="btn-finish-vote">Retourner aux nominés</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btn-final-open-results')?.addEventListener('click', () => {
+        if (onOpenPublicResults) onOpenPublicResults();
+      });
+      document.getElementById('btn-finish-vote')?.addEventListener('click', close);
+      return;
+    }
+
+    updateVoterPill();
 
     // 1. Écran de transition de chapitre
     if (showingChapterId) {
@@ -539,20 +828,40 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
         transitionVoteStep(total - 1, -1);
       });
 
-      document.getElementById('btn-seal-ballot').addEventListener('click', async () => {
-        await submitBallot();
+      const btnSeal = document.getElementById('btn-seal-ballot');
+      btnSeal.addEventListener('click', async () => {
+        if (btnSeal.disabled) return;
+        btnSeal.disabled = true;
+        btnSeal.textContent = 'Scellement en cours…';
+
+        const payload = await submitBallot();
+        const remote = payload.remoteResult || { ok: true };
+
+        if (remote.duplicate) {
+          blockedVoter = activeVoter ? { ...activeVoter } : null;
+          activeVoter = null;
+          saveActiveVoterSession(null);
+          showToast('Ce profil a déjà scellé son bulletin');
+          animateVoteSwap(1, () => {
+            votePhase = 'already_voted';
+            renderVoteStep();
+          });
+          return;
+        }
+
+        if (!remote.ok) {
+          btnSeal.disabled = false;
+          btnSeal.textContent = 'Sceller mon bulletin ✦';
+          showToast(remote.error || 'Erreur lors de l’enregistrement du vote');
+          return;
+        }
+
+        resultsRevealed = await getResultsRevealState();
+        if (onVoteSubmitted) onVoteSubmitted();
+        showToast('Bulletin officiellement scellé !');
         animateVoteSwap(1, () => {
-          voteStage.innerHTML = `
-            <div class="vote-summary-box">
-              <p class="modal-eyebrow">Vote Enregistré · Merci</p>
-              <h3 class="modal-title">Bulletin scellé pour 2026</h3>
-              <p style="font-size:14.5px; color:rgba(239,236,230,0.82); line-height:1.65; max-width:480px; margin:14px auto 28px;">
-                Vos votes pour l’Édition 4 des Gâtés Awards ont bien été enregistrés. Rendez-vous lors de la révélation officielle !
-              </p>
-              <button type="button" class="btn-cinema-ghost" id="btn-finish-vote">Retourner aux nominés</button>
-            </div>
-          `;
-          document.getElementById('btn-finish-vote').addEventListener('click', close);
+          votePhase = 'sealed';
+          renderVoteStep();
         });
       });
       return;
@@ -972,32 +1281,72 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
     });
   }
 
-  function open() {
-    loadVotesFromStorage();
-    const answeredCount = VOTE_QUESTIONS.filter((q) => userVotes[q.id] !== undefined).length;
-    const hasResume = answeredCount > 0 && currentVoteStep < VOTE_QUESTIONS.length;
+  async function open(options = {}) {
+    if (options && options.invitedVoterKey) {
+      invitedVoterKey = options.invitedVoterKey;
+    }
+
+    // Rafraîchit la liste des votants déjà scellés & l'état de révélation
+    const [allVotes, revealed] = await Promise.all([
+      fetchAllVotes(),
+      getResultsRevealState()
+    ]);
+    sealedVoterIds = new Set((allVotes || []).map((v) => v.voter_id).filter(Boolean));
+    resultsRevealed = Boolean(revealed);
+
+    // Restaure la session votant si non scellé et pas d'invitation vers un autre membre
+    const savedSession = loadActiveVoterSession();
+    if (savedSession && (!invitedVoterKey || invitedVoterKey === savedSession.id)) {
+      if (sealedVoterIds.has(savedSession.id)) {
+        blockedVoter = { ...savedSession };
+        activeVoter = null;
+        saveActiveVoterSession(null);
+        votePhase = 'already_voted';
+      } else {
+        activeVoter = savedSession;
+        loadVotesFromStorage(activeVoter.id);
+        votePhase = 'voting';
+      }
+    } else {
+      activeVoter = null;
+      blockedVoter = null;
+      votePhase = 'identify';
+    }
+
+    const answeredCount = activeVoter
+      ? VOTE_QUESTIONS.filter((q) => userVotes[q.id] !== undefined).length
+      : 0;
+    const hasResume = Boolean(activeVoter && answeredCount > 0 && currentVoteStep <= VOTE_QUESTIONS.length);
 
     if (hasResume) {
       showingChapterId = null;
       if (voteIntroResume) {
-        voteIntroResume.textContent = `Reprise auto : ${answeredCount} / ${VOTE_QUESTIONS.length} réponses sauvegardées`;
+        voteIntroResume.textContent = `${formatFirstName(activeVoter.name)} · Reprise auto : ${answeredCount} / ${VOTE_QUESTIONS.length} réponses sauvegardées`;
         voteIntroResume.classList.remove('is-hidden');
       }
       if (btnSkipVoteIntro) btnSkipVoteIntro.textContent = 'Reprendre mes votes →';
       if (btnResetVotes) btnResetVotes.classList.remove('is-hidden');
     } else {
-      currentVoteStep = 0;
-      showingChapterId = VOTE_QUESTIONS[0] ? VOTE_QUESTIONS[0].chapter : null;
+      if (votePhase === 'voting') {
+        currentVoteStep = 0;
+        showingChapterId = VOTE_QUESTIONS[0] ? VOTE_QUESTIONS[0].chapter : null;
+      }
       if (voteIntroResume) voteIntroResume.classList.add('is-hidden');
       if (btnSkipVoteIntro) btnSkipVoteIntro.textContent = 'Commencer maintenant →';
       if (btnResetVotes) btnResetVotes.classList.add('is-hidden');
     }
 
-    voteIntroScreen.classList.remove('hidden');
-    voteIntroFill.style.width = '0%';
     voteOverlay.classList.add('open');
     voteOverlay.setAttribute('aria-hidden', 'false');
     document.body.classList.add('modal-open');
+
+    if (options && options.skipIntro) {
+      dismissVoteIntro();
+      return;
+    }
+
+    voteIntroScreen.classList.remove('hidden');
+    voteIntroFill.style.width = '0%';
 
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
@@ -1006,7 +1355,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
     });
 
     if (voteIntroTimer) clearTimeout(voteIntroTimer);
-    voteIntroTimer = setTimeout(dismissVoteIntro, hasResume ? 4200 : 2600);
+    voteIntroTimer = setTimeout(dismissVoteIntro, hasResume ? 3600 : 2200);
   }
 
   function close() {
@@ -1031,7 +1380,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
   }
 
   function init() {
-    if (btnPasserVote) btnPasserVote.addEventListener('click', open);
+    if (btnPasserVote) btnPasserVote.addEventListener('click', () => open());
     if (btnScrollToVote) {
       btnScrollToVote.addEventListener('click', () => {
         const target = document.getElementById('vote-cta-block');
@@ -1041,6 +1390,16 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
     if (btnSkipVoteIntro) btnSkipVoteIntro.addEventListener('click', dismissVoteIntro);
     if (btnResetVotes) btnResetVotes.addEventListener('click', resetAllVotes);
     if (btnExitVote) btnExitVote.addEventListener('click', close);
+
+    // Lien d'invitation personnalisé (?voter=maxime) : ouvre directement sur l'identification
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const invited = params.get('voter');
+      if (invited && NOMINEES.some((n) => n.key === invited)) {
+        invitedVoterKey = invited;
+        setTimeout(() => open({ invitedVoterKey: invited, skipIntro: true }), 450);
+      }
+    } catch (_) {}
 
     restoreQuestionImages((qId, url) => {
       questionImages[qId] = url;
@@ -1073,6 +1432,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
     close,
     isOpen,
     refreshIfOpen,
+    syncSealedState,
     submitBallot
   };
 }
