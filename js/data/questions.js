@@ -663,10 +663,10 @@ export const VOTE_QUESTIONS = [
     defaultHint: 'Illustration Réplique',
     choices: [
       { key: 'jujumax', label: '« C’est qui qui a réservé la chambre ? C’est Bibi ! »', sub: 'Julien-Maxime — au Panama', video: './videos/bibi.mp4' },
-      { key: 'simon', label: '« Ben Glan »', sub: 'Simon — Coupe du monde 2026, Ben Glan le voyant' },
+      { key: 'simon', label: '« Ben Glan »', sub: 'Simon — Coupe du monde 2026, Ben Glan le voyant', video: './videos/ben_glan.mp4' },
       { key: 'simon', label: '« Adam »', sub: 'Simon — avec l’accent québécois', video: './videos/adam.mp4' },
       { key: 'maxime', label: '« Maxime, un super coach »', sub: 'La cliente de l’Espace Beach — été 2026', video: './videos/super_coach.mp4' },
-      { key: 'mathias', label: '« Zébi »', sub: 'Mathias' },
+      { key: 'mathias', label: '« Zébi »', sub: 'Mathias', video: './videos/zebi.mp4' },
       { key: 'mateo', label: '« Non Yuki, non gros »', sub: 'Mateo', video: './videos/non_yuki.mp4' },
       { key: 'mathias', label: '« Les choses simples les gars, les choses simples. »', sub: 'Mathias — au Panama', video: './videos/choses_simples.mp4' }
     ]
