@@ -57,10 +57,123 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
   const questionImages = {};
   const choiceMedia = {};
   const choicePhotos = {};
+  const questionBgCache = new Map();
+  let activeBgQuestionId = null;
+  let voteBgLayerEl = null;
+  let voteBgBlurEl = null;
+  let voteBgMainEl = null;
 
   let proofModalEl = null;
   let proofInputEl = null;
   let choicePhotoInputEl = null;
+
+  function ensureVoteBgLayer() {
+    if (voteBgLayerEl) return voteBgLayerEl;
+    if (!voteOverlay) return null;
+
+    const existing = document.getElementById('vote-bg-layer');
+    if (existing) {
+      voteBgLayerEl = existing;
+    } else {
+      voteBgLayerEl = document.createElement('div');
+      voteBgLayerEl.id = 'vote-bg-layer';
+      voteBgLayerEl.className = 'vote-bg-layer';
+      voteBgLayerEl.setAttribute('aria-hidden', 'true');
+      voteBgLayerEl.innerHTML = `
+        <img class="vote-bg-blur" alt="" />
+        <img class="vote-bg-main" alt="" />
+        <div class="vote-bg-scrim"></div>
+      `;
+      voteOverlay.insertBefore(voteBgLayerEl, voteOverlay.firstChild);
+    }
+
+    voteBgBlurEl = voteBgLayerEl.querySelector('.vote-bg-blur');
+    voteBgMainEl = voteBgLayerEl.querySelector('.vote-bg-main');
+    return voteBgLayerEl;
+  }
+
+  function clearQuestionBackground() {
+    activeBgQuestionId = null;
+    if (voteBgLayerEl) {
+      voteBgLayerEl.classList.remove('is-visible', 'is-portrait', 'is-landscape');
+    }
+    if (voteOverlay) {
+      voteOverlay.classList.remove('has-question-bg');
+    }
+  }
+
+  async function probeQuestionBackground(qId) {
+    if (!qId) return null;
+    if (questionBgCache.has(qId)) return questionBgCache.get(qId);
+
+    const exts = ['jpg', 'png', 'jpeg', 'webp'];
+    let found = null;
+    for (const ext of exts) {
+      const url = `./questions/${qId}.${ext}`;
+      try {
+        const res = await fetch(url, { method: 'HEAD' });
+        const ct = (res.headers.get('content-type') || '').toLowerCase();
+        if (res.ok && !ct.includes('text/html')) {
+          found = url;
+          break;
+        }
+      } catch (_) {}
+    }
+
+    questionBgCache.set(qId, found);
+    return found;
+  }
+
+  function applyQuestionBackground(qId) {
+    ensureVoteBgLayer();
+    activeBgQuestionId = qId;
+
+    if (!qId || !voteBgLayerEl) {
+      clearQuestionBackground();
+      return;
+    }
+
+    const revealBg = (url) => {
+      if (activeBgQuestionId !== qId) return;
+      if (!url) {
+        voteBgLayerEl.classList.remove('is-visible', 'is-portrait', 'is-landscape');
+        if (voteOverlay) voteOverlay.classList.remove('has-question-bg');
+        return;
+      }
+
+      const probeImg = new Image();
+      probeImg.onload = () => {
+        if (activeBgQuestionId !== qId) return;
+        const isPortrait = probeImg.naturalHeight > probeImg.naturalWidth;
+        if (voteBgMainEl) voteBgMainEl.src = url;
+        if (voteBgBlurEl) {
+          if (isPortrait) {
+            voteBgBlurEl.src = url;
+          } else {
+            voteBgBlurEl.removeAttribute('src');
+          }
+        }
+        voteBgLayerEl.classList.toggle('is-portrait', isPortrait);
+        voteBgLayerEl.classList.toggle('is-landscape', !isPortrait);
+        voteBgLayerEl.classList.add('is-visible');
+        if (voteOverlay) voteOverlay.classList.add('has-question-bg');
+      };
+      probeImg.onerror = () => {
+        if (activeBgQuestionId !== qId) return;
+        voteBgLayerEl.classList.remove('is-visible', 'is-portrait', 'is-landscape');
+        if (voteOverlay) voteOverlay.classList.remove('has-question-bg');
+      };
+      probeImg.src = url;
+    };
+
+    if (questionBgCache.has(qId)) {
+      revealBg(questionBgCache.get(qId));
+    } else {
+      voteBgLayerEl.classList.remove('is-visible');
+      if (voteOverlay) voteOverlay.classList.remove('has-question-bg');
+      probeQuestionBackground(qId).then(revealBg);
+    }
+  }
 
   function ensureChoicePhotoInput() {
     if (choicePhotoInputEl) return choicePhotoInputEl;
@@ -487,6 +600,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
 
     // 1. Écran de transition de chapitre
     if (showingChapterId) {
+      clearQuestionBackground();
       const chap = getChapterById(showingChapterId);
       const chapQuestions = VOTE_QUESTIONS.filter((item) => item.chapter === chap.id);
       const pct = Math.round((currentVoteStep / total) * 100);
@@ -518,6 +632,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
 
     // 2. Récapitulatif final groupé par chapitre
     if (currentVoteStep >= total) {
+      clearQuestionBackground();
       voteProgressLbl.textContent = 'Récapitulatif Final';
       voteProgressFill.style.width = '100%';
       if (voteChapPill) voteChapPill.textContent = 'Bilan';
@@ -576,6 +691,11 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
 
     // 3. Question en cours (Format A : Photos / Format B : Cartes texte)
     const q = VOTE_QUESTIONS[currentVoteStep];
+    applyQuestionBackground(q.id);
+    const upcomingQ = VOTE_QUESTIONS[currentVoteStep + 1];
+    if (upcomingQ && !questionBgCache.has(upcomingQ.id)) {
+      probeQuestionBackground(upcomingQ.id);
+    }
     const chap = getChapterById(q.chapter);
     const pct = Math.round(((currentVoteStep + 1) / total) * 100);
     voteProgressLbl.textContent = `Question ${currentVoteStep + 1} / ${total}`;
@@ -934,6 +1054,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
 
   function close() {
     closeProofModal();
+    clearQuestionBackground();
     if (voteIntroTimer) clearTimeout(voteIntroTimer);
     voteOverlay.classList.remove('open');
     voteOverlay.setAttribute('aria-hidden', 'true');
@@ -968,6 +1089,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
       questionImages[qId] = url;
     });
 
+    ensureVoteBgLayer();
     ensureProofModal();
     ensureChoicePhotoInput();
 

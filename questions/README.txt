@@ -1,15 +1,36 @@
 ===========================================================================
-GÂTÉS AWARDS 2026 — DOSSIER ./questions/ (PREUVES & PHOTOS SOUVENIRS)
+GÂTÉS AWARDS 2026 — DOSSIER ./questions/ (FONDS, PREUVES & SOUVENIRS)
 ===========================================================================
 
 Déposez vos fichiers directement dans ce dossier en utilisant le nom exact
 ci-dessous.
 
+- Photos de fond par question     : ./questions/<question.id>.jpg (ou .png | .jpeg | .webp)
 - Preuves (vidéo / audio / image) : .mp4 | .mov | .MOV | .mp3 | .m4a | .jpg | .png | .webp
 - Photos souvenirs (moment_2026)  : .jpg | .png | .jpeg | .webp | .JPG | .PNG
 
 Les fichiers peuvent également être importés directement depuis le site
 (sauvegarde locale IndexedDB dans votre navigateur).
+
+---------------------------------------------------------------------------
+0. PHOTOS DE FOND PERSONNALISÉES PAR QUESTION (88 QUESTIONS)
+---------------------------------------------------------------------------
+Chaque question peut avoir sa propre photo de fond plein écran en déposant
+un fichier portant son ID exact dans ce dossier :
+  Exemples :
+    ./questions/buveur_2026.jpg
+    ./questions/bavard_2026.png
+    ./questions/pronostiqueur_2026.jpg
+    ./questions/sosies_2026.jpg
+    ./questions/foot_2026.webp
+
+Gestion automatique de l'orientation :
+  - Photo horizontale / carrée : plein écran (cover), léger flou & voile sombre.
+  - Photo verticale (téléphone / Snap) : fond flouté plein écran + image
+    entière centrée (contain) afin de ne couper ni les visages ni les légendes.
+
+La liste complète des 88 IDs de questions est disponible dans
+./assets/questions/README.txt.
 
 ---------------------------------------------------------------------------
 NOTE — PORTRAIT DE LA 10ᵉ NOMINÉE (LAURIANNE)
