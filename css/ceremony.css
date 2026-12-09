@@ -863,6 +863,69 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+/* Carte Mystère (halo doré pulsant + grand ?) */
+.fin-card.is-mystery-card {
+  border-color: rgba(243, 227, 188, 0.52);
+  background:
+    radial-gradient(ellipse 85% 65% at 50% 20%, rgba(212, 175, 55, 0.2) 0%, rgba(10, 9, 8, 0.96) 72%);
+  animation: finMysteryPulse 2.3s ease-in-out infinite;
+}
+
+@keyframes finMysteryPulse {
+  0%, 100% {
+    box-shadow: 0 28px 84px rgba(0, 0, 0, 0.86), 0 0 28px rgba(212, 175, 55, 0.2);
+    border-color: rgba(212, 175, 55, 0.44);
+  }
+  50% {
+    box-shadow: 0 32px 96px rgba(0, 0, 0, 0.9), 0 0 54px rgba(243, 227, 188, 0.46);
+    border-color: rgba(255, 243, 204, 0.82);
+  }
+}
+
+.fin-portrait.is-mystery-portrait {
+  background:
+    radial-gradient(circle at 50% 42%, rgba(212, 175, 55, 0.28) 0%, rgba(12, 11, 9, 0.96) 68%);
+  border-color: rgba(243, 227, 188, 0.55);
+}
+
+.fin-mystery-q {
+  font-family: var(--font-serif);
+  font-size: clamp(68px, 7vw, 98px);
+  font-style: italic;
+  color: #fff3cc;
+  line-height: 1;
+  text-shadow: 0 0 32px rgba(212, 175, 55, 0.72);
+  animation: cerCrownFloat 2.4s ease-in-out infinite;
+}
+
+.fin-card-name.is-mystery-name {
+  letter-spacing: 0.34em;
+  color: rgba(243, 227, 188, 0.78);
+}
+
+/* Révélation en retournement / fondu + zoom + éclat doré (0.62s) */
+.fin-card.is-flip-reveal {
+  animation: finFlipReveal 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes finFlipReveal {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) rotateY(-78deg) scale(0.86);
+    box-shadow: 0 0 85px rgba(255, 243, 204, 0.78);
+  }
+  58% {
+    opacity: 1;
+    transform: perspective(900px) rotateY(8deg) scale(1.035);
+    box-shadow: 0 32px 96px rgba(0, 0, 0, 0.86), 0 0 68px rgba(212, 175, 55, 0.62);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) rotateY(0deg) scale(1);
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85), 0 0 36px rgba(212, 175, 55, 0.14);
+  }
+}
+
 .fin-cards-center.is-multi .fin-card {
   width: clamp(200px, 19vw, 260px);
 }

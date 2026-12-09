@@ -126,6 +126,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   let currentIndex = 0; // 0..89 = Questions 1..90 ; 90 = Finale Gâté d'Or
   let stagePhase = 'suspense'; // 'suspense' | 'countdown' | 'revealed'
   let finaleStep = -1; // -1: intro, 0..N-1: #10->#3, N: Face-à-Face Top 2, N+1: Sacre Final
+  let finaleSubPhase = 'mystery'; // 'mystery' | 'revealed' pour chaque rang #10..#3
   let isDemoMode = false;
   let animMode = 'simultaneous'; // 'simultaneous' | 'staggered'
   let liveVotes = [];
@@ -608,10 +609,26 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       return;
     }
 
-    if (finaleStep < faceOffStep) {
-      finaleStep += 1;
+    if (finaleStep < 0) {
+      finaleStep = 0;
+      finaleSubPhase = 'mystery';
       stagePhase = 'revealed';
       render();
+      return;
+    }
+
+    if (finaleStep < faceOffStep) {
+      if (finaleSubPhase === 'mystery') {
+        finaleSubPhase = 'revealed';
+        stagePhase = 'revealed';
+        render();
+      } else {
+        finaleStep += 1;
+        finaleSubPhase = 'mystery';
+        stagePhase = 'revealed';
+        render();
+      }
+      return;
     }
   }
 
@@ -637,6 +654,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     currentIndex = Math.max(0, Math.min(FINALE_INDEX, targetIdx));
     stagePhase = 'suspense';
     finaleStep = -1;
+    finaleSubPhase = 'mystery';
     render();
   }
 
@@ -656,7 +674,17 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     if (currentIndex === FINALE_INDEX && finaleStep >= 0) {
       clearCountdown();
       stopConfetti();
+      const results = cachedResults || recomputeResults();
+      const seq = buildFinaleSequence(results);
+      const faceOffStep = seq.elimGroups.length;
+
+      if (finaleStep < faceOffStep && finaleSubPhase === 'revealed') {
+        finaleSubPhase = 'mystery';
+        render();
+        return;
+      }
       finaleStep -= 1;
+      finaleSubPhase = finaleStep >= 0 && finaleStep < faceOffStep ? 'revealed' : 'mystery';
       stagePhase = finaleStep < 0 ? 'suspense' : 'revealed';
       render();
       return;
@@ -666,7 +694,22 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     }
   }
 
-  function renderFinalePortraitCard(entry, photoUrls, { mode = 'elim', hiddenScore = false } = {}) {
+  function renderFinaleMysteryCard(rank, isTiedRank) {
+    const rankBadge = isTiedRank ? `#${rank} EX ÆQUO` : `#${rank}`;
+    return `
+      <div class="fin-card is-mystery-card">
+        <div class="fin-rank-badge">${rankBadge}</div>
+        <div class="fin-portrait is-mystery-portrait">
+          <span class="fin-mystery-q" aria-hidden="true">?</span>
+          <div class="fin-portrait-ring"></div>
+        </div>
+        <h3 class="fin-card-name is-mystery-name">???</h3>
+        <p class="fin-card-score is-mystery">En attente de révélation</p>
+      </div>
+    `;
+  }
+
+  function renderFinalePortraitCard(entry, photoUrls, { mode = 'elim', hiddenScore = false, animateReveal = false } = {}) {
     const nomIdx = entry.index;
     const photo = nomIdx >= 0 && photoUrls ? photoUrls[nomIdx] : null;
     const initial = getInitial(entry.name);
@@ -681,7 +724,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
             : (entry.isTiedRank ? `#${entry.rank} EX ÆQUO` : `#${entry.rank}`))));
 
     return `
-      <div class="fin-card is-${mode} ${entry.rank === 1 && !hiddenScore ? 'is-champion' : ''} ${entry.rank === 2 && !hiddenScore ? 'is-runnerup' : ''}">
+      <div class="fin-card is-${mode} ${animateReveal ? 'is-flip-reveal' : ''} ${entry.rank === 1 && !hiddenScore ? 'is-champion' : ''} ${entry.rank === 2 && !hiddenScore ? 'is-runnerup' : ''}">
         <div class="fin-rank-badge ${hiddenScore ? 'is-mystery' : ''}">${rankBadge}</div>
         <div class="fin-portrait ${photo ? 'has-photo' : ''}">
           ${photo ? `<img src="${photo}" alt="${escapeHtml(entry.name)}" />` : ''}
@@ -691,7 +734,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
         <h3 class="fin-card-name">${escapeHtml(entry.name)}</h3>
         ${hiddenScore
           ? '<p class="fin-card-score is-mystery">Finaliste en lice</p>'
-          : `<p class="fin-card-score"><strong>${entry.trophies}</strong> trophée${entry.trophies > 1 ? 's' : ''} · ${entry.rawVotes} voix</p>`}
+          : `<p class="fin-card-score"><strong>${entry.trophies}</strong> trophée${entry.trophies > 1 ? 's' : ''}</p>`}
       </div>
     `;
   }
@@ -714,7 +757,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
                 </span>
                 <span class="fin-strip-meta">
                   <strong>${escapeHtml(formatDisplayName(e.name))}</strong>
-                  <small>${e.trophies} tr. · ${e.rawVotes} v.</small>
+                  <small>${e.trophies} tr.</small>
                 </span>
               </div>
             `;
@@ -775,32 +818,47 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
           </div>
         `;
       } else if (finaleStep < faceOffStep) {
-        // ÉTAPE 1 : Remontée du classement du #10 jusqu'au #3
+        // ÉTAPE 1 : Remontée du classement du #10 jusqu'au #3 en 2 temps (Carte Mystère -> Révélation)
         const curGroup = seq.elimGroups[finaleStep];
+        const isMystery = finaleSubPhase === 'mystery';
         const revealedElims = seq.elimGroups
-          .slice(0, finaleStep + 1)
+          .slice(0, isMystery ? finaleStep : finaleStep + 1)
           .flatMap((g) => g.members)
           .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, 'fr'));
 
         const nextGroup = seq.elimGroups[finaleStep + 1];
-        finaleNextBtnLabel = nextGroup
-          ? `Révéler le suivant (#${nextGroup.rank}) →`
-          : '🔥 Face-à-Face Final (Top 2) →';
+        if (isMystery) {
+          finaleNextBtnLabel = `✨ RÉVÉLER LE #${curGroup.rank}`;
+        } else {
+          finaleNextBtnLabel = nextGroup
+            ? `PASSER AU #${nextGroup.rank} →`
+            : '🔥 FACE-À-FACE FINAL (TOP 2) →';
+        }
 
         const headingRank = curGroup.isTiedRank
           ? `RANG #${curGroup.rank} EX ÆQUO`
           : `RANG #${curGroup.rank}`;
 
         stageBodyHtml = `
-          <div class="fin-stage">
+          <div class="fin-stage ${isMystery ? 'is-mystery-step' : 'is-revealed-step'}">
             <div class="fin-stage-head">
               <p class="cer-kicker">CLASSEMENT GÉNÉRAL · GÂTÉ D’OR 2026</p>
               <h2 class="fin-stage-title">${headingRank}</h2>
             </div>
 
             <div class="fin-cards-center ${curGroup.members.length > 1 ? 'is-multi' : ''}">
-              ${curGroup.members.map((m) => renderFinalePortraitCard(m, photoUrls, { mode: 'elim', hiddenScore: false })).join('')}
+              ${isMystery
+                ? curGroup.members.map(() => renderFinaleMysteryCard(curGroup.rank, curGroup.isTiedRank)).join('')
+                : curGroup.members.map((m) => renderFinalePortraitCard(m, photoUrls, { mode: 'elim', hiddenScore: false, animateReveal: true })).join('')}
             </div>
+
+            ${isMystery ? `
+              <div class="fin-faceoff-cta">
+                <button type="button" id="btn-cer-reveal" class="cer-reveal-btn">
+                  <span>✨ RÉVÉLER LE #${curGroup.rank}</span>
+                </button>
+              </div>
+            ` : ''}
 
             ${renderFinaleRecapStrip(revealedElims, photoUrls, { fullFinal: false })}
           </div>
@@ -1046,6 +1104,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       recomputeResults();
       stagePhase = 'suspense';
       finaleStep = -1;
+      finaleSubPhase = 'mystery';
       stopConfetti();
       render();
       showToast(
@@ -1097,6 +1156,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     currentIndex = Math.max(0, Math.min(FINALE_INDEX, startIndex));
     stagePhase = 'suspense';
     finaleStep = -1;
+    finaleSubPhase = 'mystery';
 
     liveVotes = await fetchAllVotes();
     recomputeResults();
