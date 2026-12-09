@@ -125,6 +125,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
 
   let currentIndex = 0; // 0..89 = Questions 1..90 ; 90 = Finale Gâté d'Or
   let stagePhase = 'suspense'; // 'suspense' | 'countdown' | 'revealed'
+  let finaleStep = -1; // -1: intro, 0..N-1: #10->#3, N: Face-à-Face Top 2, N+1: Sacre Final
   let isDemoMode = false;
   let animMode = 'simultaneous'; // 'simultaneous' | 'staggered'
   let liveVotes = [];
@@ -355,8 +356,79 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   }
 
   /**
+   * Prépare la séquence progressive de la Finale (du #10 au #3, puis Top 2 Face-à-Face, puis Sacre #1).
+   */
+  function buildFinaleSequence(results) {
+    const ranked = assignRanksWithTies(results.ranking || [], (r) => r.trophies);
+    if (!ranked.length) {
+      return { ranked: [], elimGroups: [], finalists: [] };
+    }
+
+    // Les 2 grands finalistes (ou tous les ex æquo #1 s'il y en a > 2)
+    const top1Group = ranked.filter((r) => r.rank === 1);
+    const finalistCount = Math.min(ranked.length, Math.max(2, top1Group.length));
+    const finalists = ranked.slice(0, finalistCount);
+    const eliminated = ranked.slice(finalistCount);
+
+    // Regroupe les éliminés par rang identique, du dernier (#10) jusqu'au #3
+    const groupsAsc = [];
+    for (let i = eliminated.length - 1; i >= 0; i--) {
+      const entry = eliminated[i];
+      const prev = groupsAsc[groupsAsc.length - 1];
+      if (prev && prev.rank === entry.rank) {
+        prev.members.unshift(entry);
+      } else {
+        groupsAsc.push({
+          rank: entry.rank,
+          isTiedRank: entry.isTiedRank,
+          members: [entry]
+        });
+      }
+    }
+
+    return { ranked, elimGroups: groupsAsc, finalists };
+  }
+
+  /**
+   * Construit la liste complète (100 %) des candidats/options d'une question,
+   * y compris ceux à 0 voix, triés par voix décroissantes (gauche → droite).
+   */
+  function buildCompleteQuestionItems(q, catResult) {
+    const countByVal = new Map();
+    (catResult.breakdown || []).forEach((b) => {
+      countByVal.set(String(b.value), b.count);
+    });
+
+    let allItems = [];
+    if (q.type === 'choices' || q.type === 'duos') {
+      allItems = (q.choices || []).map((ch, idx) => ({
+        value: idx,
+        label: ch.label || '',
+        sub: ch.sub || '',
+        score: countByVal.get(String(idx)) || 0,
+        origIdx: idx
+      }));
+    } else {
+      const allowed = Array.isArray(q.nominees) && q.nominees.length ? q.nominees : null;
+      allItems = NOMINEES
+        .map((n, idx) => ({ n, idx }))
+        .filter(({ n }) => !allowed || allowed.includes(n.key))
+        .map(({ n, idx }) => ({
+          value: idx,
+          label: n.name,
+          sub: '',
+          score: countByVal.get(String(idx)) || countByVal.get(n.key) || 0,
+          origIdx: idx
+        }));
+    }
+
+    allItems.sort((a, b) => b.score - a.score || a.origIdx - b.origIdx);
+    return allItems;
+  }
+
+  /**
    * Construit le graphique en barres verticales décroissant (gauche → droite)
-   * avec animation simultanée à vitesse constante ou en cascade droite → gauche.
+   * incluant 100 % des nominés (même ceux à 0 voix avec barre minimale de base).
    */
   function buildBarChartHtml({ items, maxVal, unitLabel, q, photoUrls, isFinale = false }) {
     if (!items.length || maxVal <= 0) {
@@ -376,38 +448,39 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     const totalCols = ranked.length;
 
     const colsHtml = ranked.map((item, idx) => {
-      const ratio = Math.max(0.08, item.score / maxVal);
-      const targetHeightPct = Math.round(ratio * 100);
-      const isWinner = item.rank === 1;
+      const isZero = item.score === 0;
+      const ratio = isZero ? 0 : Math.max(0.1, item.score / maxVal);
+      const targetHeightPct = isZero ? 0 : Math.round(ratio * 100);
+      const isWinner = !isZero && item.rank === 1;
 
       let tierClass = 'tier-rest';
-      if (item.rank === 1) tierClass = 'tier-gold';
+      if (isZero) tierClass = 'tier-zero';
+      else if (item.rank === 1) tierClass = 'tier-gold';
       else if (item.rank === 2) tierClass = 'tier-copper';
       else if (item.rank === 3) tierClass = 'tier-bronze';
 
-      // Calcul des timings d'animation :
-      // - Mode 'simultaneous' : toutes les barres partent en même temps à la MÊME VITESSE
-      //   (le 1er monte plus longtemps et dépasse tout le monde sous les cris du public !)
-      // - Mode 'staggered' : du dernier (à droite) vers le 1er (à gauche)
-      let durationMs = Math.round(700 + ratio * 1650);
+      // Timings d'animation :
+      // - Simultané à vitesse constante : les 0 voix apparaissent discrètement au sol,
+      //   les barres > 0 montent ensemble à la même vitesse jusqu'au sommet du #1.
+      let durationMs = isZero ? 360 : Math.round(700 + ratio * 1650);
       let delayMs = 120;
       if (animMode === 'staggered') {
         const revIdx = totalCols - 1 - idx;
-        durationMs = isWinner ? 1350 : 820;
-        delayMs = 120 + revIdx * 280;
+        durationMs = isZero ? 320 : (isWinner ? 1350 : 820);
+        delayMs = isZero ? 80 : (140 + revIdx * 180);
       }
-      const scoreRevealDelayMs = delayMs + Math.round(durationMs * 0.88);
+      const scoreRevealDelayMs = isZero ? 220 : (delayMs + Math.round(durationMs * 0.88));
 
       const rankLabel = item.isTiedRank ? `#${item.rank} EX ÆQUO` : `#${item.rank}`;
       const displayLabel = isFinale ? formatDisplayName(item.label) : item.label;
 
       return `
         <div
-          class="cer-bar-col ${tierClass} ${isWinner ? 'is-winner' : ''} ${totalCols >= 8 ? 'is-dense' : ''}"
+          class="cer-bar-col ${tierClass} ${isWinner ? 'is-winner' : ''} ${isZero ? 'is-zero' : ''} ${totalCols >= 8 ? 'is-dense' : ''}"
           style="--target-h: ${targetHeightPct}%; --bar-dur: ${durationMs}ms; --bar-delay: ${delayMs}ms; --score-delay: ${scoreRevealDelayMs}ms;"
         >
           <div class="cer-bar-stage">
-            <div class="cer-bar-stack">
+            <div class="cer-bar-stack ${isZero ? 'is-zero-stack' : ''}">
               <div class="cer-bar-head">
                 ${isWinner ? '<span class="cer-crown" aria-hidden="true">👑</span>' : ''}
                 <span class="cer-bar-score">${item.score}</span>
@@ -486,12 +559,16 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   }
 
   function triggerRevealAnimation() {
+    if (currentIndex === FINALE_INDEX) {
+      advanceFinaleStep();
+      return;
+    }
     if (stagePhase !== 'suspense') return;
     clearCountdown();
     stagePhase = 'countdown';
     render();
 
-    // Courte montée de tension dramatique (1.5s) avant le déploiement des barres
+    // Courte montée de tension dramatique (1.45s) avant le déploiement des barres
     countdownTimer = setTimeout(() => {
       stagePhase = 'revealed';
       render();
@@ -499,20 +576,50 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
         requestAnimationFrame(() => {
           const chart = overlayEl?.querySelector('.cer-chart-wrap');
           if (chart) chart.classList.add('is-animated');
-          if (currentIndex === FINALE_INDEX) {
-            // Déclenche les confettis dorés au pic de montée de la barre #1 !
-            setTimeout(() => {
-              if (isOpen() && currentIndex === FINALE_INDEX && stagePhase === 'revealed') {
-                launchGoldenConfetti();
-              }
-            }, animMode === 'simultaneous' ? 1900 : 1200);
-          }
         });
       });
     }, 1450);
   }
 
+  function advanceFinaleStep() {
+    const results = cachedResults || recomputeResults();
+    if (results.totalVoters === 0) return;
+    const seq = buildFinaleSequence(results);
+    const faceOffStep = seq.elimGroups.length;
+    const crownStep = faceOffStep + 1;
+
+    if (stagePhase === 'countdown') return;
+
+    // Passage du Face-à-Face Final au Sacre Final avec montée de tension + confettis dorés !
+    if (finaleStep === faceOffStep) {
+      clearCountdown();
+      stagePhase = 'countdown';
+      render();
+      countdownTimer = setTimeout(() => {
+        stagePhase = 'revealed';
+        finaleStep = crownStep;
+        render();
+        setTimeout(() => {
+          if (isOpen() && currentIndex === FINALE_INDEX && finaleStep === crownStep) {
+            launchGoldenConfetti();
+          }
+        }, 220);
+      }, 1600);
+      return;
+    }
+
+    if (finaleStep < faceOffStep) {
+      finaleStep += 1;
+      stagePhase = 'revealed';
+      render();
+    }
+  }
+
   function replayBarsAnimation() {
+    if (currentIndex === FINALE_INDEX) {
+      launchGoldenConfetti();
+      return;
+    }
     if (stagePhase !== 'revealed') return;
     stopConfetti();
     const chart = overlayEl?.querySelector('.cer-chart-wrap');
@@ -521,13 +628,6 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     void chart.offsetWidth;
     requestAnimationFrame(() => {
       chart.classList.add('is-animated');
-      if (currentIndex === FINALE_INDEX) {
-        setTimeout(() => {
-          if (isOpen() && currentIndex === FINALE_INDEX && stagePhase === 'revealed') {
-            launchGoldenConfetti();
-          }
-        }, 1800);
-      }
     });
   }
 
@@ -536,10 +636,15 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     stopConfetti();
     currentIndex = Math.max(0, Math.min(FINALE_INDEX, targetIdx));
     stagePhase = 'suspense';
+    finaleStep = -1;
     render();
   }
 
   function handleNextAction() {
+    if (currentIndex === FINALE_INDEX) {
+      advanceFinaleStep();
+      return;
+    }
     if (stagePhase === 'suspense') {
       triggerRevealAnimation();
     } else if (stagePhase === 'revealed' && currentIndex < FINALE_INDEX) {
@@ -548,9 +653,75 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   }
 
   function handlePrevAction() {
+    if (currentIndex === FINALE_INDEX && finaleStep >= 0) {
+      clearCountdown();
+      stopConfetti();
+      finaleStep -= 1;
+      stagePhase = finaleStep < 0 ? 'suspense' : 'revealed';
+      render();
+      return;
+    }
     if (currentIndex > 0) {
       goToSlide(currentIndex - 1);
     }
+  }
+
+  function renderFinalePortraitCard(entry, photoUrls, { mode = 'elim', hiddenScore = false } = {}) {
+    const nomIdx = entry.index;
+    const photo = nomIdx >= 0 && photoUrls ? photoUrls[nomIdx] : null;
+    const initial = getInitial(entry.name);
+    const rankBadge = hiddenScore
+      ? '?'
+      : (entry.rank === 1
+        ? (entry.isTiedRank ? '👑 #1 EX ÆQUO · GÂTÉ D’OR' : '👑 #1 · LE GÂTÉ D’OR 2026')
+        : (entry.rank === 2
+          ? '🥈 #2'
+          : (entry.rank === 3
+            ? (entry.isTiedRank ? '🥉 #3 EX ÆQUO' : '🥉 #3')
+            : (entry.isTiedRank ? `#${entry.rank} EX ÆQUO` : `#${entry.rank}`))));
+
+    return `
+      <div class="fin-card is-${mode} ${entry.rank === 1 && !hiddenScore ? 'is-champion' : ''} ${entry.rank === 2 && !hiddenScore ? 'is-runnerup' : ''}">
+        <div class="fin-rank-badge ${hiddenScore ? 'is-mystery' : ''}">${rankBadge}</div>
+        <div class="fin-portrait ${photo ? 'has-photo' : ''}">
+          ${photo ? `<img src="${photo}" alt="${escapeHtml(entry.name)}" />` : ''}
+          <span class="fin-portrait-mono">${escapeHtml(initial)}</span>
+          <div class="fin-portrait-ring"></div>
+        </div>
+        <h3 class="fin-card-name">${escapeHtml(entry.name)}</h3>
+        ${hiddenScore
+          ? '<p class="fin-card-score is-mystery">Finaliste en lice</p>'
+          : `<p class="fin-card-score"><strong>${entry.trophies}</strong> trophée${entry.trophies > 1 ? 's' : ''} · ${entry.rawVotes} voix</p>`}
+      </div>
+    `;
+  }
+
+  function renderFinaleRecapStrip(entries, photoUrls, { fullFinal = false } = {}) {
+    if (!entries.length) return '';
+    return `
+      <div class="fin-strip-wrap ${fullFinal ? 'is-full' : ''}">
+        <span class="fin-strip-lbl">${fullFinal ? 'Classement final (#1 à #10)' : 'Déjà révélés'}</span>
+        <div class="fin-strip-list">
+          ${entries.map((e) => {
+            const photo = e.index >= 0 && photoUrls ? photoUrls[e.index] : null;
+            const rankTxt = e.isTiedRank ? `#${e.rank}=` : `#${e.rank}`;
+            return `
+              <div class="fin-strip-chip ${e.rank === 1 ? 'is-champion' : ''}">
+                <span class="fin-strip-rank">${e.rank === 1 ? '👑 #1' : rankTxt}</span>
+                <span class="fin-strip-avatar ${photo ? 'has-photo' : ''}">
+                  ${photo ? `<img src="${photo}" alt="${escapeHtml(e.name)}" />` : ''}
+                  <span>${escapeHtml(getInitial(e.name))}</span>
+                </span>
+                <span class="fin-strip-meta">
+                  <strong>${escapeHtml(formatDisplayName(e.name))}</strong>
+                  <small>${e.trophies} tr. · ${e.rawVotes} v.</small>
+                </span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
   }
 
   function render() {
@@ -563,65 +734,141 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     const qImgUrl = q && probedQuestionImgs.has(q.id) ? probedQuestionImgs.get(q.id) : null;
 
     let stageBodyHtml = '';
+    let finaleNextBtnLabel = '';
+    let finaleIsCrowned = false;
 
-    /* ===================== FINALE : LE GÂTÉ D'OR 2026 ===================== */
+    /* ===================== FINALE : RÉVÉLATION EN CARTES DU #10 AU #1 ===================== */
     if (isFinale) {
-      if (stagePhase === 'suspense' || stagePhase === 'countdown') {
+      const seq = buildFinaleSequence(results);
+      const faceOffStep = seq.elimGroups.length;
+      const crownStep = faceOffStep + 1;
+
+      if (results.totalVoters === 0) {
+        stageBodyHtml = `
+          <div class="cer-no-votes">
+            <p class="cer-no-votes-ico">👑</p>
+            <p class="cer-no-votes-title">Aucun vote enregistré pour calculer le Gâté d’Or 2026</p>
+            <p class="cer-no-votes-sub">Activez le <strong>Mode Démo (votes simulés)</strong> pour tester la séquence complète du #10 au #1 dès maintenant.</p>
+            <button type="button" class="btn-passer-vote" id="btn-cer-enable-demo-inline">
+              <span>🎭 Tester en Mode Démo (votes simulés)</span>
+            </button>
+          </div>
+        `;
+      } else if (finaleStep < 0) {
+        const firstRank = seq.elimGroups[0] ? seq.elimGroups[0].rank : 1;
+        finaleNextBtnLabel = seq.elimGroups.length
+          ? `✨ Révéler le #${firstRank} →`
+          : '👑 Révéler le Gâté d’Or 2026';
+
         stageBodyHtml = `
           <div class="cer-suspense-stage is-finale">
             <div class="cer-finale-emblem" aria-hidden="true">👑</div>
             <p class="cer-kicker">GRANDE FINALE · ÉDITION 4 · 90 AWARDS DÉCERNÉS</p>
             <h1 class="cer-main-title is-finale">LE GÂTÉ D’OR <em>2026</em></h1>
             <p class="cer-main-desc">
-              Le classement général absolu : qui a remporté le plus grand nombre de trophées tout au long de cette cérémonie ?
+              Révélation progressive du classement général du #10 jusqu’au face-à-face final et au sacre du Grand Gâté d’Or 2026.
             </p>
-            ${stagePhase === 'countdown' ? `
-              <div class="cer-countdown-ring">
-                <span class="cer-countdown-pulse"></span>
-                <span class="cer-countdown-text">VERDICT EN COURS…</span>
-              </div>
-            ` : `
-              <button type="button" id="btn-cer-reveal" class="cer-reveal-btn is-finale">
-                <span>👑 RÉVÉLER LE GÂTÉ D’OR 2026</span>
-              </button>
-              <p class="cer-kbd-hint">Appuyez sur <kbd>Espace</kbd> ou <kbd>→</kbd> pour lancer la révélation</p>
-            `}
+            <button type="button" id="btn-cer-reveal" class="cer-reveal-btn is-finale">
+              <span>${finaleNextBtnLabel}</span>
+            </button>
+            <p class="cer-kbd-hint">Appuyez sur <kbd>Espace</kbd> ou <kbd>→</kbd> pour révéler chaque rang</p>
+          </div>
+        `;
+      } else if (finaleStep < faceOffStep) {
+        // ÉTAPE 1 : Remontée du classement du #10 jusqu'au #3
+        const curGroup = seq.elimGroups[finaleStep];
+        const revealedElims = seq.elimGroups
+          .slice(0, finaleStep + 1)
+          .flatMap((g) => g.members)
+          .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, 'fr'));
+
+        const nextGroup = seq.elimGroups[finaleStep + 1];
+        finaleNextBtnLabel = nextGroup
+          ? `Révéler le suivant (#${nextGroup.rank}) →`
+          : '🔥 Face-à-Face Final (Top 2) →';
+
+        const headingRank = curGroup.isTiedRank
+          ? `RANG #${curGroup.rank} EX ÆQUO`
+          : `RANG #${curGroup.rank}`;
+
+        stageBodyHtml = `
+          <div class="fin-stage">
+            <div class="fin-stage-head">
+              <p class="cer-kicker">CLASSEMENT GÉNÉRAL · GÂTÉ D’OR 2026</p>
+              <h2 class="fin-stage-title">${headingRank}</h2>
+            </div>
+
+            <div class="fin-cards-center ${curGroup.members.length > 1 ? 'is-multi' : ''}">
+              ${curGroup.members.map((m) => renderFinalePortraitCard(m, photoUrls, { mode: 'elim', hiddenScore: false })).join('')}
+            </div>
+
+            ${renderFinaleRecapStrip(revealedElims, photoUrls, { fullFinal: false })}
+          </div>
+        `;
+      } else if (finaleStep === faceOffStep) {
+        // ÉTAPE 2 : Face-à-Face Final des 2 meilleurs (sans scores ni #1/#2)
+        const revealedElims = seq.elimGroups
+          .flatMap((g) => g.members)
+          .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, 'fr'));
+
+        // Ordre alphabétique neutre pour ne pas spoiler qui est #1 avant le clic !
+        const mysteryFinalists = [...seq.finalists].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+        finaleNextBtnLabel = '👑 RÉVÉLER LE GÂTÉ D’OR 2026';
+
+        stageBodyHtml = `
+          <div class="fin-stage is-faceoff">
+            <div class="fin-stage-head">
+              <p class="cer-kicker">ULTIME SUSPENSE · PLUS QUE ${mysteryFinalists.length} EN LICE</p>
+              <h2 class="fin-stage-title is-hot">🔥 LES 2 GRANDS FINALISTES DU GÂTÉ D’OR 2026</h2>
+            </div>
+
+            <div class="fin-faceoff-row">
+              ${mysteryFinalists.map((m, i) => `
+                ${i > 0 ? '<span class="fin-vs-badge" aria-hidden="true">VS</span>' : ''}
+                ${renderFinalePortraitCard(m, photoUrls, { mode: 'finalist', hiddenScore: true })}
+              `).join('')}
+            </div>
+
+            <div class="fin-faceoff-cta">
+              ${stagePhase === 'countdown' ? `
+                <div class="cer-countdown-ring">
+                  <span class="cer-countdown-pulse"></span>
+                  <span class="cer-countdown-text">OUVERTURE DE L’ENVELOPPE FINALE…</span>
+                </div>
+              ` : `
+                <button type="button" id="btn-cer-reveal" class="cer-reveal-btn is-finale">
+                  <span>👑 RÉVÉLER LE GÂTÉ D’OR 2026</span>
+                </button>
+              `}
+            </div>
+
+            ${renderFinaleRecapStrip(revealedElims, photoUrls, { fullFinal: false })}
           </div>
         `;
       } else {
-        const finaleItems = results.ranking.map((r) => ({
-          value: r.key,
-          label: r.name,
-          sub: `${r.rawVotes} voix`,
-          score: r.trophies
-        }));
-        const maxTrophies = finaleItems.length ? finaleItems[0].score : 0;
-        const championsText = results.gateOr.length
-          ? results.gateOr.map((g) => escapeHtml(formatDisplayName(g.name))).join(' & ')
-          : 'En attente de votes';
+        // ÉTAPE 3 : LE SACRE FINAL — Champion illuminé + #2 + frise complète #1 à #10 + confettis dorés
+        finaleIsCrowned = true;
+        const champions = seq.finalists.filter((f) => f.rank === 1);
+        const runnerUps = seq.finalists.filter((f) => f.rank > 1);
+        const champNames = champions.map((c) => escapeHtml(formatDisplayName(c.name))).join(' & ');
+        const champTrophies = champions[0] ? champions[0].trophies : 0;
 
         stageBodyHtml = `
-          <div class="cer-reveal-stage is-finale">
-            <div class="cer-reveal-header">
-              <p class="cer-kicker">🏆 CLASSEMENT GÉNÉRAL FINAL · ${results.totalQuestions} CATÉGORIES</p>
-              <h2 class="cer-reveal-title">
-                LE GÂTÉ D’OR 2026 : <em>${championsText}</em>
-              </h2>
-              ${results.gateOr.length ? `
-                <p class="cer-winner-banner">
-                  👑 ${championsText} ${results.gateOr.length > 1 ? 'remportent ex æquo' : 'remporte'} le titre suprême avec <strong>${maxTrophies} trophée${maxTrophies > 1 ? 's' : ''}</strong> !
-                </p>
-              ` : ''}
+          <div class="fin-stage is-crowned">
+            <div class="fin-stage-head">
+              <p class="cer-kicker">🏆 LE SACRE SUPRÊME · ÉDITION 4</p>
+              <h2 class="fin-stage-title is-gold">LE GÂTÉ D’OR 2026 : <em>${champNames}</em></h2>
+              <p class="cer-winner-banner">
+                👑 ${champNames} ${champions.length > 1 ? 'remportent ex æquo' : 'remporte'} le trophée avec <strong>${champTrophies} trophée${champTrophies > 1 ? 's' : ''}</strong> !
+              </p>
             </div>
 
-            ${buildBarChartHtml({
-              items: finaleItems,
-              maxVal: maxTrophies,
-              unitLabel: 'trophée',
-              q: null,
-              photoUrls,
-              isFinale: true
-            })}
+            <div class="fin-sacre-row">
+              ${champions.map((c) => renderFinalePortraitCard(c, photoUrls, { mode: 'champion', hiddenScore: false })).join('')}
+              ${runnerUps.map((r) => renderFinalePortraitCard(r, photoUrls, { mode: 'runnerup', hiddenScore: false })).join('')}
+            </div>
+
+            ${renderFinaleRecapStrip(seq.ranked, photoUrls, { fullFinal: true })}
           </div>
         `;
       }
@@ -659,22 +906,8 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
           </div>
         `;
       } else {
-        // Ne conserve que les options ayant reçu au moins 1 voix (tri décroissant gauche → droite)
-        const chartItems = (catResult.breakdown || [])
-          .filter((b) => b.count > 0)
-          .map((b) => {
-            let sub = '';
-            if ((q.type === 'choices' || q.type === 'duos') && q.choices && q.choices[b.value] && q.choices[b.value].sub) {
-              sub = q.choices[b.value].sub;
-            }
-            return {
-              value: b.value,
-              label: b.label,
-              sub,
-              score: b.count
-            };
-          });
-
+        // Affiche 100 % des nominés de la question, y compris ceux à 0 voix (triés décroissant gauche → droite)
+        const chartItems = buildCompleteQuestionItems(q, catResult);
         const maxVotes = chartItems.length ? chartItems[0].score : 0;
         const winText = catResult.winningOptions.length
           ? catResult.winningOptions.map((o) => escapeHtml(o.label)).join(' · ')
@@ -753,7 +986,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
           </button>
 
           <div class="cer-footer-center">
-            ${stagePhase === 'revealed' ? `
+            ${!isFinale && stagePhase === 'revealed' ? `
               <button type="button" id="btn-cer-replay" class="btn-muted-sm">↺ Rejouer l’animation</button>
             ` : ''}
             <span class="cer-progress-mini">
@@ -761,17 +994,23 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
             </span>
           </div>
 
-          ${stagePhase === 'suspense' ? `
+          ${isFinale ? (
+            finaleIsCrowned ? `
+              <button type="button" id="btn-cer-footer-confetti" class="btn-passer-vote cer-next-btn">
+                <span>✨ Relancer les confettis</span>
+              </button>
+            ` : (finaleNextBtnLabel ? `
+              <button type="button" id="btn-cer-footer-action" class="btn-passer-vote cer-next-btn">
+                <span>${finaleNextBtnLabel}</span>
+              </button>
+            ` : '<span></span>')
+          ) : (stagePhase === 'suspense' ? `
             <button type="button" id="btn-cer-footer-action" class="btn-passer-vote cer-next-btn">
-              <span>${isFinale ? '👑 Révéler le Gâté d’Or' : '✨ Révéler les résultats'}</span>
-            </button>
-          ` : (currentIndex < FINALE_INDEX ? `
-            <button type="button" id="btn-cer-footer-action" class="btn-passer-vote cer-next-btn">
-              <span>${currentIndex === totalQuestions - 1 ? '🏆 Finale : Le Gâté d’Or →' : 'Question suivante →'}</span>
+              <span>✨ Révéler les résultats</span>
             </button>
           ` : `
-            <button type="button" id="btn-cer-footer-confetti" class="btn-passer-vote cer-next-btn">
-              <span>✨ Relancer les confettis</span>
+            <button type="button" id="btn-cer-footer-action" class="btn-passer-vote cer-next-btn">
+              <span>${currentIndex === totalQuestions - 1 ? '🏆 Finale : Le Gâté d’Or →' : 'Question suivante →'}</span>
             </button>
           `)}
         </footer>
@@ -806,6 +1045,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       isDemoMode = !isDemoMode;
       recomputeResults();
       stagePhase = 'suspense';
+      finaleStep = -1;
       stopConfetti();
       render();
       showToast(
@@ -856,6 +1096,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     isDemoMode = Boolean(demo);
     currentIndex = Math.max(0, Math.min(FINALE_INDEX, startIndex));
     stagePhase = 'suspense';
+    finaleStep = -1;
 
     liveVotes = await fetchAllVotes();
     recomputeResults();
