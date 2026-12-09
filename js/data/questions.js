@@ -1052,14 +1052,14 @@ export const VOTE_QUESTIONS = [
     emoji: '📸',
     defaultHint: 'Illustration Souvenir',
     choices: [
-      { photo: 'moment_espace_beach', emoji: '🏖️', label: 'L’été à l’Espace Beach', sub: 'Maxime & Yohann — saison juillet-août' },
-      { photo: 'moment_ekiden_2026', emoji: '🏃', label: 'L’Ekiden 2026', sub: 'La course en relais' },
-      { photo: 'moment_grande_sassiere', emoji: '🏔️', label: 'La grande randonnée : Aiguille de la Grande Sassière', sub: 'Dans les Alpes' },
-      { photo: 'moment_soirs_play', emoji: '🎮', label: 'Les soirs de Play', sub: 'Fortnite, Minecraft et autres' },
-      { photo: 'moment_ski_font_romeu', emoji: '⛷️', label: 'Le ski à Font-Romeu', sub: '' },
-      { photo: 'moment_panama_repdom', emoji: '🌴', label: 'Le voyage au Panama / République Dominicaine', sub: 'Maxime, Julien-Maxime & Mathias' },
-      { photo: 'moment_pacific', emoji: '🍣', label: 'Les buffets à volonté au Pacific', sub: '' },
-      { photo: 'moment_foots_2026', emoji: '⚽', label: 'Les foots de l’année', sub: '' }
+      { image: './questions/moment_espace_beach.jpg', emoji: '🏖️', label: 'L’été à l’Espace Beach', sub: 'Maxime & Yohann — saison juillet-août' },
+      { image: './questions/moment_ekiden.jpg', emoji: '🏃', label: 'L’Ekiden 2026', sub: 'La course en relais' },
+      { image: './questions/moment_sassiere.jpg', emoji: '🏔️', label: 'La grande randonnée : Aiguille de la Grande Sassière', sub: 'Dans les Alpes' },
+      { image: './questions/moment_fortnite.jpg', emoji: '🎮', label: 'Les soirs de Play', sub: 'Fortnite, Minecraft et autres' },
+      { image: './questions/moment_ski.jpg', emoji: '⛷️', label: 'Le ski à Font-Romeu', sub: '' },
+      { image: './questions/moment_panama.jpg', emoji: '🌴', label: 'Le voyage au Panama / République Dominicaine', sub: 'Maxime, Julien-Maxime & Mathias' },
+      { image: './questions/moment_buffet.jpg', emoji: '🍣', label: 'Les buffets à volonté au Pacific', sub: '' },
+      { image: './questions/moment_foot_nuit.jpg', emoji: '⚽', label: 'Les foots de l’année', sub: '' }
     ]
   },
 
