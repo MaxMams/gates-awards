@@ -606,6 +606,9 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
         const visualChoiceUrl = visualBase && questionImgProbed.has(visualBase) ? questionImgProbed.get(visualBase) : null;
 
         let singlePhoto = nomIdx >= 0 ? nomineePhotoUrls[nomIdx] : null;
+        if (!isMulti && !singlePhoto && ch.image) {
+          singlePhoto = ch.image;
+        }
         if (!isMulti && !singlePhoto && souvenirPhoto) {
           singlePhoto = souvenirPhoto;
         }

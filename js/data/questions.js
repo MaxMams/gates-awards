@@ -921,13 +921,13 @@ export const VOTE_QUESTIONS = [
     emoji: '🎮',
     defaultHint: 'Illustration Jeu Vidéo',
     choices: [
-      { emoji: '🪂', label: 'Fortnite', sub: '' },
-      { emoji: '⚽', label: 'EA FC / FIFA', sub: '' },
-      { emoji: '🏎️', label: 'Mario Kart', sub: '' },
-      { emoji: '⛏️', label: 'Minecraft', sub: '' },
-      { emoji: '🚀', label: 'Rocket League', sub: '' },
-      { emoji: '⭐', label: 'Brawl Stars', sub: '' },
-      { emoji: '🎯', label: 'Rainbow Six Siege', sub: '' }
+      { emoji: '🪂', image: './questions/fortnite_2026.jpg', label: 'Fortnite', sub: '' },
+      { emoji: '⚽', image: './questions/fifa_2026.jpg', label: 'EA FC / FIFA', sub: '' },
+      { emoji: '🏎️', image: './questions/mario_kart.jpg', label: 'Mario Kart', sub: '' },
+      { emoji: '⛏️', image: './questions/minecraft_2026.jpg', label: 'Minecraft', sub: '' },
+      { emoji: '🚀', image: './questions/rocket_league.jpg', label: 'Rocket League', sub: '' },
+      { emoji: '⭐', image: './questions/brawl_stars.jpg', label: 'Brawl Stars', sub: '' },
+      { emoji: '🎯', image: './questions/rainbow_six.jpg', label: 'Rainbow Six Siege', sub: '' }
     ]
   },
   {
