@@ -195,10 +195,10 @@
 .vote-question-hero {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(210px, 270px) minmax(0, 1fr);
-  gap: clamp(18px, 3vw, 34px);
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 38px);
   align-items: center;
-  padding: clamp(16px, 2.4vw, 24px);
+  padding: clamp(18px, 2.4vw, 26px);
   border-radius: 16px;
   border: 1px solid var(--hairline);
   background: rgba(14, 13, 12, 0.78);
@@ -207,14 +207,34 @@
 
 .vote-q-media {
   position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  border-radius: 12px;
+  width: 250px;
+  height: 165px;
+  border-radius: 14px;
   overflow: hidden;
-  border: 1px solid rgba(212, 175, 55, 0.26);
+  border: 1px solid rgba(212, 175, 55, 0.28);
   background:
     radial-gradient(ellipse 85% 70% at 50% 35%, rgba(212, 175, 55, 0.16) 0%, rgba(12, 11, 10, 0.94) 75%);
-  transition: border-color 0.28s ease, box-shadow 0.32s ease;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  transition:
+    transform 0.36s var(--ease-cinema),
+    border-color 0.28s ease,
+    box-shadow 0.34s ease,
+    width 0.3s var(--ease-cinema),
+    height 0.3s var(--ease-cinema);
+}
+
+/* Format Portrait (screen Snap / téléphone) : cadre haut et élancé */
+.vote-question-hero .vote-q-media.has-img.is-portrait {
+  width: 210px;
+  height: 290px;
+  max-width: none;
+}
+
+/* Format Paysage / Carré : cadre large et généreux */
+.vote-question-hero .vote-q-media.has-img.is-landscape {
+  width: 340px;
+  height: 250px;
+  max-width: none;
 }
 
 .vote-q-media.has-img {
@@ -222,8 +242,9 @@
 }
 
 .vote-q-media.has-img:hover {
-  border-color: rgba(243, 227, 188, 0.58);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65), 0 0 18px rgba(212, 175, 55, 0.18);
+  transform: scale(1.03);
+  border-color: var(--champagne);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.80), 0 0 26px rgba(212, 175, 55, 0.28);
 }
 
 .vote-q-img-blur,
@@ -272,51 +293,88 @@
 }
 
 .vote-q-media.has-img.is-landscape:hover .vote-q-img-main {
-  transform: scale(1.04);
+  transform: scale(1.03);
 }
 
 .vote-q-media.has-img.is-portrait:hover .vote-q-img-main {
-  transform: scale(1.02);
+  transform: scale(1.015);
 }
 
 .vote-q-zoom-badge {
   position: absolute;
-  right: 8px;
-  bottom: 8px;
+  right: 10px;
+  bottom: 10px;
   z-index: 4;
-  padding: 4px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
   border-radius: 999px;
-  background: rgba(5, 5, 6, 0.78);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border: 1px solid rgba(243, 227, 188, 0.38);
+  background: rgba(6, 5, 5, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(212, 175, 55, 0.52);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
   font-family: var(--font-mono);
-  font-size: 8.5px;
-  letter-spacing: 0.12em;
+  font-size: 9px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--champagne);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+  transition: opacity 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, transform 0.25s var(--ease-cinema), color 0.25s ease;
 }
 
 .vote-q-media.has-img .vote-q-zoom-badge {
-  opacity: 0.88;
+  opacity: 0.92;
 }
 
 .vote-q-media.has-img:hover .vote-q-zoom-badge {
   opacity: 1;
-  background: rgba(212, 175, 55, 0.28);
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.34), rgba(10, 9, 8, 0.92));
   border-color: var(--champagne);
+  color: #fff8e6;
+  transform: translateY(-1px);
+}
+
+@media (max-width: 860px) {
+  .vote-question-hero {
+    justify-items: center;
+  }
+
+  .vote-question-hero .vote-q-media.has-img.is-portrait {
+    width: 185px;
+    height: 245px;
+  }
+
+  .vote-question-hero .vote-q-media.has-img.is-landscape {
+    width: min(330px, 100%);
+    height: 225px;
+  }
 }
 
 @media (max-width: 600px) {
+  .vote-q-media {
+    width: 190px;
+    height: 124px;
+  }
+
+  .vote-question-hero .vote-q-media.has-img.is-portrait {
+    width: 170px;
+    height: 230px;
+  }
+
+  .vote-question-hero .vote-q-media.has-img.is-landscape {
+    width: min(300px, 100%);
+    height: 210px;
+  }
+
   .vote-q-zoom-badge {
-    right: 6px;
-    bottom: 6px;
-    padding: 2.5px 7px;
-    font-size: 7.5px;
-    letter-spacing: 0.08em;
+    right: 8px;
+    bottom: 8px;
+    padding: 4px 9px;
+    font-size: 8px;
+    letter-spacing: 0.1em;
   }
 }
 
