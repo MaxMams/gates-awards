@@ -81,10 +81,6 @@ function bootstrap() {
     showToast
   });
 
-  document.getElementById('btn-launch-ceremony-hub')?.addEventListener('click', () => {
-    ceremony.open({ demo: false });
-  });
-
   modals.init();
   carousel.init();
   vote.init();

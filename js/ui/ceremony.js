@@ -1149,7 +1149,19 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     }
   }
 
+  function isAdminAuthenticated() {
+    try {
+      return sessionStorage.getItem('gates_awards_2026_admin_auth_v1') === '1';
+    } catch (_) {
+      return false;
+    }
+  }
+
   async function open({ demo = false, startIndex = 0 } = {}) {
+    if (!isAdminAuthenticated()) {
+      if (showToast) showToast('🔒 La Cérémonie est verrouillée pour le moment.');
+      return;
+    }
     clearCountdown();
     stopConfetti();
     isDemoMode = Boolean(demo);
@@ -1219,14 +1231,16 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       }
     });
 
-    // Accès direct via ?ceremonie=1 ou ?ceremonie=demo
+    // Accès direct via ?ceremonie=1 ou ?ceremonie=demo (réservé à l'organisateur connecté)
     try {
       const params = new URLSearchParams(window.location.search);
       const cerParam = params.get('ceremonie');
-      if (cerParam === '1' || cerParam === 'true') {
-        setTimeout(() => open({ demo: false }), 350);
-      } else if (cerParam === 'demo') {
-        setTimeout(() => open({ demo: true }), 350);
+      if (cerParam === '1' || cerParam === 'true' || cerParam === 'demo') {
+        if (isAdminAuthenticated()) {
+          setTimeout(() => open({ demo: cerParam === 'demo' }), 350);
+        } else {
+          if (showToast) showToast('🔒 La Cérémonie est verrouillée jusqu’au jour J.');
+        }
       }
     } catch (_) {}
   }
