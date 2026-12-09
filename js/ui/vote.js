@@ -389,12 +389,20 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
       };
     });
 
+    const ranking = NOMINEES
+      .map((n) => ({ key: n.key, name: n.name, count: scores[n.key] || 0 }))
+      .sort((a, b) => b.count - a.count);
+    const maxScore = ranking.length ? ranking[0].count : 0;
+    const gateOr = maxScore > 0 ? ranking.filter((r) => r.count === maxScore) : [];
+
     const payload = {
       edition: 4,
       totalQuestions: VOTE_QUESTIONS.length,
       sealedAt: new Date().toISOString(),
       votes: { ...userVotes },
       scores,
+      ranking,
+      gateOr,
       summary
     };
 

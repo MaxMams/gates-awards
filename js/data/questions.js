@@ -1,5 +1,5 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 89 QUESTIONS)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 90 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 10 nominés (optionnel : `nicknames`, `nominees`, `image`)
@@ -312,7 +312,7 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (32 QUESTIONS)
+     CHAPITRE II — VIE DE GROUPE & CARACTÈRE (33 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'maladroit_2026',
@@ -648,9 +648,19 @@ export const VOTE_QUESTIONS = [
     emoji: '📦',
     defaultHint: 'Illustration Vinted'
   },
+  {
+    id: 'peteur_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Gaz à Effet de Serre',
+    title: 'Award du plus gros péteur du groupe',
+    desc: 'Celui qui lâche les pires caisses sans aucune retenue et enfume toute la pièce (ou la voiture) en 2026.',
+    emoji: '💨',
+    defaultHint: 'Illustration Péteur'
+  },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE III — ANECDOTES, RÉPLIQUES & DÉLIRE 2026 (10 QUESTIONS)
+     CHAPITRE III — ANECDOTES, RÉPLIQUES & DÉLIRE 2026 (11 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'replique_2026',
@@ -804,6 +814,16 @@ export const VOTE_QUESTIONS = [
     desc: 'Les apparitions improbables et doubles officiels croisés aux quatre coins de l’année.',
     emoji: '👯',
     defaultHint: 'Sosie officiel'
+  },
+  {
+    id: 'photographe_2026',
+    chapter: 'anecdotes',
+    type: 'nominees',
+    badge: 'Chapitre III · Archives & Paparazzi',
+    title: 'Meilleur photographe du groupe',
+    desc: 'Celui qui dégaine son téléphone 24h/24 pour immortaliser tous les moments cultes et les pires dossiers de l’année.',
+    emoji: '📸',
+    defaultHint: 'Illustration Photographe'
   },
 
   /* -----------------------------------------------------------------------
@@ -1042,7 +1062,7 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE V — LES PRIX MAJEURS & FINALE (10 QUESTIONS)
+     CHAPITRE V — LES PRIX MAJEURS & FINALE (9 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'plus_gros_changement_2026',
@@ -1164,15 +1184,5 @@ export const VOTE_QUESTIONS = [
     desc: 'Celui ou celle avec qui on ne s’ennuie jamais, peu importe l’endroit ou le moment.',
     emoji: '🎉',
     defaultHint: 'Illustration MVP Soirées'
-  },
-  {
-    id: 'gate_or_2026',
-    chapter: 'finale',
-    type: 'nominees',
-    badge: 'Chapitre V · Le Sacre Suprême',
-    title: 'Grand Gâté d’Or 2026',
-    desc: 'Le sacre ultime de cette Édition 4 : qui mérite de succéder à Yohann et d’entrer dans l’histoire ?',
-    emoji: '👑',
-    defaultHint: 'Illustration Gâté d’Or'
   }
 ];
