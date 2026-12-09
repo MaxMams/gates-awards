@@ -8,11 +8,6 @@ import { VOTE_CHAPTERS, VOTE_QUESTIONS } from '../data/questions.js';
 import {
   restoreQuestionImages,
   loadQuestionIllustration,
-  saveChoiceMediaToDB,
-  deleteChoiceMediaFromDB,
-  detectMediaKind,
-  probeChoiceMedia,
-  restoreChoiceMedia,
   saveChoicePhotoToDB,
   restoreChoicePhotos
 } from '../engine/storage.js';
@@ -74,12 +69,10 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
   const questionImgMeta = {};
   const questionImgProbed = new Map();
   const preloadedUrls = new Set();
-  const choiceMedia = {};
   const choicePhotos = {};
   let activeQuestionId = null;
 
   let proofModalEl = null;
-  let proofInputEl = null;
   let choicePhotoInputEl = null;
 
   function preloadImageUrl(url) {
@@ -137,8 +130,6 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
     const titleEl = document.getElementById('proof-modal-title');
     const subEl = document.getElementById('proof-modal-sub');
     const stageEl = document.getElementById('proof-stage');
-    const btnUpload = document.getElementById('btn-proof-upload');
-    const btnClear = document.getElementById('btn-proof-clear');
 
     stopProofMediaPlayback();
 
@@ -147,8 +138,6 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
       subEl.textContent = q.badge || '';
       subEl.classList.toggle('is-hidden', !q.badge);
     }
-    if (btnUpload) btnUpload.classList.add('is-hidden');
-    if (btnClear) btnClear.classList.add('is-hidden');
 
     if (stageEl) {
       stageEl.className = 'lightbox-proof-stage is-image';
@@ -215,13 +204,11 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
         <div class="lightbox-box lightbox-proof-box">
           <div class="lightbox-bar lightbox-proof-bar">
             <div class="lightbox-proof-heading">
-              <span id="proof-modal-title" class="lightbox-proof-title">PREUVE OFFICIELLE</span>
+              <span id="proof-modal-title" class="lightbox-proof-title">EXTRAIT VIDÉO</span>
               <span id="proof-modal-sub" class="lightbox-proof-sub"></span>
             </div>
             <div class="lightbox-proof-actions">
-              <button type="button" id="btn-proof-upload" class="btn-gold-sm">✦ Importer</button>
-              <button type="button" id="btn-proof-clear" class="btn-muted-sm is-hidden">Retirer</button>
-              <button type="button" id="btn-proof-close" class="btn-close-modal" aria-label="Fermer">✕</button>
+              <button type="button" id="btn-proof-close" class="btn-proof-close" aria-label="Fermer">✕ Fermer</button>
             </div>
           </div>
           <div id="proof-stage" class="lightbox-proof-stage"></div>
@@ -230,20 +217,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
       document.body.appendChild(proofModalEl);
     }
 
-    proofInputEl = document.getElementById('hidden-proof-media-input');
-    if (!proofInputEl) {
-      proofInputEl = document.createElement('input');
-      proofInputEl.type = 'file';
-      proofInputEl.id = 'hidden-proof-media-input';
-      proofInputEl.className = 'sr-file';
-      proofInputEl.accept = 'video/*,audio/*,image/*,.mp4,.mov,.MOV,.mp3,.m4a,.jpg,.png,.webp';
-      document.body.appendChild(proofInputEl);
-    }
-
     const btnClose = document.getElementById('btn-proof-close');
-    const btnUpload = document.getElementById('btn-proof-upload');
-    const btnClear = document.getElementById('btn-proof-clear');
-    const stageEl = document.getElementById('proof-stage');
 
     if (btnClose && !btnClose.dataset.bound) {
       btnClose.dataset.bound = '1';
@@ -255,91 +229,16 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
       proofModalEl.addEventListener('click', (e) => {
         if (e.target === proofModalEl) closeProofModal();
       });
-    }
-
-    if (btnUpload && !btnUpload.dataset.bound) {
-      btnUpload.dataset.bound = '1';
-      btnUpload.addEventListener('click', () => {
-        if (!activeProofChoice || !activeProofChoice.media) return;
-        proofInputEl.value = '';
-        proofInputEl.click();
-      });
-    }
-
-    if (btnClear && !btnClear.dataset.bound) {
-      btnClear.dataset.bound = '1';
-      btnClear.addEventListener('click', async () => {
-        if (!activeProofChoice || !activeProofChoice.media) return;
-        const mediaId = activeProofChoice.media;
-        const prev = choiceMedia[mediaId];
-        if (prev && prev.url && prev.url.startsWith('blob:')) {
-          URL.revokeObjectURL(prev.url);
-        }
-        delete choiceMedia[mediaId];
-        await deleteChoiceMediaFromDB(mediaId);
-
-        const localFallback = await probeChoiceMedia(mediaId);
-        if (localFallback) {
-          choiceMedia[mediaId] = localFallback;
-        }
-
-        renderProofModalContent(activeProofChoice);
-        if (isOpen() && !showingChapterId && !isVoteTransitioning) renderVoteStep();
-        showToast('Preuve locale retirée');
-      });
-    }
-
-    if (proofInputEl && !proofInputEl.dataset.bound) {
-      proofInputEl.dataset.bound = '1';
-      proofInputEl.addEventListener('change', async (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (file && activeProofChoice && activeProofChoice.media) {
-          await handleProofFileUpload(activeProofChoice.media, file);
+      const observer = new MutationObserver(() => {
+        if (!proofModalEl.classList.contains('open')) {
+          stopProofMediaPlayback();
+          activeProofChoice = null;
         }
       });
-    }
-
-    if (stageEl && !stageEl.dataset.bound) {
-      stageEl.dataset.bound = '1';
-      stageEl.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        stageEl.classList.add('drag-over');
-      });
-      stageEl.addEventListener('dragleave', () => stageEl.classList.remove('drag-over'));
-      stageEl.addEventListener('drop', async (e) => {
-        e.preventDefault();
-        stageEl.classList.remove('drag-over');
-        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-        if (file && activeProofChoice && activeProofChoice.media) {
-          await handleProofFileUpload(activeProofChoice.media, file);
-        }
-      });
+      observer.observe(proofModalEl, { attributes: true, attributeFilter: ['class'] });
     }
 
     return proofModalEl;
-  }
-
-  async function handleProofFileUpload(mediaId, file) {
-    const prev = choiceMedia[mediaId];
-    if (prev && prev.url && prev.url.startsWith('blob:')) {
-      URL.revokeObjectURL(prev.url);
-    }
-    const url = URL.createObjectURL(file);
-    const kind = detectMediaKind(file.name || mediaId, file.type);
-    choiceMedia[mediaId] = {
-      url,
-      kind,
-      name: file.name || mediaId,
-      source: 'db'
-    };
-    await saveChoiceMediaToDB(mediaId, file);
-    if (activeProofChoice && activeProofChoice.media === mediaId) {
-      renderProofModalContent(activeProofChoice);
-    }
-    if (isOpen() && !showingChapterId && !isVoteTransitioning) {
-      renderVoteStep();
-    }
-    showToast('Preuve sauvegardée localement');
   }
 
   function stopProofMediaPlayback() {
@@ -347,6 +246,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
     proofModalEl.querySelectorAll('video, audio').forEach((el) => {
       try {
         el.pause();
+        el.currentTime = 0;
         el.removeAttribute('src');
         el.load();
       } catch (_) {}
@@ -358,98 +258,32 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
     const titleEl = document.getElementById('proof-modal-title');
     const subEl = document.getElementById('proof-modal-sub');
     const stageEl = document.getElementById('proof-stage');
-    const btnUpload = document.getElementById('btn-proof-upload');
-    const btnClear = document.getElementById('btn-proof-clear');
 
     stopProofMediaPlayback();
 
-    const mediaId = choice.media;
-    const entry = mediaId ? choiceMedia[mediaId] : null;
-    if (titleEl) titleEl.textContent = choice.label || 'Preuve officielle';
+    const videoUrl = choice && choice.video ? String(choice.video).trim() : '';
+    if (titleEl) titleEl.textContent = choice.label || 'Extrait vidéo';
     if (subEl) {
       subEl.textContent = choice.sub || '';
       subEl.classList.toggle('is-hidden', !choice.sub);
     }
-    if (btnUpload) {
-      btnUpload.classList.remove('is-hidden');
-      btnUpload.textContent = entry ? '↺ Changer' : '✦ Importer';
-    }
-    if (btnClear) btnClear.classList.toggle('is-hidden', !(entry && entry.source === 'db'));
 
-    if (!stageEl) return;
+    if (!stageEl || !videoUrl) return;
 
-    if (!entry) {
-      stageEl.className = 'lightbox-proof-stage is-empty';
-      stageEl.innerHTML = `
-        <div class="lightbox-proof-empty">
-          <div class="lightbox-proof-empty-icon">▶</div>
-          <p class="lightbox-proof-empty-title">Aucune preuve chargée</p>
-          <p class="lightbox-proof-empty-desc">
-            Importez une vidéo, un audio ou une image depuis cet appareil (sauvegarde locale IndexedDB), ou déposez le fichier
-            <code>./questions/${escapeHtml(mediaId)}.mp4</code> <span class="lightbox-proof-exts">(.mov, .mp3, .m4a, .jpg, .png, .webp)</span>.
-          </p>
-          <button type="button" class="btn-passer-vote lightbox-proof-pick-btn" id="btn-proof-empty-pick">
-            <span>✦ Choisir un fichier</span>
-          </button>
-          <p class="lightbox-proof-drop-hint">ou glissez-déposez le fichier ici</p>
-        </div>
-      `;
-      const pickBtn = document.getElementById('btn-proof-empty-pick');
-      if (pickBtn) {
-        pickBtn.addEventListener('click', () => {
-          proofInputEl.value = '';
-          proofInputEl.click();
-        });
-      }
-      return;
-    }
-
-    if (entry.kind === 'video') {
-      stageEl.className = 'lightbox-proof-stage is-video';
-      stageEl.innerHTML = `
-        <video id="proof-video" class="lightbox-proof-video" controls playsinline></video>
-      `;
-      const vid = document.getElementById('proof-video');
-      if (vid) {
-        vid.src = entry.url;
-        vid.muted = false;
-        vid.play().catch(() => {});
-      }
-    } else if (entry.kind === 'audio') {
-      const nomineePhotoUrls = getNomineePhotoUrls();
-      const firstKey = Array.isArray(choice.keys) && choice.keys.length ? choice.keys[0] : choice.key;
-      const nomIdx = firstKey ? NOMINEES.findIndex((n) => n.key === firstKey) : -1;
-      const photo = nomIdx >= 0 ? nomineePhotoUrls[nomIdx] : null;
-      const initial = getDisplayInitial(choice.label || firstKey || '♪');
-      stageEl.className = 'lightbox-proof-stage is-audio';
-      stageEl.innerHTML = `
-        <div class="lightbox-proof-audio-card">
-          <div class="lightbox-proof-audio-cover ${photo ? 'has-photo' : ''}">
-            <img src="${photo || ''}" alt="${escapeHtml(choice.label || '')}" />
-            <span class="lightbox-proof-audio-mono">${escapeHtml(initial)}</span>
-          </div>
-          <p class="lightbox-proof-audio-kicker">Extrait Audio · 2026</p>
-          <p class="lightbox-proof-audio-label">${escapeHtml(choice.label || '')}</p>
-          ${choice.sub ? `<p class="lightbox-proof-audio-sub">${escapeHtml(choice.sub)}</p>` : ''}
-          <audio id="proof-audio" class="lightbox-proof-audio" controls></audio>
-        </div>
-      `;
-      const aud = document.getElementById('proof-audio');
-      if (aud) {
-        aud.src = entry.url;
-        aud.muted = false;
-        aud.play().catch(() => {});
-      }
-    } else {
-      stageEl.className = 'lightbox-proof-stage is-image';
-      stageEl.innerHTML = `
-        <img id="proof-image" class="lightbox-proof-img" src="${entry.url}" alt="${escapeHtml(choice.label || 'Preuve')}" />
-      `;
+    stageEl.className = 'lightbox-proof-stage is-video';
+    stageEl.innerHTML = `
+      <video id="proof-video" class="lightbox-proof-video" src="${escapeHtml(videoUrl)}" controls autoplay playsinline></video>
+    `;
+    const vid = document.getElementById('proof-video');
+    if (vid) {
+      vid.muted = false;
+      vid.currentTime = 0;
+      vid.play().catch(() => {});
     }
   }
 
   function openProofModal(choice) {
-    if (!choice || !choice.media) return;
+    if (!choice || !choice.video || !String(choice.video).trim()) return;
     activeProofChoice = choice;
     const modal = ensureProofModal();
     renderProofModalContent(choice);
@@ -720,7 +554,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
         const singleKey = keysList.length === 1 ? keysList[0] : null;
         const nomIdx = singleKey ? NOMINEES.findIndex((n) => n.key === singleKey) : -1;
         const nom = nomIdx >= 0 ? NOMINEES[nomIdx] : null;
-        const mediaEntry = ch.media ? choiceMedia[ch.media] : null;
+        const hasVideoClip = Boolean(ch.video && String(ch.video).trim());
         const souvenirPhoto = ch.photo ? choicePhotos[ch.photo] : null;
         const visualChoiceMap = VISUAL_CHOICE_MEDIA[q.id] || null;
         const visualBase = visualChoiceMap && ch.label ? visualChoiceMap[ch.label] : null;
@@ -732,9 +566,6 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
         }
         if (!isMulti && !singlePhoto && visualChoiceUrl) {
           singlePhoto = visualChoiceUrl;
-        }
-        if (!isMulti && !singlePhoto && mediaEntry && mediaEntry.kind === 'image') {
-          singlePhoto = mediaEntry.url;
         }
 
         const rawLabel = ch.label || (nom ? nom.name : '');
@@ -768,28 +599,14 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
         }
 
         let topLeftBtnHtml = '';
-        if (ch.media) {
-          let btnLabel = '<span class="vote-media-ico" aria-hidden="true">▶</span> Voir le clip';
-          let btnTitle = 'Lire ou importer le clip preuve';
-          if (mediaEntry) {
-            if (mediaEntry.kind === 'image') {
-              btnLabel = '<span class="vote-media-ico" aria-hidden="true">🖼</span> Voir la preuve';
-              btnTitle = 'Afficher la preuve en grand';
-            } else if (mediaEntry.kind === 'audio') {
-              btnLabel = '<span class="vote-media-ico" aria-hidden="true">▶</span> Écouter';
-              btnTitle = 'Écouter l’extrait audio';
-            } else {
-              btnLabel = '<span class="vote-media-ico" aria-hidden="true">▶</span> Voir le clip';
-              btnTitle = 'Lire le clip avec le son';
-            }
-          }
+        if (hasVideoClip) {
           topLeftBtnHtml = `
             <button
               type="button"
-              class="vote-media-btn ${mediaEntry ? 'has-media' : 'is-empty'}"
+              class="vote-media-btn has-media"
               data-proof-idx="${idx}"
-              title="${escapeHtml(btnTitle)}"
-            >${btnLabel}</button>
+              title="Lire le clip avec le son"
+            ><span class="vote-media-ico" aria-hidden="true">▶&#xFE0E;</span> Voir le clip</button>
           `;
         } else if (ch.photo) {
           topLeftBtnHtml = `
@@ -1190,16 +1007,6 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
         closeProofModal();
       }
     }, true);
-
-    restoreChoiceMedia((mediaId, entry) => {
-      choiceMedia[mediaId] = entry;
-      if (isOpen() && !showingChapterId && !isVoteTransitioning) {
-        const curQ = VOTE_QUESTIONS[currentVoteStep];
-        if (curQ && (curQ.choices || []).some((ch) => ch.media === mediaId)) {
-          renderVoteStep();
-        }
-      }
-    });
 
     restoreChoicePhotos((photoId, url) => {
       choicePhotos[photoId] = url;

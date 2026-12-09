@@ -662,13 +662,13 @@ export const VOTE_QUESTIONS = [
     emoji: '💬',
     defaultHint: 'Illustration Réplique',
     choices: [
-      { key: 'jujumax', label: '« C’est qui qui a réservé la chambre ? C’est Bibi ! »', sub: 'Julien-Maxime — au Panama', media: 'replique_bibi' },
-      { key: 'simon', label: '« Ben Glan »', sub: 'Simon — Coupe du monde 2026, Ben Glan le voyant', media: 'replique_benglan' },
-      { key: 'simon', label: '« Adam »', sub: 'Simon — avec l’accent québécois', media: 'replique_adam' },
-      { key: 'maxime', label: '« Maxime, un super coach »', sub: 'La cliente de l’Espace Beach — été 2026', media: 'replique_coach' },
-      { key: 'mathias', label: '« Zébi »', sub: 'Mathias', media: 'replique_zebi' },
-      { key: 'mateo', label: '« Non Yuki, non gros »', sub: 'Mateo', media: 'replique_yuki' },
-      { key: 'mathias', label: '« Les choses simples les gars, les choses simples. »', sub: 'Mathias — au Panama', media: 'replique_choses_simples' }
+      { key: 'jujumax', label: '« C’est qui qui a réservé la chambre ? C’est Bibi ! »', sub: 'Julien-Maxime — au Panama', video: './videos/bibi.mp4' },
+      { key: 'simon', label: '« Ben Glan »', sub: 'Simon — Coupe du monde 2026, Ben Glan le voyant' },
+      { key: 'simon', label: '« Adam »', sub: 'Simon — avec l’accent québécois', video: './videos/adam.mp4' },
+      { key: 'maxime', label: '« Maxime, un super coach »', sub: 'La cliente de l’Espace Beach — été 2026', video: './videos/super_coach.mp4' },
+      { key: 'mathias', label: '« Zébi »', sub: 'Mathias' },
+      { key: 'mateo', label: '« Non Yuki, non gros »', sub: 'Mateo', video: './videos/non_yuki.mp4' },
+      { key: 'mathias', label: '« Les choses simples les gars, les choses simples. »', sub: 'Mathias — au Panama', video: './videos/choses_simples.mp4' }
     ]
   },
   {
@@ -681,9 +681,9 @@ export const VOTE_QUESTIONS = [
     emoji: '🎵',
     defaultHint: 'Illustration Son',
     choices: [
-      { key: 'jujumax', label: '« Jujumax au Panama »', sub: 'Julien-Maxime', media: 'son_jujumax_panama' },
-      { key: 'maxime', label: '« Maxime positionné en faux 9 »', sub: 'Maxime', media: 'son_maxime_faux9' },
-      { key: 'mathias', label: '« Mathias en Thaïlande »', sub: 'Mathias', media: 'son_mathias_thailande' }
+      { key: 'jujumax', label: '« Jujumax au Panama »', sub: 'Julien-Maxime' },
+      { key: 'maxime', label: '« Maxime positionné en faux 9 »', sub: 'Maxime' },
+      { key: 'mathias', label: '« Mathias en Thaïlande »', sub: 'Mathias' }
     ]
   },
   {
@@ -711,9 +711,9 @@ export const VOTE_QUESTIONS = [
     emoji: '🩹',
     defaultHint: 'Illustration Galère',
     choices: [
-      { key: 'mathias', label: 'Mathias', sub: 'Tombe malade et finit à l’hôpital au Panama', media: 'galere_mathias_hopital' },
-      { keys: ['mathias', 'maxime', 'jujumax'], label: 'Mathias, Maxime & Julien-Maxime', sub: 'Pneu de voiture crevé dès le 2ᵉ jour au Panama', media: 'galere_pneu_panama' },
-      { key: 'maxime', label: 'Maxime', sub: 'Bloqué à l’aéroport de Madrid à cause de son passeport russe', media: 'galere_maxime_madrid' }
+      { key: 'mathias', label: 'Mathias', sub: 'Tombe malade et finit à l’hôpital au Panama' },
+      { keys: ['mathias', 'maxime', 'jujumax'], label: 'Mathias, Maxime & Julien-Maxime', sub: 'Pneu de voiture crevé dès le 2ᵉ jour au Panama' },
+      { key: 'maxime', label: 'Maxime', sub: 'Bloqué à l’aéroport de Madrid à cause de son passeport russe' }
     ]
   },
   {
