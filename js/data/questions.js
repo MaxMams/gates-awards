@@ -1,5 +1,5 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 88 QUESTIONS)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 89 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 10 nominés (optionnel : `nicknames`, `nominees`, `image`)
@@ -650,7 +650,7 @@ export const VOTE_QUESTIONS = [
   },
 
   /* -----------------------------------------------------------------------
-     CHAPITRE III — ANECDOTES, RÉPLIQUES & DÉLIRE 2026 (9 QUESTIONS)
+     CHAPITRE III — ANECDOTES, RÉPLIQUES & DÉLIRE 2026 (10 QUESTIONS)
      ----------------------------------------------------------------------- */
   {
     id: 'replique_2026',
@@ -684,6 +684,23 @@ export const VOTE_QUESTIONS = [
       { key: 'jujumax', label: '« Jujumax au Panama »', sub: 'Julien-Maxime' },
       { key: 'maxime', label: '« Maxime positionné en faux 9 »', sub: 'Maxime' },
       { key: 'mathias', label: '« Mathias en Thaïlande »', sub: 'Mathias' }
+    ]
+  },
+  {
+    id: 'video_2026',
+    chapter: 'anecdotes',
+    type: 'choices',
+    badge: 'Chapitre III · Cinéma & Archives',
+    title: 'Vidéo de l’année 2026',
+    desc: 'Quelle pépite vidéo de cette année mérite l’Oscar suprême ?',
+    emoji: '🎬',
+    defaultHint: 'Illustration Vidéo',
+    choices: [
+      { key: 'simon', label: '« Allez mon Yohann »', sub: 'Simon', video: './videos/allez_mon_yohann.mp4', winners: ['simon'] },
+      { keys: ['simon', 'maxime'], label: '« La trace de main de Simon sur le dos de Maxime à l’escalade »', sub: 'Simon & Maxime', video: './videos/escalade_main.mp4', winners: ['simon', 'maxime'] },
+      { key: 'mathias', label: '« Mathias au sprint »', sub: 'Mathias', video: './videos/mathias_sprint.mp4', winners: ['mathias'] },
+      { key: 'mathias', label: '« L’imitation de Mathias »', sub: 'Mathias', video: './videos/mathias_imitation.mp4', winners: ['mathias'] },
+      { key: 'simon', label: '« L’interview de Simon »', sub: 'Simon', video: './videos/simon_interview.mp4', winners: ['simon'] }
     ]
   },
   {

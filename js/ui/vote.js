@@ -349,22 +349,53 @@ export function createVoteManager({ getNomineePhotoUrls, showToast }) {
     return nom ? nom.name : 'Aucun choix';
   }
 
+  function resolveVoteWinners(q, val) {
+    if (val === undefined || val === null) return [];
+    if (q.type === 'choices' || q.type === 'duos') {
+      const item = (q.choices || [])[val];
+      if (!item) return [];
+      if (Array.isArray(item.winners) && item.winners.length) return [...item.winners];
+      if (Array.isArray(item.keys) && item.keys.length) return [...item.keys];
+      if (item.key) return [item.key];
+      return [];
+    }
+    const nom = NOMINEES[val];
+    return nom ? [nom.key] : [];
+  }
+
   /**
    * Construit le payload structuré du bulletin final.
    * Point d'intégration direct pour brancher Supabase ultérieurement.
    */
   async function submitBallot() {
-    const payload = {
-      edition: 4,
-      sealedAt: new Date().toISOString(),
-      votes: { ...userVotes },
-      summary: VOTE_QUESTIONS.map((q) => ({
+    const scores = {};
+    NOMINEES.forEach((n) => { scores[n.key] = 0; });
+
+    const summary = VOTE_QUESTIONS.map((q) => {
+      const val = userVotes[q.id];
+      const winners = resolveVoteWinners(q, val);
+      winners.forEach((wKey) => {
+        if (Object.prototype.hasOwnProperty.call(scores, wKey)) {
+          scores[wKey] += 1;
+        }
+      });
+      return {
         questionId: q.id,
         chapter: q.chapter,
         type: q.type || 'nominees',
-        value: userVotes[q.id],
-        label: formatVotePickLabel(q, userVotes[q.id])
-      }))
+        value: val,
+        label: formatVotePickLabel(q, val),
+        winners
+      };
+    });
+
+    const payload = {
+      edition: 4,
+      totalQuestions: VOTE_QUESTIONS.length,
+      sealedAt: new Date().toISOString(),
+      votes: { ...userVotes },
+      scores,
+      summary
     };
 
     // TODO (Supabase) : envoyer `payload` vers votre table `ballots` ici

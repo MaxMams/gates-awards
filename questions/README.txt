@@ -13,7 +13,7 @@ Les fichiers peuvent également être importés directement depuis le site
 (sauvegarde locale IndexedDB dans votre navigateur).
 
 ---------------------------------------------------------------------------
-0. PHOTOS DE FOND & ILLUSTRATIONS PAR QUESTION (88 QUESTIONS)
+0. PHOTOS DE FOND & ILLUSTRATIONS PAR QUESTION (89 QUESTIONS)
 ---------------------------------------------------------------------------
 Chaque question charge automatiquement son image dédiée dans ce dossier :
   Convention : ./questions/<question.id>.jpg (ou .png | .jpeg | .webp)
@@ -36,7 +36,7 @@ Cartes choix visuelles (meilleur_jeu_2026) :
   - Mario Kart     -> ./questions/mario_kart_2026.jpg (optionnel)
   - Rocket League  -> ./questions/rocket_league_2026.jpg (optionnel)
 
-La liste complète des 88 IDs de questions est disponible dans
+La liste complète des 89 IDs de questions est disponible dans
 ./assets/questions/README.txt.
 
 ---------------------------------------------------------------------------
