@@ -11,8 +11,8 @@
  * 3. Collez ci-dessous votre Project URL et votre clé publique "anon"
  */
 export const SUPABASE_CONFIG = {
-  SUPABASE_URL: '',       // ex: 'https://xxxxxxxxxxxx.supabase.co'
-  SUPABASE_ANON_KEY: '',  // ex: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
+  SUPABASE_URL: 'https://xaeeaeinzxlrnojtaaqx.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_dHavjCznlWqE2ytWrpqvYA_YWeSgj2g',
   ADMIN_PASSWORD: '16Maximemameri@'
 };
 
@@ -31,12 +31,15 @@ function getBaseUrl() {
 
 function getHeaders(extra = {}) {
   const key = String(SUPABASE_CONFIG.SUPABASE_ANON_KEY || '').trim();
-  return {
+  const headers = {
     apikey: key,
-    Authorization: `Bearer ${key}`,
     'Content-Type': 'application/json',
     ...extra
   };
+  if (key && !key.startsWith('sb_publishable_')) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+  return headers;
 }
 
 /* --- Stockage local (fallback + miroir anti-doublon instantané) --- */

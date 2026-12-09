@@ -64,3 +64,8 @@ create policy "Allow admin update settings"
   on public.ceremony_settings for update
   using (true)
   with check (true);
+
+-- 4. Droits SQL explicites pour les rôles anon & authenticated (requis avec les clés sb_publishable_)
+grant usage on schema public to anon, authenticated;
+grant select, insert, delete on table public.votes to anon, authenticated;
+grant select, insert, update on table public.ceremony_settings to anon, authenticated;
