@@ -482,6 +482,86 @@
   color: var(--champagne);
 }
 
+/* Barre & Écran de protection Anti-Spoil Organisateur */
+.admin-antispoil-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(212, 175, 55, 0.34);
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.12), rgba(14, 13, 12, 0.92));
+}
+
+.admin-antispoil-bar.is-unlocked {
+  border-color: rgba(255, 138, 138, 0.42);
+  background: linear-gradient(135deg, rgba(204, 48, 48, 0.14), rgba(14, 13, 12, 0.92));
+}
+
+.admin-antispoil-toggle {
+  margin-top: 0;
+}
+
+.admin-antispoil-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--champagne);
+}
+
+.admin-antispoil-bar.is-unlocked .admin-antispoil-badge {
+  color: #ffb8b8;
+}
+
+.admin-tab.is-locked {
+  opacity: 0.68;
+  border-style: dashed;
+}
+
+.admin-antispoil-shield {
+  max-width: 580px;
+  margin: 18px auto;
+  padding: clamp(30px, 4.5vw, 48px) clamp(22px, 4vw, 40px);
+  border-radius: 18px;
+  border: 1px solid rgba(212, 175, 55, 0.38);
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(212, 175, 55, 0.14) 0%, rgba(12, 11, 10, 0.95) 72%);
+  box-shadow: 0 30px 90px rgba(0, 0, 0, 0.8);
+  text-align: center;
+}
+
+.admin-antispoil-ico {
+  font-size: 48px;
+  margin-bottom: 12px;
+}
+
+.admin-antispoil-title {
+  font-family: var(--font-serif);
+  font-size: clamp(26px, 3.2vw, 36px);
+  font-weight: 400;
+  color: var(--ivory);
+  line-height: 1.1;
+}
+
+.admin-antispoil-desc {
+  margin: 12px auto 26px;
+  max-width: 440px;
+  font-size: 14.5px;
+  line-height: 1.65;
+  color: rgba(239, 236, 230, 0.82);
+}
+
+.admin-antispoil-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
 /* Onglets Admin */
 .admin-tabs {
   display: flex;

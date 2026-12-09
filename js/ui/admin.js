@@ -52,6 +52,7 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
   let adminOverlayEl = null;
   let publicResultsEl = null;
   let activeTab = 'tracker'; // 'tracker' | 'podium' | 'categories'
+  let antiSpoilActive = true; // Activé par défaut pour ne jamais spoiler l'organisateur
   let categoryFilterChapter = 'all';
   let categorySearch = '';
   let cachedVotes = [];
@@ -462,6 +463,23 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
           </div>
         </div>
       `;
+    } else if (antiSpoilActive) {
+      bodyHtml = `
+        <div class="admin-antispoil-shield">
+          <div class="admin-antispoil-ico" aria-hidden="true">🙈</div>
+          <p class="modal-eyebrow">Protection Organisateur · Zéro Spoil</p>
+          <h3 class="admin-antispoil-title">Anti-Spoil activé</h3>
+          <p class="admin-antispoil-desc">
+            Les résultats sont masqués pour vous garder la surprise jusqu’à la cérémonie !
+          </p>
+          <div class="admin-antispoil-actions">
+            <button type="button" id="btn-back-to-tracker" class="btn-gold-sm">← Retour au Suivi des votants</button>
+            <button type="button" id="btn-unlock-antispoil" class="btn-danger-sm">
+              👁️ Déverrouiller quand même (Attention au spoil)
+            </button>
+          </div>
+        </div>
+      `;
     } else if (activeTab === 'podium') {
       bodyHtml = renderPodiumAndRankingHtml(results, photoUrls, { isPublic: false });
     } else {
@@ -520,15 +538,30 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
           </div>
         </section>
 
+        <div class="admin-antispoil-bar ${antiSpoilActive ? 'is-protected' : 'is-unlocked'}">
+          <label class="admin-toggle-wrap admin-antispoil-toggle">
+            <input type="checkbox" id="chk-admin-antispoil" ${antiSpoilActive ? 'checked' : ''} />
+            <span class="admin-toggle-slider"></span>
+            <span class="admin-toggle-text">
+              ${antiSpoilActive
+                ? '🙈 Mode Anti-Spoil Actif (Ne pas me spoiler les résultats)'
+                : '👁️ Mode Anti-Spoil désactivé (Résultats visibles dans cet espace)'}
+            </span>
+          </label>
+          <span class="admin-antispoil-badge">
+            ${antiSpoilActive ? '🔒 Podium & 90 catégories verrouillés' : '⚠️ Attention au spoil'}
+          </span>
+        </div>
+
         <nav class="admin-tabs" role="tablist">
           <button type="button" class="admin-tab ${activeTab === 'tracker' ? 'active' : ''}" data-admin-tab="tracker">
             Suivi des votants (${votedMembers.length}/${NOMINEES.length})
           </button>
-          <button type="button" class="admin-tab ${activeTab === 'podium' ? 'active' : ''}" data-admin-tab="podium">
-            👑 Podium & Gâté d’Or
+          <button type="button" class="admin-tab ${activeTab === 'podium' ? 'active' : ''} ${antiSpoilActive ? 'is-locked' : ''}" data-admin-tab="podium">
+            ${antiSpoilActive ? '🔒 ' : '👑 '}Podium & Gâté d’Or
           </button>
-          <button type="button" class="admin-tab ${activeTab === 'categories' ? 'active' : ''}" data-admin-tab="categories">
-            Classement des ${results.totalQuestions} catégories
+          <button type="button" class="admin-tab ${activeTab === 'categories' ? 'active' : ''} ${antiSpoilActive ? 'is-locked' : ''}" data-admin-tab="categories">
+            ${antiSpoilActive ? '🔒 ' : ''}Classement des ${results.totalQuestions} catégories
           </button>
         </nav>
 
@@ -551,6 +584,27 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
     document.getElementById('btn-admin-refresh')?.addEventListener('click', async () => {
       await refreshAdminData();
       showToast('Données actualisées');
+    });
+
+    const antiSpoilChk = document.getElementById('chk-admin-antispoil');
+    if (antiSpoilChk) {
+      antiSpoilChk.addEventListener('change', () => {
+        antiSpoilActive = antiSpoilChk.checked;
+        if (antiSpoilActive) activeTab = 'tracker';
+        renderAdminDashboard();
+        showToast(antiSpoilActive ? '🙈 Mode Anti-Spoil activé' : '👁️ Résultats déverrouillés dans le panneau Admin');
+      });
+    }
+
+    document.getElementById('btn-unlock-antispoil')?.addEventListener('click', () => {
+      antiSpoilActive = false;
+      renderAdminDashboard();
+      showToast('👁️ Résultats déverrouillés — attention au spoil !');
+    });
+
+    document.getElementById('btn-back-to-tracker')?.addEventListener('click', () => {
+      activeTab = 'tracker';
+      renderAdminDashboard();
     });
 
     const revealChk = document.getElementById('chk-admin-reveal');
@@ -653,6 +707,10 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
   }
 
   async function openAdminDashboard() {
+    // Par défaut à l'ouverture : toujours Suivi des votants + Anti-Spoil actif
+    activeTab = 'tracker';
+    antiSpoilActive = true;
+    pendingResetVoterId = null;
     const overlay = ensureAdminOverlay();
     overlay.classList.add('open');
     overlay.setAttribute('aria-hidden', 'false');
