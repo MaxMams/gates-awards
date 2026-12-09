@@ -925,7 +925,9 @@ export const VOTE_QUESTIONS = [
       { emoji: '⚽', label: 'EA FC / FIFA', sub: '' },
       { emoji: '🏎️', label: 'Mario Kart', sub: '' },
       { emoji: '⛏️', label: 'Minecraft', sub: '' },
-      { emoji: '🚀', label: 'Rocket League', sub: '' }
+      { emoji: '🚀', label: 'Rocket League', sub: '' },
+      { emoji: '⭐', label: 'Brawl Stars', sub: '' },
+      { emoji: '🎯', label: 'Rainbow Six Siege', sub: '' }
     ]
   },
   {

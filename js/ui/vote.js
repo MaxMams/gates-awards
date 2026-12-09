@@ -26,7 +26,9 @@ const VISUAL_CHOICE_MEDIA = {
     'EA FC / FIFA': 'fifa_2026',
     'Mario Kart': 'mario_kart_2026',
     'Minecraft': 'minecraft_2026',
-    'Rocket League': 'rocket_league_2026'
+    'Rocket League': 'rocket_league_2026',
+    'Brawl Stars': 'brawl_stars_2026',
+    'Rainbow Six Siege': 'rainbow_six_siege_2026'
   }
 };
 
