@@ -773,7 +773,8 @@ export const VOTE_QUESTIONS = [
       { key: 'mateo', label: 'Mateo', sub: 'S’achète une nouvelle voiture' },
       { key: 'simon', label: 'Simon', sub: 'Date une Chinoise en fin d’année' },
       { key: 'mathias', label: 'Mathias', sub: 'Passe à la télé sur TF1 en tant que douanier' },
-      { key: 'calvas', label: 'Calvas', sub: 'Faillit pécho une Italienne 10/10' }
+      { key: 'calvas', label: 'Calvas', sub: 'Faillit pécho une Italienne 10/10' },
+      { keys: ['maxime', 'mathias'], winners: ['maxime', 'mathias'], label: 'Maxime & Mathias (Prime)', sub: 'Raflent tout au Panama et à Punta Cana en faisant des bails' }
     ]
   },
   {
@@ -802,7 +803,7 @@ export const VOTE_QUESTIONS = [
     emoji: '💔',
     defaultHint: 'Illustration Déception',
     choices: [
-      { photo: 'deception_fortnite_og', emoji: '🎮', label: 'Fortnite', sub: 'Suppression du mode Fortnite OG' }
+      { image: './questions/fortnite_2026.jpg', emoji: '🎮', label: 'Fortnite', sub: 'Suppression du mode Fortnite OG' }
     ]
   },
   {
