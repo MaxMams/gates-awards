@@ -8,6 +8,7 @@ import { createModalsManager, showToast } from './ui/modals.js';
 import { createCarousel } from './ui/carousel.js';
 import { createVoteManager } from './ui/vote.js';
 import { createAdminManager } from './ui/admin.js';
+import { createCeremonyManager } from './ui/ceremony.js';
 import { createTimeline } from './ui/timeline.js';
 
 function bootstrap() {
@@ -15,6 +16,7 @@ function bootstrap() {
   let carousel = null;
   let vote = null;
   let admin = null;
+  let ceremony = null;
 
   const webgl = createWebGLEngine({
     webglCanvas: document.getElementById('bg-webgl'),
@@ -45,10 +47,19 @@ function bootstrap() {
     onPhotoUpdated: () => vote && vote.refreshIfOpen()
   });
 
+  ceremony = createCeremonyManager({
+    getNomineePhotoUrls: () => carousel.getPhotoUrls(),
+    showToast
+  });
+
   admin = createAdminManager({
     getNomineePhotoUrls: () => carousel.getPhotoUrls(),
     showToast,
-    onVoteChanged: () => vote && vote.syncSealedState()
+    onVoteChanged: () => vote && vote.syncSealedState(),
+    onLaunchCeremony: ({ demo = false } = {}) => {
+      if (admin) admin.closeAdminDashboard();
+      if (ceremony) ceremony.open({ demo });
+    }
   });
 
   vote = createVoteManager({
@@ -70,10 +81,15 @@ function bootstrap() {
     showToast
   });
 
+  document.getElementById('btn-launch-ceremony-hub')?.addEventListener('click', () => {
+    ceremony.open({ demo: false });
+  });
+
   modals.init();
   carousel.init();
   vote.init();
   admin.init();
+  ceremony.init();
   timeline.init();
 }
 

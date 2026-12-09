@@ -47,7 +47,7 @@ function formatDisplayName(rawName = '') {
     .replace(/(^|[\s-])([a-zà-öø-ÿ])/g, (m, sep, chr) => sep + chr.toUpperCase());
 }
 
-export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChanged }) {
+export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChanged, onLaunchCeremony }) {
   let authModalEl = null;
   let adminOverlayEl = null;
   let publicResultsEl = null;
@@ -479,6 +479,9 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
             <span class="admin-db-pill ${sbLive ? 'is-live' : 'is-local'}" title="${sbLive ? 'Base Supabase active' : 'Mode localStorage (renseignez SUPABASE_URL et SUPABASE_ANON_KEY dans js/engine/supabase.js)'}">
               ${sbLive ? '🟢 Supabase Live' : '🟡 Mode Local'}
             </span>
+            <button type="button" id="btn-admin-launch-ceremony" class="btn-passer-vote" style="padding:8px 16px;font-size:10px;">
+              <span>Lancer la Cérémonie 🏆</span>
+            </button>
             <button type="button" id="btn-admin-refresh" class="btn-gold-sm">↺ Actualiser</button>
             <button type="button" id="btn-admin-logout" class="btn-muted-sm">Déconnexion</button>
             <button type="button" id="btn-admin-close" class="btn-proof-close" aria-label="Fermer">✕ Fermer</button>
@@ -536,6 +539,9 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
     `;
 
     // Bindings
+    document.getElementById('btn-admin-launch-ceremony')?.addEventListener('click', () => {
+      if (onLaunchCeremony) onLaunchCeremony({ demo: false });
+    });
     document.getElementById('btn-admin-close')?.addEventListener('click', closeAdminDashboard);
     document.getElementById('btn-admin-logout')?.addEventListener('click', () => {
       setAuthenticated(false);
