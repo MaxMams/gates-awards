@@ -765,6 +765,7 @@
   justify-content: space-between;
   gap: 12px;
   padding-top: 10px;
+  padding-right: 78px;
   border-top: 1px solid rgba(212, 175, 55, 0.16);
   flex-shrink: 0;
 }
@@ -1236,5 +1237,627 @@
 
   .cer-progress-mini {
     display: none;
+  }
+}
+
+
+/* =========================================================================
+   FINALE OSCARS 3 TEMPS — ENVELOPPE SCELLÉE -> OUVERTURE -> VAINQUEUR + PODIUM
+   ========================================================================= */
+
+.fin-stage.is-faceoff {
+  transition: opacity 0.4s ease, transform 0.4s var(--ease-cinema);
+}
+
+.fin-stage.is-faceoff.is-fading-out {
+  opacity: 0;
+  transform: scale(0.95);
+  pointer-events: none;
+}
+
+/* --- TEMPS 1 & 2 : Enveloppe noire mate & cachet de cire doré GÂTÉS 2026 --- */
+
+.fin-envelope-stage {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 14px 20px;
+  animation: finEnvFadeIn 0.55s var(--ease-cinema) both;
+}
+
+@keyframes finEnvFadeIn {
+  0% { opacity: 0; transform: translateY(24px) scale(0.92); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.fin-env-halo {
+  position: absolute;
+  width: min(680px, 78vw);
+  height: min(680px, 78vw);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(212, 175, 55, 0.34) 0%, rgba(140, 98, 38, 0.14) 40%, transparent 72%);
+  pointer-events: none;
+  animation: finEnvHaloPulse 2.8s ease-in-out infinite;
+}
+
+@keyframes finEnvHaloPulse {
+  0%, 100% { transform: scale(0.95); opacity: 0.68; }
+  50% { transform: scale(1.08); opacity: 1; }
+}
+
+.fin-oscar-envelope {
+  position: relative;
+  width: min(470px, 76vw);
+  aspect-ratio: 560 / 360;
+  perspective: 1400px;
+  cursor: pointer;
+  z-index: 3;
+  transition: transform 0.62s var(--ease-cinema), filter 0.38s ease;
+  margin-top: 0;
+}
+
+.fin-oscar-envelope.is-sealed-phase:hover {
+  transform: translateY(-6px) scale(1.025);
+  filter: drop-shadow(0 28px 65px rgba(212, 175, 55, 0.34));
+}
+
+.fin-oscar-envelope.is-opening {
+  transform: translateY(58px);
+}
+
+.fin-env-beam {
+  position: absolute;
+  left: 50%;
+  bottom: 52%;
+  width: 150%;
+  height: 155%;
+  transform: translateX(-50%) scaleY(0.2);
+  transform-origin: bottom center;
+  background: conic-gradient(from 154deg at 50% 90%, transparent 0deg, rgba(255, 243, 204, 0.72) 15deg, rgba(212, 175, 55, 0.85) 26deg, rgba(255, 243, 204, 0.72) 37deg, transparent 52deg);
+  filter: blur(22px);
+  opacity: 0;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.85s ease 0.25s, transform 0.9s var(--ease-cinema) 0.25s;
+}
+
+.fin-oscar-envelope.is-opening .fin-env-beam {
+  opacity: 1;
+  transform: translateX(-50%) scaleY(1);
+}
+
+.fin-env-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #1f190e 0%, #0a0908 45%, #050506 100%);
+  border: 2px solid rgba(212, 175, 55, 0.5);
+  box-shadow: 0 38px 96px rgba(0, 0, 0, 0.92), 0 0 60px rgba(212, 175, 55, 0.22);
+  z-index: 2;
+}
+
+.fin-env-flap-wrap {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 58.3%;
+  transform-origin: top center;
+  transform: rotateX(0deg);
+  z-index: 10;
+  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.82));
+  transition: transform 0.72s var(--ease-cinema) 0.14s, z-index 0s linear 0.42s;
+}
+
+.fin-env-flap-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.fin-oscar-envelope.is-opening .fin-env-flap-wrap {
+  transform: rotateX(174deg);
+  z-index: 3;
+}
+
+/* Zone strictement masquée au-dessus du bord inférieur : AUCUN bout de papier ne dépasse avant ouverture */
+.fin-env-card-clip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -78%;
+  bottom: 4%;
+  overflow: hidden;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.fin-env-card {
+  position: absolute;
+  left: 6.5%;
+  right: 6.5%;
+  height: 46%;
+  top: 62%;
+  border-radius: 12px;
+  opacity: 0;
+  background: linear-gradient(155deg, #fff8e2 0%, #f3e3bc 30%, #d4af37 74%, #a67c2b 100%);
+  border: 2.5px solid #fff9ea;
+  box-shadow: 0 -10px 52px rgba(255, 231, 155, 0.7), 0 14px 36px rgba(0, 0, 0, 0.72), inset 0 0 26px rgba(255, 255, 255, 0.45);
+  padding: 10px;
+  transition: top 1.05s var(--ease-cinema) 0.62s, opacity 0.25s ease 0.58s;
+}
+
+.fin-oscar-envelope.is-opening .fin-env-card {
+  top: 18%;
+  opacity: 1;
+}
+
+.fin-env-card-inner {
+  width: 100%;
+  height: 100%;
+  border: 1.5px solid rgba(30, 21, 8, 0.42);
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 18px;
+  text-align: center;
+  gap: 8px;
+}
+
+.fin-env-card-kicker {
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 1.05vw, 13px);
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: #3a290d;
+  text-transform: uppercase;
+}
+
+.fin-env-card-rule {
+  width: 96px;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, #5c4012, transparent);
+}
+
+.fin-env-card-title {
+  font-family: var(--font-serif);
+  font-size: clamp(19px, 2.2vw, 30px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  color: #0b0805;
+}
+
+.fin-env-card-mystery {
+  font-family: var(--font-serif);
+  font-size: clamp(18px, 1.9vw, 26px);
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: #1f1506;
+  filter: blur(5px);
+  opacity: 0.62;
+  margin-top: 2px;
+}
+
+.fin-env-front {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  z-index: 8;
+  pointer-events: none;
+}
+
+.fin-env-front svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.fin-env-seal {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  width: clamp(92px, 11vw, 128px);
+  height: clamp(92px, 11vw, 128px);
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(1);
+  z-index: 12;
+  background: radial-gradient(circle at 32% 28%, #fff6da 0%, #dfb848 34%, #a87b24 72%, #6b4a12 100%);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85), 0 0 34px rgba(212, 175, 55, 0.62), inset 0 3px 8px rgba(255, 250, 226, 0.72), inset 0 -5px 12px rgba(72, 46, 8, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.4s ease, opacity 0.35s ease, filter 0.35s ease;
+}
+
+.fin-oscar-envelope.is-opening .fin-env-seal {
+  transform: translate(-50%, -50%) scale(1.45);
+  opacity: 0;
+  filter: brightness(2);
+}
+
+.fin-env-seal-ring {
+  width: 80%;
+  height: 80%;
+  border-radius: 50%;
+  border: 2px solid rgba(90, 58, 12, 0.66);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.fin-env-seal-top {
+  font-family: var(--font-serif);
+  font-size: clamp(13px, 1.45vw, 19px);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #3f2909;
+  text-shadow: 0 1px 1px rgba(255, 245, 214, 0.65);
+}
+
+.fin-env-seal-year {
+  font-family: var(--font-mono);
+  font-size: clamp(11px, 1.2vw, 15px);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #3f2909;
+}
+
+.fin-env-caption {
+  position: relative;
+  z-index: 4;
+  font-family: var(--font-mono);
+  font-size: clamp(11px, 1.15vw, 14px);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--champagne);
+  text-align: center;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.85);
+  animation: finCaptionBlink 2.2s ease-in-out infinite;
+  transition: transform 0.62s var(--ease-cinema);
+}
+
+.fin-oscar-envelope.is-opening + .fin-env-caption {
+  transform: translateY(58px);
+}
+
+@keyframes finCaptionBlink {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+/* --- Flash doré éblouissant plein écran --- */
+
+.fin-golden-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, #ffffff 0%, #fff7db 45%, #e3bd52 100%);
+  opacity: 0;
+}
+
+.fin-golden-flash.is-flashing {
+  animation: finFlashBurst 0.35s ease-out forwards;
+}
+
+.fin-golden-flash.is-decaying {
+  animation: finFlashDecay 0.9s var(--ease-cinema) forwards;
+}
+
+@keyframes finFlashBurst {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes finFlashDecay {
+  0% { opacity: 0.98; }
+  100% { opacity: 0; }
+}
+
+/* --- TEMPS 3 : Vainqueur au Centre en majesté + Podium Top 3 à Droite --- */
+
+.fin-stage.is-crowned-oscar {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0;
+}
+
+.fin-oscar-layout {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(40px, 1fr) auto minmax(280px, 1fr);
+  align-items: center;
+  gap: clamp(20px, 3.6vw, 56px);
+  padding: 0 clamp(12px, 2.5vw, 36px);
+}
+
+.fin-oscar-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+.fin-hero-winner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 16px 28px 18px;
+  border-radius: 24px;
+  border: 2px solid #fff4cf;
+  background:
+    radial-gradient(ellipse 95% 65% at 50% 0%, rgba(243, 227, 188, 0.34) 0%, rgba(16, 13, 9, 0.96) 68%);
+  box-shadow:
+    0 30px 96px rgba(0, 0, 0, 0.92),
+    0 0 82px rgba(212, 175, 55, 0.52),
+    inset 0 0 32px rgba(255, 244, 207, 0.14);
+  animation: finHeroReveal 0.72s var(--ease-cinema) both;
+}
+
+@keyframes finHeroReveal {
+  0% { opacity: 0; transform: scale(0.84) translateY(20px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.fin-hero-crown {
+  font-size: clamp(32px, 3.2vw, 46px);
+  line-height: 1;
+  margin-bottom: 4px;
+  filter: drop-shadow(0 0 24px rgba(255, 231, 155, 0.85));
+  animation: finCrownFloat 2.6s ease-in-out infinite;
+}
+
+@keyframes finCrownFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.fin-hero-badge {
+  display: inline-block;
+  padding: 5px 18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #fff5d6 0%, #d4af37 56%, #9b7320 100%);
+  color: #080706;
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 1vw, 13px);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  box-shadow: 0 0 28px rgba(212, 175, 55, 0.72);
+  margin-bottom: 12px;
+}
+
+.fin-hero-portrait {
+  position: relative;
+  width: clamp(148px, min(17vw, 24vh), 220px);
+  height: clamp(148px, min(17vw, 24vh), 220px);
+  border-radius: 20px;
+  overflow: hidden;
+  border: 3px solid #fff4cf;
+  background: radial-gradient(circle at 50% 35%, rgba(212, 175, 55, 0.28), rgba(8, 7, 6, 0.96));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 50px rgba(212, 175, 55, 0.56), 0 20px 52px rgba(0, 0, 0, 0.86);
+  margin-bottom: 12px;
+}
+
+.fin-hero-portrait img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+.fin-hero-portrait.has-photo .fin-portrait-mono {
+  opacity: 0;
+}
+
+.fin-hero-name {
+  font-family: var(--font-serif);
+  font-size: clamp(28px, 3vw, 44px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.06;
+  margin: 0 0 5px;
+  background: linear-gradient(180deg, #ffffff 0%, #fff4cf 45%, #d4af37 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 24px rgba(212, 175, 55, 0.58));
+}
+
+.fin-hero-trophies {
+  font-family: var(--font-mono);
+  font-size: clamp(13px, 1.3vw, 17px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--champagne);
+}
+
+/* Panneau Podium officiel Top 3 à droite */
+.fin-oscar-right {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.fin-podium-panel {
+  width: min(340px, 100%);
+  padding: 16px 18px 18px;
+  border-radius: 18px;
+  border: 1px solid rgba(212, 175, 55, 0.36);
+  background: linear-gradient(165deg, rgba(20, 17, 12, 0.92), rgba(9, 8, 7, 0.95));
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.82), inset 0 0 28px rgba(212, 175, 55, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: finPodiumSlideIn 0.72s var(--ease-cinema) 0.18s both;
+}
+
+@keyframes finPodiumSlideIn {
+  0% { opacity: 0; transform: translateX(36px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+.fin-podium-kicker {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+
+.fin-podium-title {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  letter-spacing: 0.1em;
+  color: var(--ivory);
+  margin: -4px 0 4px;
+}
+
+.fin-podium-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fin-podium-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(212, 175, 55, 0.22);
+  background: rgba(14, 13, 11, 0.9);
+  animation: finPodiumItemIn 0.55s var(--ease-cinema) both;
+}
+
+@keyframes finPodiumItemIn {
+  0% { opacity: 0; transform: translateX(18px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+.fin-podium-item.is-p1 {
+  border-color: rgba(255, 243, 204, 0.72);
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.24), rgba(16, 13, 8, 0.94));
+  box-shadow: 0 0 26px rgba(212, 175, 55, 0.25);
+}
+
+.fin-podium-item.is-p2 {
+  border-color: rgba(214, 214, 214, 0.42);
+}
+
+.fin-podium-item.is-p3 {
+  border-color: rgba(196, 132, 78, 0.42);
+}
+
+.fin-podium-medal {
+  font-size: 24px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.fin-podium-avatar {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.5px solid rgba(212, 175, 55, 0.5);
+  background: rgba(212, 175, 55, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  color: var(--champagne);
+}
+
+.fin-podium-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+.fin-podium-avatar.has-photo span {
+  opacity: 0;
+}
+
+.fin-podium-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.fin-podium-rank-lbl {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--stone);
+}
+
+.fin-podium-name {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  color: var(--ivory);
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fin-podium-item.is-p1 .fin-podium-name {
+  color: #fff6dc;
+}
+
+.fin-podium-trophies {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--champagne);
+}
+
+@media (max-width: 980px) {
+  .fin-oscar-layout {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 20px;
+  }
+
+  .fin-oscar-spacer {
+    display: none;
+  }
+
+  .fin-oscar-right {
+    width: 100%;
+    justify-content: center;
   }
 }

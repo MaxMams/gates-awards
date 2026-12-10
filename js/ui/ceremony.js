@@ -135,6 +135,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   let demoVotes = null;
   let cachedResults = null;
   let countdownTimer = null;
+  let flashTimer = null;
   const probedQuestionImgs = new Map();
 
   function getActiveVotes() {
@@ -559,6 +560,10 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       clearTimeout(countdownTimer);
       countdownTimer = null;
     }
+    if (flashTimer) {
+      clearTimeout(flashTimer);
+      flashTimer = null;
+    }
   }
 
   function triggerRevealAnimation() {
@@ -584,32 +589,100 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     }, 1450);
   }
 
+  function triggerGoldenFlashToCrown(crownStep) {
+    clearCountdown();
+    const overlay = ensureOverlay();
+
+    let flashEl = overlay.querySelector('.fin-golden-flash');
+    if (!flashEl) {
+      flashEl = document.createElement('div');
+      flashEl.className = 'fin-golden-flash';
+      overlay.appendChild(flashEl);
+    }
+    flashEl.classList.remove('is-flashing', 'is-decaying');
+    void flashEl.offsetWidth;
+    flashEl.classList.add('is-flashing');
+
+    if (window.__gatesAudio && window.__gatesAudio.playTransitionBoomSfx) {
+      window.__gatesAudio.playTransitionBoomSfx();
+    }
+
+    flashTimer = setTimeout(() => {
+      stagePhase = 'revealed';
+      finaleStep = crownStep;
+      render();
+      const curOverlay = ensureOverlay();
+      const postFlash = document.createElement('div');
+      postFlash.className = 'fin-golden-flash is-decaying';
+      curOverlay.appendChild(postFlash);
+      setTimeout(() => postFlash.remove(), 950);
+
+      setTimeout(() => {
+        if (isOpen() && currentIndex === FINALE_INDEX && finaleStep === crownStep) {
+          launchGoldenConfetti();
+        }
+      }, 80);
+    }, 240);
+  }
+
   function advanceFinaleStep() {
     const results = cachedResults || recomputeResults();
     if (results.totalVoters === 0) return;
     const seq = buildFinaleSequence(results);
     const faceOffStep = seq.elimGroups.length;
-    const crownStep = faceOffStep + 1;
+    const envelopeSealedStep = faceOffStep + 1;
+    const envelopeOpenStep = faceOffStep + 2;
+    const crownStep = faceOffStep + 3;
 
-    if (stagePhase === 'countdown') return;
-
-    // Passage du Face-à-Face Final au Sacre Final avec montée de tension + confettis dorés !
+    // 1. Face-à-Face -> Fondu doux -> Temps 1 : Enveloppe Scellée
     if (finaleStep === faceOffStep) {
+      if (stagePhase === 'countdown') return;
       clearCountdown();
       stagePhase = 'countdown';
-      render();
+      const stageEl = overlayEl?.querySelector('.fin-stage.is-faceoff');
+      if (stageEl) stageEl.classList.add('is-fading-out');
+      if (window.__gatesAudio && window.__gatesAudio.playSelectSfx) {
+        window.__gatesAudio.playSelectSfx();
+      }
       countdownTimer = setTimeout(() => {
         stagePhase = 'revealed';
-        finaleStep = crownStep;
+        finaleStep = envelopeSealedStep;
         render();
-        setTimeout(() => {
-          if (isOpen() && currentIndex === FINALE_INDEX && finaleStep === crownStep) {
-            launchGoldenConfetti();
-          }
-        }, 220);
-      }, 1600);
+      }, 420);
       return;
     }
+
+    // 2. Temps 1 (Enveloppe Scellée) -> Temps 2 (Ouverture rabat + carte + suspense 2.5s -> Flash doré)
+    if (finaleStep === envelopeSealedStep) {
+      clearCountdown();
+      stagePhase = 'revealed';
+      finaleStep = envelopeOpenStep;
+      render();
+      if (window.__gatesAudio && window.__gatesAudio.playConfirmSfx) {
+        window.__gatesAudio.playConfirmSfx();
+      }
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const envWrap = overlayEl?.querySelector('.fin-oscar-envelope');
+          if (envWrap) envWrap.classList.add('is-opening');
+        });
+      });
+      // Ouverture du rabat (~0.7s) + glissement carte + 2.5s de suspense -> Flash doré + Confettis + Temps 3
+      countdownTimer = setTimeout(() => {
+        if (isOpen() && currentIndex === FINALE_INDEX && finaleStep === envelopeOpenStep) {
+          triggerGoldenFlashToCrown(crownStep);
+        }
+      }, 3300);
+      return;
+    }
+
+    // 3. Clic / Espace pendant le Temps 2 -> déclenche immédiatement le Flash doré + Temps 3
+    if (finaleStep === envelopeOpenStep) {
+      triggerGoldenFlashToCrown(crownStep);
+      return;
+    }
+
+    if (stagePhase === 'countdown') return;
 
     if (finaleStep < 0) {
       finaleStep = 0;
@@ -741,11 +814,132 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     `;
   }
 
-  function renderFinaleRecapStrip(entries, photoUrls, { fullFinal = false } = {}) {
+  function renderOscarEnvelopeHtml(isOpeningPhase = false) {
+    return `
+      <div class="fin-envelope-stage">
+        <div class="fin-env-halo" aria-hidden="true"></div>
+        <div
+          id="btn-fin-envelope"
+          class="fin-oscar-envelope ${isOpeningPhase ? 'is-open-phase' : 'is-sealed-phase'}"
+          role="button"
+          tabindex="0"
+          aria-label="${isOpeningPhase ? 'Révéler le vainqueur' : 'Cliquer sur l’enveloppe pour ouvrir le verdict'}"
+        >
+          <div class="fin-env-beam" aria-hidden="true"></div>
+          <div class="fin-env-back"></div>
+
+          <div class="fin-env-flap-wrap">
+            <svg class="fin-env-flap-svg" viewBox="0 0 560 210" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="cerFlapGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#1e1b17" />
+                  <stop offset="50%" stop-color="#0f0d0b" />
+                  <stop offset="100%" stop-color="#1c1813" />
+                </linearGradient>
+                <linearGradient id="cerGoldLine" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#8c6226" />
+                  <stop offset="50%" stop-color="#f3e3bc" />
+                  <stop offset="100%" stop-color="#8c6226" />
+                </linearGradient>
+              </defs>
+              <polygon points="2,2 558,2 280,204" fill="url(#cerFlapGrad)" stroke="url(#cerGoldLine)" stroke-width="2.4" />
+            </svg>
+          </div>
+
+          <div class="fin-env-card-clip">
+            <div class="fin-env-card">
+              <div class="fin-env-card-inner">
+                <p class="fin-env-card-kicker">★ GÂTÉS AWARDS · ÉDITION 4 ★</p>
+                <span class="fin-env-card-rule" aria-hidden="true"></span>
+                <p class="fin-env-card-title">LE GÂTÉ D’OR 2026<br />EST…</p>
+                <span class="fin-env-card-mystery" aria-hidden="true">? · ? · ? · ?</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="fin-env-front" aria-hidden="true">
+            <svg viewBox="0 0 560 360" preserveAspectRatio="none">
+              <defs>
+                <linearGradient id="cerFrontSide" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#161412" />
+                  <stop offset="100%" stop-color="#090808" />
+                </linearGradient>
+                <linearGradient id="cerFrontBot" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#1b1814" />
+                  <stop offset="100%" stop-color="#070606" />
+                </linearGradient>
+                <linearGradient id="cerTrimGold" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#8c6226" />
+                  <stop offset="50%" stop-color="#f3e3bc" />
+                  <stop offset="100%" stop-color="#8c6226" />
+                </linearGradient>
+              </defs>
+              <polygon points="0,0 280,200 0,360" fill="url(#cerFrontSide)" />
+              <polygon points="560,0 280,200 560,360" fill="url(#cerFrontSide)" />
+              <polygon points="0,360 280,174 560,360" fill="url(#cerFrontBot)" stroke="url(#cerTrimGold)" stroke-width="2" />
+              <path d="M 2,0 L 2,348 Q 2,358 12,358 L 548,358 Q 558,358 558,348 L 558,0" fill="none" stroke="url(#cerTrimGold)" stroke-width="2.4" />
+              <line x1="2" y1="2" x2="280" y2="200" stroke="url(#cerTrimGold)" stroke-width="1.6" opacity="0.65" />
+              <line x1="558" y1="2" x2="280" y2="200" stroke="url(#cerTrimGold)" stroke-width="1.6" opacity="0.65" />
+            </svg>
+          </div>
+
+          <div class="fin-env-seal" aria-hidden="true">
+            <div class="fin-env-seal-ring">
+              <span class="fin-env-seal-top">GÂTÉS</span>
+              <span class="fin-env-seal-year">2026</span>
+            </div>
+          </div>
+        </div>
+
+        <p class="fin-env-caption">
+          ${isOpeningPhase
+            ? 'RÉVÉLATION DU GÂTÉ D’OR 2026…'
+            : 'CLIQUEZ SUR L’ENVELOPPE POUR OUVRIR LE VERDICT'}
+        </p>
+      </div>
+    `;
+  }
+
+  function renderTop3PodiumPanel(rankedList, photoUrls) {
+    const top3 = rankedList.slice(0, 3);
+    const medals = ['🥇', '🥈', '🥉'];
+    const tierClasses = ['is-p1', 'is-p2', 'is-p3'];
+    return `
+      <aside class="fin-podium-panel" aria-label="Podium officiel Top 3">
+        <p class="fin-podium-kicker">PODIUM OFFICIEL</p>
+        <h3 class="fin-podium-title">TOP 3 · 2026</h3>
+        <div class="fin-podium-list">
+          ${top3.map((entry, idx) => {
+            const nomIdx = NOMINEES.findIndex((n) => n.key === entry.key);
+            const photo = nomIdx >= 0 && photoUrls ? photoUrls[nomIdx] : null;
+            const medal = medals[idx] || `#${entry.rank}`;
+            const tierCls = tierClasses[idx] || '';
+            const trophyTxt = `${entry.trophies} trophée${entry.trophies > 1 ? 's' : ''}`;
+            return `
+              <div class="fin-podium-item ${tierCls}" style="animation-delay:${180 + idx * 140}ms">
+                <span class="fin-podium-medal" aria-hidden="true">${medal}</span>
+                <div class="fin-podium-avatar ${photo ? 'has-photo' : ''}">
+                  ${photo ? `<img src="${photo}" alt="${escapeHtml(entry.name)}" />` : ''}
+                  <span>${escapeHtml(getInitial(entry.name))}</span>
+                </div>
+                <div class="fin-podium-info">
+                  <span class="fin-podium-rank-lbl">#${entry.rank}</span>
+                  <strong class="fin-podium-name">${escapeHtml(formatDisplayName(entry.name))}</strong>
+                  <span class="fin-podium-trophies">${trophyTxt}</span>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </aside>
+    `;
+  }
+
+  function renderFinaleRecapStrip(entries, photoUrls, { fullFinal = false, customLabel = '' } = {}) {
     if (!entries.length) return '';
     return `
       <div class="fin-strip-wrap ${fullFinal ? 'is-full' : ''}">
-        <span class="fin-strip-lbl">${fullFinal ? 'Classement final (#1 à #10)' : 'Déjà révélés'}</span>
+        <span class="fin-strip-lbl">${customLabel || (fullFinal ? 'Classement final (#1 à #10)' : 'Déjà révélés')}</span>
         <div class="fin-strip-list">
           ${entries.map((e) => {
             const photo = e.index >= 0 && photoUrls ? photoUrls[e.index] : null;
@@ -786,7 +980,9 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     if (isFinale) {
       const seq = buildFinaleSequence(results);
       const faceOffStep = seq.elimGroups.length;
-      const crownStep = faceOffStep + 1;
+      const envelopeSealedStep = faceOffStep + 1;
+      const envelopeOpenStep = faceOffStep + 2;
+      const crownStep = faceOffStep + 3;
 
       if (results.totalVoters === 0) {
         stageBodyHtml = `
@@ -890,45 +1086,63 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
             </div>
 
             <div class="fin-faceoff-cta">
-              ${stagePhase === 'countdown' ? `
-                <div class="cer-countdown-ring">
-                  <span class="cer-countdown-pulse"></span>
-                  <span class="cer-countdown-text">OUVERTURE DE L’ENVELOPPE FINALE…</span>
-                </div>
-              ` : `
-                <button type="button" id="btn-cer-reveal" class="cer-reveal-btn is-finale">
-                  <span>👑 RÉVÉLER LE GÂTÉ D’OR 2026</span>
-                </button>
-              `}
+              <button type="button" id="btn-cer-reveal" class="cer-reveal-btn is-finale">
+                <span>👑 RÉVÉLER LE GÂTÉ D’OR 2026</span>
+              </button>
             </div>
 
             ${renderFinaleRecapStrip(revealedElims, photoUrls, { fullFinal: false })}
           </div>
         `;
+      } else if (finaleStep === envelopeSealedStep) {
+        // TEMPS 1 : Enveloppe noire mate & cachet de cire doré GÂTÉS 2026 (cliquable)
+        finaleNextBtnLabel = '✉️ OUVRIR L’ENVELOPPE';
+        stageBodyHtml = renderOscarEnvelopeHtml(false);
+      } else if (finaleStep === envelopeOpenStep) {
+        // TEMPS 2 : Ouverture du rabat + faisceau doré + carte « LE GÂTÉ D'OR 2026 EST... »
+        finaleNextBtnLabel = '👑 DÉVOILER LE VAINQUEUR';
+        stageBodyHtml = renderOscarEnvelopeHtml(true);
       } else {
-        // ÉTAPE 3 : LE SACRE FINAL — Champion illuminé + #2 + frise complète #1 à #10 + confettis dorés
+        // TEMPS 3 : LE SACRE FINAL — Vainqueur au centre + Podium Top 3 à droite + frise #4 à #10 en bas
         finaleIsCrowned = true;
         const champions = seq.finalists.filter((f) => f.rank === 1);
-        const runnerUps = seq.finalists.filter((f) => f.rank > 1);
-        const champNames = champions.map((c) => escapeHtml(formatDisplayName(c.name))).join(' & ');
-        const champTrophies = champions[0] ? champions[0].trophies : 0;
+        const restStrip = seq.ranked.slice(3);
 
         stageBodyHtml = `
-          <div class="fin-stage is-crowned">
-            <div class="fin-stage-head">
-              <p class="cer-kicker">🏆 LE SACRE SUPRÊME · ÉDITION 4</p>
-              <h2 class="fin-stage-title is-gold">LE GÂTÉ D’OR 2026 : <em>${champNames}</em></h2>
-              <p class="cer-winner-banner">
-                👑 ${champNames} ${champions.length > 1 ? 'remportent ex æquo' : 'remporte'} le trophée avec <strong>${champTrophies} trophée${champTrophies > 1 ? 's' : ''}</strong> !
-              </p>
+          <div class="fin-stage is-crowned is-crowned-oscar">
+            <div class="fin-oscar-layout">
+              <div class="fin-oscar-spacer" aria-hidden="true"></div>
+
+              <div class="fin-oscar-center">
+                ${champions.map((c) => {
+                  const nomIdx = NOMINEES.findIndex((n) => n.key === c.key);
+                  const photo = nomIdx >= 0 && photoUrls ? photoUrls[nomIdx] : null;
+                  const trophyTxt = `${c.trophies} trophée${c.trophies > 1 ? 's' : ''}`;
+                  return `
+                    <article class="fin-hero-winner">
+                      <div class="fin-hero-crown" aria-hidden="true">👑</div>
+                      <span class="fin-hero-badge">GÂTÉ D’OR 2026</span>
+                      <div class="fin-hero-portrait ${photo ? 'has-photo' : ''}">
+                        ${photo ? `<img src="${photo}" alt="${escapeHtml(c.name)}" />` : ''}
+                        <span class="fin-portrait-mono">${escapeHtml(getInitial(c.name))}</span>
+                        <span class="fin-portrait-ring"></span>
+                      </div>
+                      <h2 class="fin-hero-name">${escapeHtml(c.name)}</h2>
+                      <p class="fin-hero-trophies">${trophyTxt}</p>
+                    </article>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="fin-oscar-right">
+                ${renderTop3PodiumPanel(seq.ranked, photoUrls)}
+              </div>
             </div>
 
-            <div class="fin-sacre-row">
-              ${champions.map((c) => renderFinalePortraitCard(c, photoUrls, { mode: 'champion', hiddenScore: false })).join('')}
-              ${runnerUps.map((r) => renderFinalePortraitCard(r, photoUrls, { mode: 'runnerup', hiddenScore: false })).join('')}
-            </div>
-
-            ${renderFinaleRecapStrip(seq.ranked, photoUrls, { fullFinal: true })}
+            ${renderFinaleRecapStrip(restStrip, photoUrls, {
+              fullFinal: true,
+              customLabel: 'Classement #4 à #10 · Gâtés Awards 2026'
+            })}
           </div>
         `;
       }
@@ -1096,6 +1310,16 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     // Bindings
     document.getElementById('btn-cer-close')?.addEventListener('click', close);
     document.getElementById('btn-cer-reveal')?.addEventListener('click', triggerRevealAnimation);
+    const finEnvBtn = document.getElementById('btn-fin-envelope');
+    if (finEnvBtn) {
+      finEnvBtn.addEventListener('click', advanceFinaleStep);
+      finEnvBtn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          advanceFinaleStep();
+        }
+      });
+    }
     document.getElementById('btn-cer-prev')?.addEventListener('click', handlePrevAction);
     document.getElementById('btn-cer-footer-action')?.addEventListener('click', handleNextAction);
     document.getElementById('btn-cer-replay')?.addEventListener('click', replayBarsAnimation);
