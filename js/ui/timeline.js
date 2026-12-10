@@ -54,6 +54,7 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
   const btnBrand = document.getElementById('btn-brand');
   const btnHeroCinema = document.getElementById('btn-hero-cinema');
   const btnSkipIntro = document.getElementById('btn-skip-intro');
+  const btnFloatingSkipCinema = document.getElementById('btn-floating-skip-cinema');
   const btnNavCinema = document.getElementById('btn-nav-cinema');
   const navCinemaIcon = document.getElementById('nav-cinema-icon');
   const navCinemaLabel = document.getElementById('nav-cinema-label');
@@ -225,8 +226,26 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
     targetProgress = clamp(window.scrollY / getMaxScroll(), 0, 1);
   }
 
+  function hasSavedVoteDraft() {
+    try {
+      const raw = localStorage.getItem('gates_2026_vote_draft');
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      return Boolean(parsed && parsed.voter && parsed.voter.id);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function updateFloatingSkipVisibility() {
+    if (!btnFloatingSkipCinema) return;
+    const show = Boolean(cinemaPlaying && curProgress < 0.88);
+    btnFloatingSkipCinema.classList.toggle('is-hidden', !show);
+  }
+
   function completeCinemaExperience() {
     cinemaPlaying = false;
+    updateFloatingSkipVisibility();
     markCinemaSessionDone();
     if (btnNavCinema) btnNavCinema.classList.remove('is-active');
     if (navCinemaIcon) navCinemaIcon.textContent = '▶';
@@ -247,6 +266,7 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
     // Pendant le 1er visionnage obligatoire, on empêche l'interruption accidentelle
     if (scrollLocked) return;
     cinemaPlaying = false;
+    updateFloatingSkipVisibility();
     if (btnNavCinema) btnNavCinema.classList.remove('is-active');
     if (navCinemaIcon) navCinemaIcon.textContent = '▶';
     if (navCinemaLabel) navCinemaLabel.textContent = 'Cinéma';
@@ -271,6 +291,7 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
       lastCinemaScrollAt = performance.now();
     }
     cinemaPlaying = true;
+    updateFloatingSkipVisibility();
     if (btnNavCinema) btnNavCinema.classList.add('is-active');
     if (navCinemaIcon) navCinemaIcon.textContent = '❚❚';
     if (navCinemaLabel) navCinemaLabel.textContent = 'En cours';
@@ -284,6 +305,10 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
   function skipIntroToHub() {
     unlockArchiveVideosOnGesture();
     cinemaPlaying = false;
+    updateFloatingSkipVisibility();
+    if (btnNavCinema) btnNavCinema.classList.remove('is-active');
+    if (navCinemaIcon) navCinemaIcon.textContent = '▶';
+    if (navCinemaLabel) navCinemaLabel.textContent = 'Cinéma';
     markCinemaSessionDone();
     targetProgress = 0.985;
     curProgress = 0.985;
@@ -295,6 +320,18 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
       menuMusicTriggered = true;
       audio.setAudioScene('MENU');
     }
+  }
+
+  function prepareForVoteResume() {
+    cinemaPlaying = false;
+    updateFloatingSkipVisibility();
+    markCinemaSessionDone();
+    targetProgress = 0.985;
+    curProgress = 0.985;
+    prevProgress = 0.985;
+    boomArmed = false;
+    unlockScroll(false);
+    updateScene(curProgress);
   }
 
   function jumpToProgress(p) {
@@ -559,6 +596,8 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
 
       if (targetProgress >= 0.992) {
         completeCinemaExperience();
+      } else {
+        updateFloatingSkipVisibility();
       }
     }
 
@@ -588,21 +627,27 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
   }
 
   function init() {
-    // 1. Verrouillage obligatoire du scroll au premier lancement de la session
-    const showSkipLink = hasDevBypassParam();
+    // 1. Bouton discret "Passer la cinématique →" toujours disponible sur l'intro et pendant la lecture cinématique
     if (btnSkipIntro) {
-      btnSkipIntro.classList.toggle('is-hidden', !showSkipLink);
+      btnSkipIntro.classList.remove('is-hidden');
       btnSkipIntro.addEventListener('click', skipIntroToHub);
     }
+    if (btnFloatingSkipCinema) {
+      btnFloatingSkipCinema.addEventListener('click', skipIntroToHub);
+    }
 
-    // Si lien direct ?voter=... ou ?admin=1 : déverrouille sans bloquer l'action directe
+    // Si lien direct ?voter=... / ?admin=1 / ?ceremonie=... ou brouillon de vote existant : ne pas rebloquer le scroll sur l'intro
     const params = new URLSearchParams(window.location.search);
-    const isDirectAdminOrVoter = params.get('admin') === '1' || Boolean(params.get('voter'));
+    const isDirectBypass =
+      params.get('admin') === '1' ||
+      Boolean(params.get('voter')) ||
+      Boolean(params.get('ceremonie')) ||
+      hasSavedVoteDraft();
 
-    if (!hasCompletedCinemaSession() && !isDirectAdminOrVoter) {
+    if (!hasCompletedCinemaSession() && !isDirectBypass) {
       lockScroll();
     } else {
-      if (isDirectAdminOrVoter) markCinemaSessionDone();
+      if (isDirectBypass) markCinemaSessionDone();
       unlockScroll(false);
     }
 
@@ -690,6 +735,7 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
     startCinemaMode,
     stopCinemaMode,
     skipIntroToHub,
+    prepareForVoteResume,
     unlockScroll,
     replayIntro,
     isScrollLocked: () => scrollLocked,

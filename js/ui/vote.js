@@ -23,7 +23,27 @@ import {
 } from '../engine/results.js';
 
 const VOTE_STORAGE_KEY = 'gates_awards_2026_votes_v1';
+const VOTE_DRAFT_KEY = 'gates_2026_vote_draft';
 const ACTIVE_VOTER_SESSION_KEY = 'gates_awards_2026_active_voter_v1';
+
+export function readSavedVoteDraft() {
+  try {
+    const raw = localStorage.getItem(VOTE_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      parsed &&
+      parsed.voter &&
+      parsed.voter.id &&
+      NOMINEES.some((n) => n.key === parsed.voter.id) &&
+      parsed.answers &&
+      typeof parsed.answers === 'object'
+    ) {
+      return parsed;
+    }
+  } catch (_) {}
+  return null;
+}
 
 const QUESTION_IMAGE_ALIASES = {
   plus_grande_deception_2026: ['deception_2026'],
@@ -68,7 +88,7 @@ function formatFirstName(rawName = '') {
     .replace(/(^|[\s-])([a-zà-öø-ÿ])/g, (m, sep, chr) => sep + chr.toUpperCase());
 }
 
-export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVoteSubmitted, onOpenPublicResults, onLaunchDemoCeremony }) {
+export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVoteSubmitted, onOpenPublicResults, onLaunchDemoCeremony, onAutoResumeDraft }) {
   const voteOverlay = document.getElementById('vote-overlay');
   const voteIntroScreen = document.getElementById('vote-intro-screen');
   const voteIntroFill = document.getElementById('vote-intro-fill');
@@ -456,10 +476,21 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
     currentVoteStep = 0;
   }
 
+  function clearGlobalVoteDraft() {
+    try { localStorage.removeItem(VOTE_DRAFT_KEY); } catch (_) {}
+  }
+
   function saveVotesToStorage() {
     if (isDemoMode) return;
     if (!activeVoter || !activeVoter.id) return;
+    const draftPayload = {
+      voter: { id: activeVoter.id, name: activeVoter.name },
+      currentStep: currentVoteStep,
+      answers: { ...userVotes },
+      updatedAt: Date.now()
+    };
     try {
+      localStorage.setItem(VOTE_DRAFT_KEY, JSON.stringify(draftPayload));
       localStorage.setItem(getDraftStorageKey(activeVoter.id), JSON.stringify({
         votes: userVotes,
         step: currentVoteStep
@@ -471,16 +502,27 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
     clearVotesMemory();
     if (!voterId) return;
     try {
-      const raw = localStorage.getItem(getDraftStorageKey(voterId));
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.votes && typeof parsed.votes === 'object') {
-        Object.keys(parsed.votes).forEach((k) => {
-          userVotes[k] = parsed.votes[k];
+      const globalDraft = readSavedVoteDraft();
+      if (globalDraft && globalDraft.voter && globalDraft.voter.id === voterId) {
+        Object.keys(globalDraft.answers || {}).forEach((k) => {
+          userVotes[k] = globalDraft.answers[k];
         });
-      }
-      if (typeof parsed.step === 'number' && parsed.step >= 0 && parsed.step <= VOTE_QUESTIONS.length) {
-        currentVoteStep = parsed.step;
+        if (typeof globalDraft.currentStep === 'number' && globalDraft.currentStep >= 0 && globalDraft.currentStep <= VOTE_QUESTIONS.length) {
+          currentVoteStep = globalDraft.currentStep;
+        }
+      } else {
+        const raw = localStorage.getItem(getDraftStorageKey(voterId));
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.votes && typeof parsed.votes === 'object') {
+            Object.keys(parsed.votes).forEach((k) => {
+              userVotes[k] = parsed.votes[k];
+            });
+          }
+          if (typeof parsed.step === 'number' && parsed.step >= 0 && parsed.step <= VOTE_QUESTIONS.length) {
+            currentVoteStep = parsed.step;
+          }
+        }
       }
       // Empêche de reprendre au-delà d'une question restée sans réponse en vrai vote
       if (!isDemoMode) {
@@ -566,6 +608,10 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
 
       if (remoteResult.ok) {
         sealedVoterIds.add(activeVoter.id);
+        clearGlobalVoteDraft();
+        try { localStorage.removeItem(getDraftStorageKey(activeVoter.id)); } catch (_) {}
+      } else if (remoteResult.duplicate) {
+        clearGlobalVoteDraft();
         try { localStorage.removeItem(getDraftStorageKey(activeVoter.id)); } catch (_) {}
       }
     }
@@ -589,6 +635,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
   function resetAllVotes() {
     clearVotesMemory();
     showingChapterId = VOTE_QUESTIONS[0] ? VOTE_QUESTIONS[0].chapter : null;
+    clearGlobalVoteDraft();
     if (activeVoter && activeVoter.id) {
       try { localStorage.removeItem(getDraftStorageKey(activeVoter.id)); } catch (_) {}
     }
@@ -724,6 +771,10 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
 
       if (existingBallot) {
         sealedVoterIds.add(nom.key);
+        const curDraft = readSavedVoteDraft();
+        if (curDraft && curDraft.voter && curDraft.voter.id === nom.key) {
+          clearGlobalVoteDraft();
+        }
         blockedVoter = {
           id: nom.key,
           name: nom.name,
@@ -743,7 +794,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
       saveActiveVoterSession(activeVoter);
       loadVotesFromStorage(activeVoter.id);
 
-      const answeredCount = VOTE_QUESTIONS.filter((q) => userVotes[q.id] !== undefined).length;
+      const answeredCount = VOTE_QUESTIONS.filter((q) => hasValidAnswer(q, userVotes[q.id])).length;
       if (answeredCount > 0 && currentVoteStep <= VOTE_QUESTIONS.length) {
         showingChapterId = null;
         showToast(`Reprise de ton bulletin, ${formatFirstName(nom.name)} (${answeredCount}/${VOTE_QUESTIONS.length})`);
@@ -751,6 +802,8 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
         currentVoteStep = 0;
         showingChapterId = VOTE_QUESTIONS[0] ? VOTE_QUESTIONS[0].chapter : null;
       }
+      // Sauvegarde immédiatement le choix du votant + étape dans gates_2026_vote_draft
+      saveVotesToStorage();
 
       animateVoteSwap(1, () => {
         votePhase = 'voting';
@@ -1550,16 +1603,21 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
     sealedVoterIds = new Set((allVotes || []).map((v) => v.voter_id).filter(Boolean));
     resultsRevealed = Boolean(revealed);
 
-    // Restaure la session votant si non scellé et pas d'invitation vers un autre membre
-    const savedSession = loadActiveVoterSession();
+    // Restaure la session votant (priorité au brouillon localStorage gates_2026_vote_draft puis sessionStorage)
+    const savedDraft = readSavedVoteDraft();
+    const savedSession = (savedDraft && savedDraft.voter) ? savedDraft.voter : loadActiveVoterSession();
     if (savedSession && (!invitedVoterKey || invitedVoterKey === savedSession.id)) {
       if (sealedVoterIds.has(savedSession.id)) {
+        if (savedDraft && savedDraft.voter && savedDraft.voter.id === savedSession.id) {
+          clearGlobalVoteDraft();
+        }
         blockedVoter = { ...savedSession };
         activeVoter = null;
         saveActiveVoterSession(null);
         votePhase = 'already_voted';
       } else {
         activeVoter = savedSession;
+        saveActiveVoterSession(activeVoter);
         loadVotesFromStorage(activeVoter.id);
         votePhase = 'voting';
       }
@@ -1650,13 +1708,34 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
     if (btnResetVotes) btnResetVotes.addEventListener('click', resetAllVotes);
     if (btnExitVote) btnExitVote.addEventListener('click', close);
 
-    // Lien d'invitation personnalisé (?voter=maxime) : ouvre directement sur l'identification
+    // Lien d'invitation personnalisé (?voter=maxime) ou reprise automatique d'un brouillon en cours (gates_2026_vote_draft)
     try {
       const params = new URLSearchParams(window.location.search);
+      const isAdminOrCeremony = params.get('admin') === '1' || Boolean(params.get('ceremonie'));
       const invited = params.get('voter');
       if (invited && NOMINEES.some((n) => n.key === invited)) {
         invitedVoterKey = invited;
         setTimeout(() => open({ invitedVoterKey: invited, skipIntro: true }), 450);
+      } else if (!isAdminOrCeremony) {
+        const draft = readSavedVoteDraft();
+        if (draft && draft.voter && draft.voter.id) {
+          (async () => {
+            const existing = await getVoterBallot(draft.voter.id);
+            if (existing) {
+              clearGlobalVoteDraft();
+              try { localStorage.removeItem(getDraftStorageKey(draft.voter.id)); } catch (_) {}
+              return;
+            }
+            if (onAutoResumeDraft) onAutoResumeDraft();
+            await open({ skipIntro: true });
+            if (votePhase === 'voting' && activeVoter) {
+              showingChapterId = null;
+              renderVoteStep();
+              const stepNum = Math.min(currentVoteStep + 1, VOTE_QUESTIONS.length);
+              showToast(`Reprise auto de ton vote, ${formatFirstName(activeVoter.name)} (Q${stepNum}/${VOTE_QUESTIONS.length})`);
+            }
+          })();
+        }
       }
     } catch (_) {}
 

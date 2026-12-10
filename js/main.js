@@ -83,6 +83,11 @@ function bootstrap() {
     onLaunchDemoCeremony: ({ startAtFinale = true } = {}) => {
       if (vote) vote.close();
       if (ceremony) ceremony.open({ demo: true, startAtFinale });
+    },
+    onAutoResumeDraft: () => {
+      if (timeline && timeline.prepareForVoteResume) {
+        timeline.prepareForVoteResume();
+      }
     }
   });
 
