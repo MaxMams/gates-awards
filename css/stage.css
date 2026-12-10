@@ -1492,3 +1492,189 @@
 .link-subtle:hover {
   color: var(--champagne);
 }
+
+
+/* =========================================================================
+   MODE CINÉMA OBLIGATOIRE, BOUTON AUDIO FLOTTANT & MODE DÉMO COMPLET
+   ========================================================================= */
+
+html.cinema-scroll-locked,
+body.cinema-scroll-locked {
+  overflow: hidden !important;
+  height: 100%;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+body.cinema-scroll-locked .scroll-cue {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+body.cinema-scroll-locked .nav-chapters,
+body.cinema-scroll-locked .progress-rail {
+  opacity: 0.22;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+
+.btn-cinema-primary {
+  padding: 16px 34px !important;
+  border-color: rgba(243, 227, 188, 0.72) !important;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.28), rgba(140, 98, 38, 0.18)) !important;
+  color: #fff6dc !important;
+  box-shadow: 0 12px 42px rgba(0, 0, 0, 0.65), 0 0 28px rgba(212, 175, 55, 0.28);
+  letter-spacing: 0.2em;
+}
+
+.btn-cinema-primary:hover {
+  transform: translateY(-2px) scale(1.02);
+  border-color: #fff5d6 !important;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.42), rgba(140, 98, 38, 0.28)) !important;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.72), 0 0 38px rgba(212, 175, 55, 0.48);
+}
+
+.link-skip-intro {
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(243, 227, 188, 0.56);
+  padding: 6px 14px;
+  border-radius: 999px;
+  transition: color 0.25s ease, background-color 0.25s ease;
+}
+
+.link-skip-intro:hover {
+  color: var(--champagne);
+  background: rgba(212, 175, 55, 0.12);
+}
+
+/* Bouton flottant discret 🔊 / 🔇 en bas à droite (accessible partout) */
+.floating-audio-btn {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 950;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 9, 8, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.68), 0 0 18px rgba(212, 175, 55, 0.16);
+  color: var(--champagne);
+  font-size: 18px;
+  cursor: pointer;
+  transition: transform 0.25s var(--ease-cinema), border-color 0.25s ease, box-shadow 0.25s ease, opacity 0.25s ease;
+}
+
+.floating-audio-btn:hover {
+  transform: translateY(-2px) scale(1.06);
+  border-color: var(--champagne);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.8), 0 0 26px rgba(212, 175, 55, 0.34);
+}
+
+.floating-audio-btn.is-muted {
+  opacity: 0.62;
+  border-color: rgba(150, 142, 130, 0.36);
+}
+
+@media (max-width: 600px) {
+  .floating-audio-btn {
+    right: 14px;
+    bottom: 14px;
+    width: 42px;
+    height: 42px;
+    font-size: 16px;
+  }
+
+  .nav-btn-demo span:last-child {
+    display: none;
+  }
+}
+
+/* Bouton Mode Démo + Modale Bac à sable */
+.nav-btn-demo {
+  border-color: rgba(212, 175, 55, 0.45) !important;
+  color: var(--champagne) !important;
+}
+
+.link-demo-subtle {
+  color: var(--champagne) !important;
+  border-color: rgba(212, 175, 55, 0.35) !important;
+}
+
+.demo-modal-card {
+  max-width: 560px;
+}
+
+.demo-modal-desc {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: rgba(239, 236, 230, 0.78);
+  margin: 4px 0 18px;
+}
+
+.demo-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.demo-choice-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  padding: 15px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  background: rgba(18, 16, 13, 0.86);
+  transition: transform 0.25s var(--ease-cinema), border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.demo-choice-btn:hover {
+  transform: translateY(-2px);
+  border-color: var(--champagne);
+  background: rgba(212, 175, 55, 0.14);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.demo-choice-btn.is-gold {
+  border-color: rgba(243, 227, 188, 0.52);
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.2), rgba(16, 13, 9, 0.94));
+}
+
+.demo-choice-ico {
+  font-size: 24px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.demo-choice-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.demo-choice-copy strong {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  letter-spacing: 0.05em;
+  color: var(--ivory);
+  text-transform: uppercase;
+}
+
+.demo-choice-copy small {
+  font-size: 12px;
+  color: var(--stone);
+  line-height: 1.4;
+}

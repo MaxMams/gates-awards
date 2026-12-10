@@ -68,7 +68,7 @@ function formatFirstName(rawName = '') {
     .replace(/(^|[\s-])([a-zà-öø-ÿ])/g, (m, sep, chr) => sep + chr.toUpperCase());
 }
 
-export function createVoteManager({ getNomineePhotoUrls, showToast, onVoteSubmitted, onOpenPublicResults }) {
+export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVoteSubmitted, onOpenPublicResults, onLaunchDemoCeremony }) {
   const voteOverlay = document.getElementById('vote-overlay');
   const voteIntroScreen = document.getElementById('vote-intro-screen');
   const voteIntroFill = document.getElementById('vote-intro-fill');
@@ -95,6 +95,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, onVoteSubmit
   let voteIntroTimer = null;
   let pendingChoicePhotoId = null;
   let activeProofChoice = null;
+  let isDemoMode = false;
   let isVoteTransitioning = false;
   const userVotes = {};
   const questionImages = {};
@@ -347,8 +348,46 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, onVoteSubmit
     return voterId ? `gates_awards_2026_draft_${voterId}` : VOTE_STORAGE_KEY;
   }
 
+  function renderDemoQuickBarHtml() {
+    if (!isDemoMode) return '';
+    const idxBouc = VOTE_QUESTIONS.findIndex((q) => q.id === 'bouc_moustache_2026');
+    const idxCan = VOTE_QUESTIONS.findIndex((q) => q.id === 'pecho_canadiennes_2026');
+    const lastIdx = VOTE_QUESTIONS.length - 1;
+    return `
+      <div class="vote-demo-bar" role="region" aria-label="Barre Mode Démo">
+        <span class="vote-demo-badge">🧪 MODE DÉMO · Bac à sable (aucun vote enregistré sur Supabase)</span>
+        <div class="vote-demo-jumps">
+          <button type="button" class="vote-demo-jump-btn" data-demo-jump="0">Q1</button>
+          ${idxBouc >= 0 ? `<button type="button" class="vote-demo-jump-btn" data-demo-jump="${idxBouc}">Duel Bouc (${idxBouc + 1}/${VOTE_QUESTIONS.length})</button>` : ''}
+          ${idxCan >= 0 ? `<button type="button" class="vote-demo-jump-btn" data-demo-jump="${idxCan}">Duel Canadiennes (${idxCan + 1}/${VOTE_QUESTIONS.length})</button>` : ''}
+          <button type="button" class="vote-demo-jump-btn" data-demo-jump="${lastIdx}">Q${VOTE_QUESTIONS.length}</button>
+          <button type="button" class="vote-demo-jump-btn is-gold" data-demo-jump="${VOTE_QUESTIONS.length}">Sceller ✦</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindDemoQuickBar() {
+    if (!isDemoMode) return;
+    voteStage.querySelectorAll('[data-demo-jump]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = Number(btn.dataset.demoJump);
+        if (Number.isNaN(target)) return;
+        if (audio && audio.playConfirmSfx) audio.playConfirmSfx();
+        showingChapterId = null;
+        currentVoteStep = Math.max(0, Math.min(VOTE_QUESTIONS.length, target));
+        renderVoteStep();
+      });
+    });
+  }
+
   function updateVoterPill() {
     if (!voteVoterPill) return;
+    if (isDemoMode) {
+      voteVoterPill.textContent = '🧪 MODE DÉMO';
+      voteVoterPill.classList.remove('is-hidden');
+      return;
+    }
     if (activeVoter && activeVoter.name && (votePhase === 'voting' || votePhase === 'sealed')) {
       voteVoterPill.textContent = `VOTANT : ${activeVoter.name}`;
       voteVoterPill.classList.remove('is-hidden');
@@ -381,6 +420,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, onVoteSubmit
   }
 
   function saveVotesToStorage() {
+    if (isDemoMode) return;
     if (!activeVoter || !activeVoter.id) return;
     try {
       localStorage.setItem(getDraftStorageKey(activeVoter.id), JSON.stringify({
@@ -601,6 +641,21 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, onVoteSubmit
       const nom = NOMINEES.find((n) => n.key === voterKey);
       if (!nom || card.classList.contains('is-checking')) return;
 
+      if (audio && audio.playSelectSfx) audio.playSelectSfx();
+
+      if (isDemoMode) {
+        activeVoter = { id: nom.key, name: `${nom.name} (DÉMO)` };
+        blockedVoter = null;
+        clearVotesMemory();
+        currentVoteStep = 0;
+        showingChapterId = null;
+        animateVoteSwap(1, () => {
+          votePhase = 'voting';
+          renderVoteStep();
+        });
+        return;
+      }
+
       card.classList.add('is-checking');
       const [existingBallot, isRevealed] = await Promise.all([
         getVoterBallot(nom.key),
@@ -646,6 +701,9 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, onVoteSubmit
     };
 
     voteStage.querySelectorAll('.vote-voter-card').forEach((card) => {
+      card.addEventListener('mouseenter', () => {
+        if (audio && audio.playHoverSfx) audio.playHoverSfx();
+      });
       card.addEventListener('click', () => handleSelectVoter(card));
       card.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -730,25 +788,37 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, onVoteSubmit
 
       voteStage.innerHTML = `
         <div class="vote-sealed-card">
-          <div class="vote-sealed-icon" aria-hidden="true">✦</div>
-          <p class="modal-eyebrow">Vote Enregistré · Merci ${escapeHtml(firstName)}</p>
-          <h3 class="modal-title">Bulletin scellé pour 2026</h3>
+          <div class="vote-sealed-icon" aria-hidden="true">${isDemoMode ? '🧪' : '✦'}</div>
+          <p class="modal-eyebrow">${isDemoMode ? 'Mode Démo · Aucun vote enregistré sur Supabase' : `Vote Enregistré · Merci ${escapeHtml(firstName)}`}</p>
+          <h3 class="modal-title">${isDemoMode ? 'Simulation de bulletin scellée !' : 'Bulletin scellé pour 2026'}</h3>
           <p class="vote-sealed-text">
-            ${escapeHtml(firstName)}, tes ${total} votes pour l’Édition 4 des Gâtés Awards ont bien été enregistrés et verrouillés.
+            ${isDemoMode
+              ? 'Ton test du parcours de vote (92 questions & duels) est terminé sans polluer la vraie base de données. Enchaîne maintenant sur la Cérémonie Finale simulée !'
+              : `${escapeHtml(firstName)}, tes ${total} votes pour l’Édition 4 des Gâtés Awards ont bien été enregistrés et verrouillés.`}
           </p>
-          ${resultsRevealed
+          ${isDemoMode
             ? `<div class="vote-sealed-actions">
-                 <button type="button" class="btn-passer-vote" id="btn-final-open-results">
-                   <span>🏆 Voir le palmarès & le Gâté d’Or</span>
+                 <button type="button" class="btn-passer-vote" id="btn-demo-chain-finale">
+                   <span>👑 Tester la Révélation Finale (Gâté d’Or)</span>
                  </button>
                </div>`
-            : `<p class="vote-sealed-suspense">🔒 Bulletin scellé — Résultats révélés lors de la cérémonie</p>`}
+            : (resultsRevealed
+              ? `<div class="vote-sealed-actions">
+                   <button type="button" class="btn-passer-vote" id="btn-final-open-results">
+                     <span>🏆 Voir le palmarès & le Gâté d’Or</span>
+                   </button>
+                 </div>`
+              : `<p class="vote-sealed-suspense">🔒 Bulletin scellé — Résultats révélés lors de la cérémonie</p>`)}
           <div class="vote-sealed-actions">
             <button type="button" class="btn-cinema-ghost" id="btn-finish-vote">Retourner aux nominés</button>
           </div>
         </div>
       `;
 
+      document.getElementById('btn-demo-chain-finale')?.addEventListener('click', () => {
+        if (audio && audio.playConfirmSfx) audio.playConfirmSfx();
+        if (onLaunchDemoCeremony) onLaunchDemoCeremony({ startAtFinale: true });
+      });
       document.getElementById('btn-final-open-results')?.addEventListener('click', () => {
         if (onOpenPublicResults) onOpenPublicResults();
       });
@@ -782,6 +852,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, onVoteSubmit
       `;
 
       document.getElementById('btn-enter-chapter').addEventListener('click', () => {
+        if (audio && audio.playConfirmSfx) audio.playConfirmSfx();
         animateVoteSwap(1, () => {
           showingChapterId = null;
           renderVoteStep();
@@ -814,17 +885,19 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, onVoteSubmit
       }).join('');
 
       voteStage.innerHTML = `
+        ${renderDemoQuickBarHtml()}
         <div class="vote-summary-box">
-          <p class="modal-eyebrow">Bulletin Prêt · Édition 4</p>
+          <p class="modal-eyebrow">${isDemoMode ? 'Mode Démo · Bulletin Simulé' : 'Bulletin Prêt · Édition 4'}</p>
           <h3 class="modal-title">Votre bulletin est prêt</h3>
-          <p style="font-size:13.5px; color:var(--stone); margin-top:10px;">Vérifiez vos choix avant de sceller définitivement votre vote.</p>
+          <p style="font-size:13.5px; color:var(--stone); margin-top:10px;">${isDemoMode ? 'Testez le scellement solennel (aucune donnée ne sera envoyée à Supabase).' : 'Vérifiez vos choix avant de sceller définitivement votre vote.'}</p>
           <div class="vote-summary-list">${rowsHtml}</div>
           <div class="vote-nav-bar">
             <button type="button" class="btn-muted-sm" id="btn-vote-back-last">← Modifier mes choix</button>
-            <button type="button" class="btn-passer-vote btn-vote-action" id="btn-seal-ballot">Sceller mon bulletin ✦</button>
+            <button type="button" class="btn-passer-vote btn-vote-action" id="btn-seal-ballot">${isDemoMode ? 'Sceller (Démo) ✦' : 'Sceller mon bulletin ✦'}</button>
           </div>
         </div>
       `;
+      bindDemoQuickBar();
 
       document.getElementById('btn-vote-back-last').addEventListener('click', () => {
         transitionVoteStep(total - 1, -1);
@@ -834,6 +907,17 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, onVoteSubmit
       btnSeal.addEventListener('click', async () => {
         if (btnSeal.disabled) return;
         btnSeal.disabled = true;
+
+        if (isDemoMode) {
+          if (audio && audio.playSealSfx) audio.playSealSfx();
+          showToast('🧪 Bulletin Démo scellé (non enregistré en base)');
+          animateVoteSwap(1, () => {
+            votePhase = 'sealed';
+            renderVoteStep();
+          });
+          return;
+        }
+
         btnSeal.textContent = 'Scellement en cours…';
 
         const payload = await submitBallot();
@@ -858,6 +942,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, onVoteSubmit
           return;
         }
 
+        if (audio && audio.playSealSfx) audio.playSealSfx();
         resultsRevealed = await getResultsRevealState();
         if (onVoteSubmitted) onVoteSubmitted();
         showToast('Bulletin officiellement scellé !');
@@ -1023,6 +1108,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, onVoteSubmit
     }
 
     voteStage.innerHTML = `
+      ${renderDemoQuickBarHtml()}
       <div class="vote-question-hero ${qImgUrl ? '' : 'no-media'}">
         <div
           class="vote-q-media ${qImgUrl ? 'has-img' : ''} ${orientCls}"
@@ -1193,14 +1279,19 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, onVoteSubmit
     });
 
     const btnNext = document.getElementById('btn-vote-next');
+    bindDemoQuickBar();
 
     if (isPhotoChoices) {
       const allPhotoChoiceCards = Array.from(voteStage.querySelectorAll('.vote-photo-choice-card'));
       allPhotoChoiceCards.forEach((card) => {
+        card.addEventListener('mouseenter', () => {
+          if (audio && audio.playHoverSfx) audio.playHoverSfx();
+        });
         card.addEventListener('click', () => {
           const picked = Number(card.dataset.choiceIdx);
           userVotes[q.id] = picked;
           saveVotesToStorage();
+          if (audio && audio.playSelectSfx) audio.playSelectSfx();
           allPhotoChoiceCards.forEach((c) => {
             const isMatch = c === card;
             c.classList.toggle('selected', isMatch);
@@ -1239,10 +1330,14 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, onVoteSubmit
     } else {
       const allVoteCards = Array.from(voteStage.querySelectorAll('.vote-nom-card'));
       allVoteCards.forEach((card) => {
+        card.addEventListener('mouseenter', () => {
+          if (audio && audio.playHoverSfx) audio.playHoverSfx();
+        });
         card.addEventListener('click', () => {
           const picked = Number(card.dataset.nomIdx);
           userVotes[q.id] = picked;
           saveVotesToStorage();
+          if (audio && audio.playSelectSfx) audio.playSelectSfx();
           allVoteCards.forEach((c) => {
             const isMatch = c === card;
             c.classList.toggle('selected', isMatch);
@@ -1258,14 +1353,16 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, onVoteSubmit
     }
 
     document.getElementById('btn-vote-prev').addEventListener('click', () => {
+      if (audio && audio.playHoverSfx) audio.playHoverSfx();
       if (currentVoteStep > 0) transitionVoteStep(currentVoteStep - 1, -1);
     });
 
     btnNext.addEventListener('click', () => {
-      if (userVotes[q.id] === undefined) {
+      if (userVotes[q.id] === undefined && !isDemoMode) {
         showToast('Sélectionnez une réponse pour continuer');
         return;
       }
+      if (audio && audio.playConfirmSfx) audio.playConfirmSfx();
       transitionVoteStep(currentVoteStep + 1, 1);
     });
   }
@@ -1285,6 +1382,26 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, onVoteSubmit
   }
 
   async function open(options = {}) {
+    isDemoMode = Boolean(options && options.demo);
+    if (audio && audio.ensureMenuMusic) {
+      audio.ensureMenuMusic();
+    }
+
+    if (isDemoMode) {
+      activeVoter = { id: 'demo', name: 'MODE DÉMO' };
+      blockedVoter = null;
+      clearVotesMemory();
+      currentVoteStep = typeof options.startStep === 'number' ? options.startStep : 0;
+      showingChapterId = null;
+      votePhase = 'voting';
+      voteOverlay.classList.add('open');
+      voteOverlay.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('modal-open');
+      dismissVoteIntro();
+      showToast('🧪 Mode Démo Vote actif (aucun enregistrement Supabase)');
+      return;
+    }
+
     if (options && options.invitedVoterKey) {
       invitedVoterKey = options.invitedVoterKey;
     }
@@ -1363,6 +1480,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, onVoteSubmit
 
   function close() {
     closeProofModal();
+    isDemoMode = false;
     activeQuestionId = null;
     if (voteIntroTimer) clearTimeout(voteIntroTimer);
     voteOverlay.classList.remove('open');

@@ -1298,3 +1298,57 @@
   margin-top: 0;
   padding: 14px 30px;
 }
+
+
+/* Barre Bac à sable Mode Démo dans l'écran des votes */
+.vote-demo-bar {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.14), rgba(14, 13, 11, 0.92));
+}
+
+.vote-demo-badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--champagne);
+}
+
+.vote-demo-jumps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vote-demo-jump-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.34);
+  background: rgba(10, 9, 8, 0.78);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--ivory);
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.vote-demo-jump-btn:hover {
+  border-color: var(--champagne);
+  background: rgba(212, 175, 55, 0.22);
+  color: #fff8e6;
+}
+
+.vote-demo-jump-btn.is-gold {
+  border-color: var(--champagne);
+  background: rgba(212, 175, 55, 0.25);
+  color: var(--champagne);
+}

@@ -47,7 +47,7 @@ function formatDisplayName(rawName = '') {
     .replace(/(^|[\s-])([a-zà-öø-ÿ])/g, (m, sep, chr) => sep + chr.toUpperCase());
 }
 
-export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChanged, onLaunchCeremony }) {
+export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChanged, onLaunchCeremony, onLaunchDemoVote }) {
   let authModalEl = null;
   let adminOverlayEl = null;
   let publicResultsEl = null;
@@ -497,6 +497,12 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
             <span class="admin-db-pill ${sbLive ? 'is-live' : 'is-local'}" title="${sbLive ? 'Base Supabase active' : 'Mode localStorage (renseignez SUPABASE_URL et SUPABASE_ANON_KEY dans js/engine/supabase.js)'}">
               ${sbLive ? '🟢 Supabase Live' : '🟡 Mode Local'}
             </span>
+            <button type="button" id="btn-admin-launch-demo-vote" class="btn-gold-sm" title="Tester les 92 questions & duels sans modifier Supabase">
+              🧪 Vote Démo
+            </button>
+            <button type="button" id="btn-admin-launch-demo-ceremony" class="btn-gold-sm" title="Tester la Cérémonie & Finale avec votes simulés">
+              🎭 Cérémonie Démo
+            </button>
             <button type="button" id="btn-admin-launch-ceremony" class="btn-passer-vote" style="padding:8px 16px;font-size:10px;">
               <span>Lancer la Cérémonie 🏆</span>
             </button>
@@ -572,6 +578,12 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
     `;
 
     // Bindings
+    document.getElementById('btn-admin-launch-demo-vote')?.addEventListener('click', () => {
+      if (onLaunchDemoVote) onLaunchDemoVote();
+    });
+    document.getElementById('btn-admin-launch-demo-ceremony')?.addEventListener('click', () => {
+      if (onLaunchCeremony) onLaunchCeremony({ demo: true, startAtFinale: false });
+    });
     document.getElementById('btn-admin-launch-ceremony')?.addEventListener('click', () => {
       if (onLaunchCeremony) onLaunchCeremony({ demo: false });
     });

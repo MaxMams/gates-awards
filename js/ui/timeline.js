@@ -1,5 +1,6 @@
 /* =========================================================================
-   UI TIMELINE — SCROLL 740vh, CHORÉGRAPHIE 4 ACTES, MODE CINÉMA & COMPTEUR
+   UI TIMELINE — SCROLL 740vh, MODE CINÉMA OBLIGATOIRE AU 1ER LANCEMENT
+   Verrouillage scroll -> Clic 🎬 Mode Cinéma -> Crossfade vers Musique Menu
    ========================================================================= */
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -10,6 +11,7 @@ const smoothstep = (e0, e1, x) => {
 };
 
 const TARGET_DATE = new Date('2026-12-31T23:59:59+01:00').getTime();
+const CINEMA_DONE_SESSION_KEY = 'gates_awards_2026_cinema_done_v1';
 
 const BRIDGE_WINDOWS = [
   { start: 0.115, peakIn: 0.140, peakOut: 0.190, end: 0.215 },
@@ -51,6 +53,7 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
 
   const btnBrand = document.getElementById('btn-brand');
   const btnHeroCinema = document.getElementById('btn-hero-cinema');
+  const btnSkipIntro = document.getElementById('btn-skip-intro');
   const btnNavCinema = document.getElementById('btn-nav-cinema');
   const navCinemaIcon = document.getElementById('nav-cinema-icon');
   const navCinemaLabel = document.getElementById('nav-cinema-label');
@@ -62,12 +65,59 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
   let curProgress = 0;
   let prevProgress = 0;
   let cinemaPlaying = false;
+  let scrollLocked = false;
+  let menuMusicTriggered = false;
   let lastCinemaScrollY = 0;
   let lastCinemaScrollAt = 0;
   let boomArmed = true;
   let boomVal = 0;
   let lastChapterIdx = 0;
   let lastTime = performance.now();
+
+  function hasCompletedCinemaSession() {
+    try {
+      return sessionStorage.getItem(CINEMA_DONE_SESSION_KEY) === '1';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function markCinemaSessionDone() {
+    try {
+      sessionStorage.setItem(CINEMA_DONE_SESSION_KEY, '1');
+    } catch (_) {}
+  }
+
+  function hasDevBypassParam() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('demo') === '1' || params.get('admin') === '1' || Boolean(params.get('voter'));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function lockScroll() {
+    scrollLocked = true;
+    document.documentElement.classList.add('cinema-scroll-locked');
+    document.body.classList.add('cinema-scroll-locked');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function unlockScroll(syncToCurrentProgress = false) {
+    if (!scrollLocked) return;
+    scrollLocked = false;
+    document.documentElement.classList.remove('cinema-scroll-locked');
+    document.body.classList.remove('cinema-scroll-locked');
+    if (syncToCurrentProgress) {
+      requestAnimationFrame(() => {
+        const y = Math.round(clamp(targetProgress, 0, 1) * getMaxScroll());
+        lastCinemaScrollY = y;
+        lastCinemaScrollAt = performance.now();
+        window.scrollTo({ top: y, behavior: 'auto' });
+      });
+    }
+  }
 
   function getMaxScroll() {
     const track = document.getElementById('scroll-track');
@@ -76,11 +126,31 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
   }
 
   function syncScrollTarget() {
+    if (scrollLocked) return;
     targetProgress = clamp(window.scrollY / getMaxScroll(), 0, 1);
+  }
+
+  function completeCinemaExperience() {
+    cinemaPlaying = false;
+    markCinemaSessionDone();
+    if (btnNavCinema) btnNavCinema.classList.remove('is-active');
+    if (navCinemaIcon) navCinemaIcon.textContent = '▶';
+    if (navCinemaLabel) navCinemaLabel.textContent = 'Cinéma';
+
+    targetProgress = 0.995;
+    curProgress = 0.995;
+    unlockScroll(true);
+
+    if (!menuMusicTriggered && audio && audio.transitionToMenuMusic) {
+      menuMusicTriggered = true;
+      audio.transitionToMenuMusic(1500);
+    }
   }
 
   function stopCinemaMode(notify = false) {
     if (!cinemaPlaying) return;
+    // Pendant le 1er visionnage obligatoire, on empêche l'interruption accidentelle
+    if (scrollLocked) return;
     cinemaPlaying = false;
     if (btnNavCinema) btnNavCinema.classList.remove('is-active');
     if (navCinemaIcon) navCinemaIcon.textContent = '▶';
@@ -89,14 +159,15 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
   }
 
   function startCinemaMode() {
-    if (curProgress > 0.90) {
+    menuMusicTriggered = false;
+    if (curProgress > 0.90 || scrollLocked) {
       curProgress = 0;
       targetProgress = 0;
       prevProgress = 0;
       boomArmed = true;
       lastCinemaScrollY = 0;
       lastCinemaScrollAt = performance.now();
-      window.scrollTo({ top: 0, behavior: 'auto' });
+      if (!scrollLocked) window.scrollTo({ top: 0, behavior: 'auto' });
     } else {
       lastCinemaScrollY = Math.round(window.scrollY);
       lastCinemaScrollAt = performance.now();
@@ -104,19 +175,46 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
     cinemaPlaying = true;
     if (btnNavCinema) btnNavCinema.classList.add('is-active');
     if (navCinemaIcon) navCinemaIcon.textContent = '❚❚';
-    if (navCinemaLabel) navCinemaLabel.textContent = 'Pause';
-    showToast('Mode Cinéma lancé');
+    if (navCinemaLabel) navCinemaLabel.textContent = 'En cours';
+
+    if (audio && audio.startCinemaMusic) {
+      audio.startCinemaMusic();
+    }
+    showToast('🎬 Mode Cinéma lancé');
+  }
+
+  function skipIntroToHub() {
+    cinemaPlaying = false;
+    markCinemaSessionDone();
+    targetProgress = 0.985;
+    curProgress = 0.985;
+    prevProgress = 0.985;
+    boomArmed = false;
+    unlockScroll(true);
+    updateScene(curProgress);
+    if (audio && audio.ensureMenuMusic) {
+      menuMusicTriggered = true;
+      audio.ensureMenuMusic();
+    }
   }
 
   function jumpToProgress(p) {
+    if (scrollLocked) {
+      showToast('🎬 Lancez le Mode Cinéma pour entrer dans la cérémonie');
+      return;
+    }
     stopCinemaMode(false);
     targetProgress = clamp(p, 0, 1);
     window.scrollTo({ top: targetProgress * getMaxScroll(), behavior: 'smooth' });
   }
 
   function replayIntro() {
+    if (scrollLocked) {
+      startCinemaMode();
+      return;
+    }
     jumpToProgress(0);
-    setTimeout(() => startCinemaMode(), 450);
+    setTimeout(() => startCinemaMode(), 420);
   }
 
   function updateCountdown() {
@@ -205,12 +303,16 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
 
     const uTension = smoothstep(0.725, 0.775, p) * (1 - smoothstep(0.848, 0.875, p));
 
-    // Onde de choc BOOM 2026
+    // Onde de choc BOOM 2026 + crossfade musical vers Menu en boucle (1.5s)
     if (p >= 0.855 && boomArmed) {
       boomArmed = false;
       boomVal = 1.0;
       webgl.triggerDustBurst();
       audio.playBoomBassDrop();
+      if (cinemaPlaying && !menuMusicTriggered && audio && audio.transitionToMenuMusic) {
+        menuMusicTriggered = true;
+        audio.transitionToMenuMusic(1500);
+      }
     } else if (p < 0.78) {
       boomArmed = true;
     }
@@ -273,14 +375,19 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
       else speed = 0.068;
 
       targetProgress = clamp(targetProgress + speed * dt, 0, 1);
-      const desiredY = Math.round(targetProgress * getMaxScroll());
-      if (desiredY !== lastCinemaScrollY) {
-        lastCinemaScrollY = desiredY;
-        lastCinemaScrollAt = nowMs;
-        window.scrollTo({ top: desiredY, behavior: 'auto' });
+
+      if (!scrollLocked) {
+        const desiredY = Math.round(targetProgress * getMaxScroll());
+        if (desiredY !== lastCinemaScrollY) {
+          lastCinemaScrollY = desiredY;
+          lastCinemaScrollAt = nowMs;
+          window.scrollTo({ top: desiredY, behavior: 'auto' });
+        }
       }
 
-      if (targetProgress >= 0.995) stopCinemaMode(false);
+      if (targetProgress >= 0.992) {
+        completeCinemaExperience();
+      }
     }
 
     const smoothRate = prefersReduced ? 40 : 8.5;
@@ -309,7 +416,28 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
   }
 
   function init() {
+    // 1. Verrouillage obligatoire du scroll au premier lancement de la session
+    const showSkipLink = hasDevBypassParam();
+    if (btnSkipIntro) {
+      btnSkipIntro.classList.toggle('is-hidden', !showSkipLink);
+      btnSkipIntro.addEventListener('click', skipIntroToHub);
+    }
+
+    // Si lien direct ?voter=... ou ?admin=1 : déverrouille sans bloquer l'action directe
+    const params = new URLSearchParams(window.location.search);
+    const isDirectAdminOrVoter = params.get('admin') === '1' || Boolean(params.get('voter'));
+
+    if (!hasCompletedCinemaSession() && !isDirectAdminOrVoter) {
+      lockScroll();
+    } else if (isDirectAdminOrVoter) {
+      markCinemaSessionDone();
+    }
+
     window.addEventListener('scroll', () => {
+      if (scrollLocked) {
+        if (window.scrollY !== 0) window.scrollTo({ top: 0, behavior: 'auto' });
+        return;
+      }
       if (cinemaPlaying) {
         const now = performance.now();
         if (now - lastCinemaScrollAt > 250 && Math.abs(window.scrollY - lastCinemaScrollY) > 90) {
@@ -321,20 +449,46 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
       syncScrollTarget();
     }, { passive: true });
 
-    window.addEventListener('wheel', () => {
+    // Blocage strict wheel / touchmove tant que le Mode Cinéma obligatoire n'est pas terminé
+    window.addEventListener('wheel', (e) => {
+      if (scrollLocked) {
+        // Autorise le scroll à l'intérieur d'une modale ou de l'overlay vote/admin si ouvert (ex. Mode Démo)
+        if (e.target && e.target.closest && e.target.closest('.vote-overlay.open, .admin-overlay.open, .ceremony-overlay.open, .modal-backdrop.open')) {
+          return;
+        }
+        e.preventDefault();
+        return;
+      }
       if (cinemaPlaying) stopCinemaMode(false);
-    }, { passive: true });
+    }, { passive: false });
 
-    window.addEventListener('touchmove', () => {
+    window.addEventListener('touchmove', (e) => {
+      if (scrollLocked) {
+        if (e.target && e.target.closest && e.target.closest('.vote-overlay.open, .admin-overlay.open, .ceremony-overlay.open, .modal-backdrop.open')) {
+          return;
+        }
+        e.preventDefault();
+        return;
+      }
       if (cinemaPlaying) stopCinemaMode(false);
-    }, { passive: true });
+    }, { passive: false });
+
+    window.addEventListener('keydown', (e) => {
+      if (!scrollLocked) return;
+      if (document.querySelector('.vote-overlay.open, .admin-overlay.open, .ceremony-overlay.open, .modal-backdrop.open')) {
+        return;
+      }
+      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Space', ' ', 'Home', 'End'].includes(e.key)) {
+        e.preventDefault();
+      }
+    });
 
     if (btnBrand) btnBrand.addEventListener('click', () => jumpToProgress(0));
     if (btnReplayIntro) btnReplayIntro.addEventListener('click', replayIntro);
     if (btnHeroCinema) btnHeroCinema.addEventListener('click', startCinemaMode);
     if (btnNavCinema) {
       btnNavCinema.addEventListener('click', () => {
-        if (cinemaPlaying) stopCinemaMode(true);
+        if (cinemaPlaying && !scrollLocked) stopCinemaMode(true);
         else startCinemaMode();
       });
     }
@@ -350,7 +504,7 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
     resize();
     updateCountdown();
     setInterval(updateCountdown, 1000);
-    syncScrollTarget();
+    if (!scrollLocked) syncScrollTarget();
     curProgress = targetProgress;
     prevProgress = curProgress;
     updateScene(curProgress);
@@ -364,7 +518,10 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
     jumpToProgress,
     startCinemaMode,
     stopCinemaMode,
+    skipIntroToHub,
+    unlockScroll,
     replayIntro,
+    isScrollLocked: () => scrollLocked,
     getProgress: () => curProgress,
     isAct4Interactive: () => Boolean(act4El && act4El.classList.contains('interactive'))
   };

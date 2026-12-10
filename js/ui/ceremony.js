@@ -1102,6 +1102,10 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     document.getElementById('btn-cer-footer-confetti')?.addEventListener('click', launchGoldenConfetti);
 
     const toggleDemo = () => {
+      if (isDemoMode && !isAdminAuthenticated()) {
+        if (showToast) showToast('🔒 Les vrais résultats sont réservés à l’organisateur.');
+        return;
+      }
       isDemoMode = !isDemoMode;
       recomputeResults();
       stagePhase = 'suspense';
@@ -1159,20 +1163,25 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     }
   }
 
-  async function open({ demo = false, startIndex = 0 } = {}) {
-    if (!isAdminAuthenticated()) {
-      if (showToast) showToast('🔒 La Cérémonie est verrouillée pour le moment.');
+  async function open({ demo = false, startIndex = 0, startAtFinale = false } = {}) {
+    const wantsDemo = Boolean(demo);
+    // Les vrais résultats (demo: false) restent strictement verrouillés à l'Admin ;
+    // seul le Mode Démo (votes 100 % simulés, zéro accès aux vrais bulletins) est librement testable.
+    if (!wantsDemo && !isAdminAuthenticated()) {
+      if (showToast) showToast('🔒 La Cérémonie officielle est verrouillée jusqu’au jour J.');
       return;
     }
     clearCountdown();
     stopConfetti();
-    isDemoMode = Boolean(demo);
-    currentIndex = Math.max(0, Math.min(FINALE_INDEX, startIndex));
+    isDemoMode = wantsDemo;
+    currentIndex = startAtFinale
+      ? FINALE_INDEX
+      : Math.max(0, Math.min(FINALE_INDEX, startIndex));
     stagePhase = 'suspense';
     finaleStep = -1;
     finaleSubPhase = 'mystery';
 
-    liveVotes = await fetchAllVotes();
+    liveVotes = wantsDemo ? [] : await fetchAllVotes();
     recomputeResults();
 
     const overlay = ensureOverlay();
@@ -1233,13 +1242,15 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       }
     });
 
-    // Accès direct via ?ceremonie=1 ou ?ceremonie=demo (réservé à l'organisateur connecté)
+    // Accès direct via ?ceremonie=1 (réservé Admin) ou ?ceremonie=demo (simulation libre sans vrais votes)
     try {
       const params = new URLSearchParams(window.location.search);
       const cerParam = params.get('ceremonie');
-      if (cerParam === '1' || cerParam === 'true' || cerParam === 'demo') {
+      if (cerParam === 'demo') {
+        setTimeout(() => open({ demo: true }), 350);
+      } else if (cerParam === '1' || cerParam === 'true') {
         if (isAdminAuthenticated()) {
-          setTimeout(() => open({ demo: cerParam === 'demo' }), 350);
+          setTimeout(() => open({ demo: false }), 350);
         } else {
           if (showToast) showToast('🔒 La Cérémonie est verrouillée jusqu’au jour J.');
         }
