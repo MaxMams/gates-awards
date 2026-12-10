@@ -1383,9 +1383,9 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
 
   async function open(options = {}) {
     isDemoMode = Boolean(options && options.demo);
-    // Coupe proprement la musique de fond menu.mp3 (fade-out 0.8s + pause + reset) dès le passage au vote
-    if (audio && audio.stopMenuMusic) {
-      audio.stopMenuMusic(800);
+    // Passe strictement sur l'état audio 'VOTE' (fade-out 0.6s + pause des musiques, SFX UI conservés)
+    if (audio && audio.setAudioScene) {
+      audio.setAudioScene('VOTE');
     }
 
     if (isDemoMode) {
@@ -1488,6 +1488,10 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
     voteOverlay.setAttribute('aria-hidden', 'true');
     if (!document.querySelector('.modal-backdrop.open')) {
       document.body.classList.remove('modal-open');
+    }
+    // Retour vers l'accueil / Menu -> relance automatiquement menu.mp3 en fondu doux
+    if (audio && audio.setAudioScene) {
+      audio.setAudioScene('MENU');
     }
   }
 

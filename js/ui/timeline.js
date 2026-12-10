@@ -141,9 +141,9 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
     curProgress = 0.995;
     unlockScroll(true);
 
-    if (!menuMusicTriggered && audio && audio.transitionToMenuMusic) {
+    if (audio && audio.setAudioScene) {
       menuMusicTriggered = true;
-      audio.transitionToMenuMusic(1500);
+      audio.setAudioScene('MENU');
     }
   }
 
@@ -177,8 +177,8 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
     if (navCinemaIcon) navCinemaIcon.textContent = '❚❚';
     if (navCinemaLabel) navCinemaLabel.textContent = 'En cours';
 
-    if (audio && audio.startCinemaMusic) {
-      audio.startCinemaMusic();
+    if (audio && audio.setAudioScene) {
+      audio.setAudioScene('CINEMA', { restart: true });
     }
     showToast('🎬 Mode Cinéma lancé');
   }
@@ -192,9 +192,9 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
     boomArmed = false;
     unlockScroll(true);
     updateScene(curProgress);
-    if (audio && audio.ensureMenuMusic) {
+    if (audio && audio.setAudioScene) {
       menuMusicTriggered = true;
-      audio.ensureMenuMusic();
+      audio.setAudioScene('MENU');
     }
   }
 
@@ -328,18 +328,33 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
 
     const uTension = smoothstep(0.725, 0.775, p) * (1 - smoothstep(0.848, 0.875, p));
 
-    // Onde de choc BOOM 2026 + crossfade musical vers Menu en boucle (1.5s)
+    // Onde de choc BOOM 2026 + impact doré cinématographique -> relais musique Menu
     if (p >= 0.855 && boomArmed) {
       boomArmed = false;
       boomVal = 1.0;
       webgl.triggerDustBurst();
-      audio.playBoomBassDrop();
-      if (cinemaPlaying && !menuMusicTriggered && audio && audio.transitionToMenuMusic) {
+      if (audio && audio.playTransitionBoomSfx) {
+        audio.playTransitionBoomSfx();
+      }
+      if (audio && audio.setAudioScene && !overlayBlocking) {
         menuMusicTriggered = true;
-        audio.transitionToMenuMusic(1500);
+        audio.setAudioScene('MENU');
       }
     } else if (p < 0.78) {
       boomArmed = true;
+    }
+
+    // Synchronisation automatique par Scroll (après déverrouillage) : Zéro faux raccord Cinéma <-> Menu
+    // Ne jamais écraser l'état 'VOTE' pendant l'ouverture/affichage de l'espace de vote
+    if (!scrollLocked && !overlayBlocking && audio && audio.isUnlocked && audio.isUnlocked() && audio.setAudioScene) {
+      const curScene = audio.getScene ? audio.getScene() : null;
+      if (curScene !== 'VOTE') {
+        if (p >= 0.84 && curScene !== 'MENU') {
+          audio.setAudioScene('MENU');
+        } else if (p < 0.80 && curScene === 'MENU') {
+          audio.setAudioScene('CINEMA');
+        }
+      }
     }
 
     // 5. Acte IV — BOOM : La Cérémonie 2026

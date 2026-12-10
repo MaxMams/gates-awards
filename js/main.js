@@ -29,6 +29,7 @@ function bootstrap() {
     audioLabel: document.getElementById('audio-label'),
     showToast
   });
+  window.__gatesAudio = audio;
 
   const modals = createModalsManager({
     onReplayIntro: () => timeline && timeline.replayIntro(),
@@ -109,7 +110,7 @@ function bootstrap() {
     if (timeline && timeline.isScrollLocked()) {
       timeline.skipIntroToHub();
     }
-    audio.stopMenuMusic(800);
+    audio.setAudioScene('VOTE');
     vote.open({ demo: true, skipIntro: true });
   });
 
