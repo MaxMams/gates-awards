@@ -259,8 +259,12 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
     act1BridgeEl.style.opacity = bridgeMax > 0.001 ? '1' : '0';
     act1BridgeEl.style.visibility = bridgeMax > 0.001 ? 'visible' : 'hidden';
 
-    // 3. Acte II — La Mémoire des Champions (2023, 2024, 2025)
+    // 3. Acte II — La Mémoire des Champions (2023 Mateo SON, 2024 Mathias MUET, 2025 Yohann SON)
     let act2Max = 0;
+    let talkingArchiveActive = false;
+    const globalMuted = Boolean(audio && audio.isMuted && audio.isMuted());
+    const overlayBlocking = Boolean((vote && vote.isOpen && vote.isOpen()) || (modals && modals.isLightboxOpen && modals.isLightboxOpen()));
+
     ARCHIVE_WINDOWS.forEach((w, idx) => {
       const slide = archiveSlides[idx];
       if (!slide) return;
@@ -275,13 +279,34 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
 
       const vid = slide.querySelector('.archive-video');
       if (vid && videoState[w.year] && videoState[w.year].loaded) {
-        if (v > 0.28) {
-          if (vid.paused) vid.play().catch(() => {});
+        const isVisible = v > 0.28 && !overlayBlocking;
+        // Règles exactes : Mateo (2023) & Yohann (2025) SON ACTIVÉ quand visible ; Mathias (2024) TOUJOURS MUET
+        const shouldHaveSound = isVisible && (w.year === '2023' || w.year === '2025') && !globalMuted;
+
+        if (isVisible) {
+          vid.muted = !shouldHaveSound;
+          if (shouldHaveSound) {
+            vid.volume = 1.0;
+            talkingArchiveActive = true;
+          }
+          if (vid.paused) {
+            vid.play().catch(() => {
+              // Fallback navigateur si l'autoplay avec son n'est pas encore débloqué
+              vid.muted = true;
+              vid.play().catch(() => {});
+            });
+          }
         } else {
+          vid.muted = true;
           if (!vid.paused) vid.pause();
         }
       }
     });
+
+    if (audio && audio.setDucked) {
+      audio.setDucked(talkingArchiveActive);
+    }
+
     act2El.style.opacity = act2Max > 0.001 ? '1' : '0';
     act2El.style.visibility = act2Max > 0.001 ? 'visible' : 'hidden';
     act2El.classList.toggle('interactive', act2Max > 0.45);
@@ -362,6 +387,15 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
 
     // Mise en veille du fond WebGL/particules quand votes ou lightbox couvrent l'écran
     if (vote.isOpen() || modals.isLightboxOpen()) {
+      // Coupe immédiatement les vidéos d'archives si une modale / espace vote est ouvert
+      archiveSlides.forEach((slide) => {
+        const vid = slide.querySelector('.archive-video');
+        if (vid && !vid.paused) {
+          vid.muted = true;
+          vid.pause();
+        }
+      });
+      if (audio && audio.setDucked) audio.setDucked(false);
       requestAnimationFrame(tick);
       return;
     }
@@ -508,6 +542,10 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
     curProgress = targetProgress;
     prevProgress = curProgress;
     updateScene(curProgress);
+
+    window.addEventListener('gates-audio-mute-change', () => {
+      updateScene(curProgress);
+    });
 
     window.addEventListener('resize', resize, { passive: true });
     requestAnimationFrame(tick);

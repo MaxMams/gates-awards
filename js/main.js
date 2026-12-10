@@ -43,6 +43,7 @@ function bootstrap() {
   carousel = createCarousel({
     openModal: modals.openModal,
     showToast,
+    audio,
     isAct4Interactive: () => Boolean(timeline && timeline.isAct4Interactive()),
     onPhotoUpdated: () => vote && vote.refreshIfOpen()
   });
@@ -108,7 +109,7 @@ function bootstrap() {
     if (timeline && timeline.isScrollLocked()) {
       timeline.skipIntroToHub();
     }
-    audio.ensureMenuMusic();
+    audio.stopMenuMusic(800);
     vote.open({ demo: true, skipIntro: true });
   });
 

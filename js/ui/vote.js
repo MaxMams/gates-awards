@@ -1383,8 +1383,9 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
 
   async function open(options = {}) {
     isDemoMode = Boolean(options && options.demo);
-    if (audio && audio.ensureMenuMusic) {
-      audio.ensureMenuMusic();
+    // Coupe proprement la musique de fond menu.mp3 (fade-out 0.8s + pause + reset) dès le passage au vote
+    if (audio && audio.stopMenuMusic) {
+      audio.stopMenuMusic(800);
     }
 
     if (isDemoMode) {

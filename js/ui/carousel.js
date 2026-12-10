@@ -7,7 +7,7 @@ import { savePhotoToDB, restoreNomineePhotos } from '../engine/storage.js';
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
-export function createCarousel({ openModal, showToast, isAct4Interactive, onPhotoUpdated }) {
+export function createCarousel({ openModal, showToast, isAct4Interactive, onPhotoUpdated, audio }) {
   const carouselStage = document.getElementById('nominee-carousel');
   const carActiveName = document.getElementById('car-active-name');
   const carActiveSub = document.getElementById('car-active-sub');
@@ -129,6 +129,7 @@ export function createCarousel({ openModal, showToast, isAct4Interactive, onPhot
 
   function step(delta) {
     carouselIdx = (carouselIdx + delta + NOMINEES.length) % NOMINEES.length;
+    if (audio && audio.playSelectSfx) audio.playSelectSfx();
     updateLayout();
   }
 
@@ -203,6 +204,7 @@ export function createCarousel({ openModal, showToast, isAct4Interactive, onPhot
   }
 
   function stepDossier(delta) {
+    if (audio && audio.playSelectSfx) audio.playSelectSfx();
     openDossier(activeDossierIdx + delta);
   }
 
@@ -242,8 +244,14 @@ export function createCarousel({ openModal, showToast, isAct4Interactive, onPhot
         </div>
       `;
 
+      card.addEventListener('mouseenter', () => {
+        if (!isAct4Interactive()) return;
+        if (audio && audio.playHoverSfx) audio.playHoverSfx();
+      });
+
       card.addEventListener('click', () => {
         if (!isAct4Interactive() || draggedEnough) return;
+        if (audio && audio.playSelectSfx) audio.playSelectSfx();
         if (i === carouselIdx) {
           openDossier(i);
         } else {

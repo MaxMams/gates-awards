@@ -1,24 +1,29 @@
 /* =========================================================================
    CONTRÔLEUR AUDIO & SFX — LES GÂTÉS AWARDS 2026
-   • Musique 1 : ./assets/audio/cinema.mp3 (Mode Cinéma 0:10 -> 0:55)
-   • Musique 2 : ./assets/audio/menu.mp3 (Boucle douce Menu & Votes, crossfade 1.5s)
-   • Bruitages UI (Web Audio API) : survol/sélection, validation, scellement
+   • Musique 1 : ./assets/audio/cinema.mp3 (Mode Cinéma 0:10 -> 0:55, vol 1.0)
+   • Musique 2 : ./assets/audio/menu.mp3 (Boucle Menu, vol 0.60, crossfade 1.5s)
+   • Auto-ducking doux (vol 0.05) quand Mateo 2023 ou Yohann 2025 parle
+   • Coupure propre (fade-out 0.8s + pause + reset) dès le passage au vote
+   • Bruitages UI (Web Audio API) : survol/sélection cartes, validation, scellement
    • Bouton flottant discret 🔊 / 🔇 + pause automatique onglet arrière-plan
    ========================================================================= */
 
 const CINEMA_TRACK_URL = './assets/audio/cinema.mp3';
 const MENU_TRACK_URL = './assets/audio/menu.mp3';
 
-const CINEMA_TARGET_VOL = 0.72;
-const MENU_TARGET_VOL = 0.35;
+const CINEMA_TARGET_VOL = 1.0;
+const MENU_TARGET_VOL = 0.60;
+const DUCKED_VOL = 0.05;
 
 export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
   let ctx = null;
   let muted = false;
   let audioUnlocked = false;
   let currentTrack = 'none'; // 'none' | 'cinema' | 'menu'
+  let ducked = false;
   let wasPlayingBeforeHide = false;
   let fadeRaf = null;
+  let duckRaf = null;
   let lastHoverAt = 0;
 
   // Pistes HTML5 Audio préchargées proprement
@@ -33,6 +38,14 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
   menuAudio.volume = 0;
 
   let floatingBtn = null;
+
+  function getTargetVolFor(track) {
+    if (muted) return 0;
+    if (ducked) return DUCKED_VOL;
+    if (track === 'cinema') return CINEMA_TARGET_VOL;
+    if (track === 'menu') return MENU_TARGET_VOL;
+    return 0;
+  }
 
   function ensureAudioContext() {
     if (!ctx) {
@@ -51,6 +64,13 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     if (fadeRaf) {
       cancelAnimationFrame(fadeRaf);
       fadeRaf = null;
+    }
+  }
+
+  function cancelDuck() {
+    if (duckRaf) {
+      cancelAnimationFrame(duckRaf);
+      duckRaf = null;
     }
   }
 
@@ -102,15 +122,50 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     return floatingBtn;
   }
 
-  /* --- Gestion des musiques (Cinéma + Crossfade vers Menu en boucle) --- */
+  /* --- Auto-ducking doux pour les vidéos d'archives (Mateo 2023 & Yohann 2025) --- */
+
+  function setDucked(shouldDuck) {
+    const next = Boolean(shouldDuck);
+    if (next === ducked) return;
+    ducked = next;
+
+    if (muted || currentTrack === 'none' || fadeRaf) return;
+    const activeEl = currentTrack === 'cinema' ? cinemaAudio : menuAudio;
+    if (!activeEl || activeEl.paused) return;
+
+    cancelDuck();
+    const fromVol = activeEl.volume;
+    const toVol = getTargetVolFor(currentTrack);
+    const startTs = performance.now();
+    const duration = next ? 420 : 680;
+
+    const step = (now) => {
+      if (muted || fadeRaf || currentTrack === 'none') {
+        duckRaf = null;
+        return;
+      }
+      const t = Math.min(1, (now - startTs) / duration);
+      const ease = 0.5 - 0.5 * Math.cos(Math.PI * t);
+      activeEl.volume = Math.max(0, Math.min(1, fromVol + (toVol - fromVol) * ease));
+      if (t < 1) {
+        duckRaf = requestAnimationFrame(step);
+      } else {
+        duckRaf = null;
+        activeEl.volume = toVol;
+      }
+    };
+    duckRaf = requestAnimationFrame(step);
+  }
+
+  /* --- Gestion des musiques (Cinéma + Crossfade Menu + Stop sur Vote) --- */
 
   function startCinemaMusic() {
     audioUnlocked = true;
     ensureAudioContext();
     cancelFade();
+    cancelDuck();
     currentTrack = 'cinema';
 
-    // Stoppe proprement la musique menu si elle tournait
     try {
       menuAudio.pause();
       menuAudio.volume = 0;
@@ -130,17 +185,18 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
       }
     } catch (_) {}
 
-    // Doux fondu d'entrée 0.6s vers le volume cible
     const startTs = performance.now();
-    const fadeInMs = 600;
+    const fadeInMs = 550;
     const step = (now) => {
       if (muted || currentTrack !== 'cinema') return;
+      const target = getTargetVolFor('cinema');
       const t = Math.min(1, (now - startTs) / fadeInMs);
-      cinemaAudio.volume = Math.min(1, t * CINEMA_TARGET_VOL);
+      cinemaAudio.volume = Math.min(1, t * target);
       if (t < 1) {
         fadeRaf = requestAnimationFrame(step);
       } else {
         fadeRaf = null;
+        cinemaAudio.volume = getTargetVolFor('cinema');
       }
     };
     fadeRaf = requestAnimationFrame(step);
@@ -151,6 +207,7 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     audioUnlocked = true;
     ensureAudioContext();
     cancelFade();
+    cancelDuck();
 
     const wasCinemaPlaying = !cinemaAudio.paused && cinemaAudio.volume > 0.005;
     currentTrack = 'menu';
@@ -164,7 +221,6 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
       return;
     }
 
-    // Démarre menu.mp3 en boucle si pas déjà lancé
     try {
       menuAudio.loop = true;
       if (menuAudio.paused) {
@@ -182,13 +238,13 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     const step = (now) => {
       if (muted || currentTrack !== 'menu') return;
       const t = Math.min(1, (now - startTs) / duration);
-      // Courbe douce equal-power / sinusoïdale
       const ease = 0.5 - 0.5 * Math.cos(Math.PI * t);
+      const targetMenu = getTargetVolFor('menu');
 
       if (wasCinemaPlaying) {
         cinemaAudio.volume = Math.max(0, startCinemaVol * (1 - ease));
       }
-      menuAudio.volume = Math.min(1, startMenuVol + (MENU_TARGET_VOL - startMenuVol) * ease);
+      menuAudio.volume = Math.min(1, startMenuVol + (targetMenu - startMenuVol) * ease);
 
       if (t < 1) {
         fadeRaf = requestAnimationFrame(step);
@@ -199,7 +255,7 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
           cinemaAudio.currentTime = 0;
           cinemaAudio.volume = 0;
         } catch (_) {}
-        menuAudio.volume = MENU_TARGET_VOL;
+        menuAudio.volume = getTargetVolFor('menu');
       }
     };
 
@@ -209,15 +265,73 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
 
   function ensureMenuMusic() {
     if (currentTrack === 'menu' && !menuAudio.paused) {
-      if (!muted) menuAudio.volume = MENU_TARGET_VOL;
+      if (!muted) menuAudio.volume = getTargetVolFor('menu');
       updateUI();
       return;
     }
     transitionToMenuMusic(900);
   }
 
+  /**
+   * Arrête proprement la musique de fond (fade-out 0.8s puis pause + remise à zéro)
+   * utilisé notamment dès l'entrée dans le questionnaire de vote.
+   */
+  function stopMenuMusic(fadeOutMs = 800) {
+    cancelFade();
+    cancelDuck();
+    currentTrack = 'none';
+
+    const startMenuVol = menuAudio.paused ? 0 : menuAudio.volume;
+    const startCinemaVol = cinemaAudio.paused ? 0 : cinemaAudio.volume;
+
+    if (startMenuVol <= 0.002 && startCinemaVol <= 0.002) {
+      try {
+        menuAudio.pause();
+        menuAudio.currentTime = 0;
+        menuAudio.volume = 0;
+        cinemaAudio.pause();
+        cinemaAudio.currentTime = 0;
+        cinemaAudio.volume = 0;
+      } catch (_) {}
+      updateUI();
+      return;
+    }
+
+    const startTs = performance.now();
+    const duration = Math.max(150, fadeOutMs);
+
+    const step = (now) => {
+      if (currentTrack !== 'none') {
+        fadeRaf = null;
+        return;
+      }
+      const t = Math.min(1, (now - startTs) / duration);
+      const ease = 1 - (0.5 - 0.5 * Math.cos(Math.PI * t));
+      if (startMenuVol > 0) menuAudio.volume = Math.max(0, startMenuVol * ease);
+      if (startCinemaVol > 0) cinemaAudio.volume = Math.max(0, startCinemaVol * ease);
+
+      if (t < 1) {
+        fadeRaf = requestAnimationFrame(step);
+      } else {
+        fadeRaf = null;
+        try {
+          menuAudio.pause();
+          menuAudio.currentTime = 0;
+          menuAudio.volume = 0;
+          cinemaAudio.pause();
+          cinemaAudio.currentTime = 0;
+          cinemaAudio.volume = 0;
+        } catch (_) {}
+        updateUI();
+      }
+    };
+
+    fadeRaf = requestAnimationFrame(step);
+  }
+
   function pauseAllMusic() {
     cancelFade();
+    cancelDuck();
     try { cinemaAudio.pause(); } catch (_) {}
     try { menuAudio.pause(); } catch (_) {}
   }
@@ -225,11 +339,11 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
   function resumeCurrentTrack() {
     if (muted || !audioUnlocked) return;
     if (currentTrack === 'cinema') {
-      cinemaAudio.volume = CINEMA_TARGET_VOL;
+      cinemaAudio.volume = getTargetVolFor('cinema');
       cinemaAudio.play().catch(() => {});
     } else if (currentTrack === 'menu') {
       menuAudio.loop = true;
-      menuAudio.volume = MENU_TARGET_VOL;
+      menuAudio.volume = getTargetVolFor('menu');
       menuAudio.play().catch(() => {});
     }
   }
@@ -263,13 +377,11 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
       pauseAllMusic();
       if (showToast) showToast('🔇 Son coupé');
     } else {
-      if (currentTrack === 'none') {
-        currentTrack = 'menu';
-      }
       resumeCurrentTrack();
       playSelectSfx();
       if (showToast) showToast('🔊 Son activé');
     }
+    window.dispatchEvent(new CustomEvent('gates-audio-mute-change', { detail: { muted } }));
     updateUI();
   }
 
@@ -281,9 +393,6 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     return Boolean(ac && ac.state === 'running');
   }
 
-  /**
-   * 1. Survol discret : tick cristallin ultra-léger
-   */
   function playHoverSfx() {
     const nowMs = performance.now();
     if (nowMs - lastHoverAt < 75) return;
@@ -315,9 +424,6 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     osc.stop(now + 0.065);
   }
 
-  /**
-   * 2. Sélection d'une carte / d'un membre : carillon doré cristallin doux
-   */
   function playSelectSfx() {
     audioUnlocked = true;
     if (muted) return;
@@ -328,7 +434,7 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     }
 
     const now = ac.currentTime;
-    const notes = [783.99, 1174.66]; // Sol5 -> Ré6 (quinte lumineuse)
+    const notes = [783.99, 1174.66]; // Sol5 -> Ré6 (carillon doré cristallin)
     notes.forEach((freq, i) => {
       const t0 = now + i * 0.032;
       const osc = ac.createOscillator();
@@ -349,9 +455,6 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     });
   }
 
-  /**
-   * 3. Validation d'un vote / passage à la question suivante : confirmation nette et valorisante
-   */
   function playConfirmSfx() {
     audioUnlocked = true;
     if (muted) return;
@@ -362,7 +465,7 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     }
 
     const now = ac.currentTime;
-    const notes = [587.33, 880.0, 1174.66]; // Ré5 -> La5 -> Ré6
+    const notes = [587.33, 880.0, 1174.66];
     notes.forEach((freq, i) => {
       const t0 = now + i * 0.045;
       const osc = ac.createOscillator();
@@ -383,9 +486,6 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     });
   }
 
-  /**
-   * 4. Scellement final du bulletin : impact solennel tampon + cloche dorée résonante
-   */
   function playSealSfx() {
     audioUnlocked = true;
     if (muted) return;
@@ -397,7 +497,6 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
 
     const now = ac.currentTime;
 
-    // Impact grave feutré (tampon de cire)
     const thump = ac.createOscillator();
     const thumpGain = ac.createGain();
     thump.type = 'sine';
@@ -411,7 +510,6 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     thump.start(now);
     thump.stop(now + 0.48);
 
-    // Cloche dorée harmonique solennelle (Do5, Sol5, Do6, Mi6)
     const partials = [
       { freq: 523.25, gain: 0.075, dur: 1.35 },
       { freq: 783.99, gain: 0.052, dur: 1.15 },
@@ -434,11 +532,8 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     });
   }
 
-  /* --- Compatibilité douce avec les événements de timeline.js --- */
-
   function playChapterSwell(pitchMult = 1) {
     if (!canPlaySfx()) return;
-    // Très subtil quand la musique Cinéma tourne déjà
     const ac = ctx;
     const now = ac.currentTime;
     const osc = ac.createOscillator();
@@ -473,9 +568,7 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     sub.stop(now + 1.2);
   }
 
-  function setFilterCutoff() {
-    // No-op conservé pour compatibilité API timeline.js
-  }
+  function setFilterCutoff() {}
 
   if (btnAudio) {
     btnAudio.addEventListener('click', toggle);
@@ -487,6 +580,8 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     startCinemaMusic,
     transitionToMenuMusic,
     ensureMenuMusic,
+    stopMenuMusic,
+    setDucked,
     pauseAllMusic,
     playHoverSfx,
     playSelectSfx,
@@ -497,6 +592,8 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     setFilterCutoff,
     updateLabel: updateUI,
     isEnabled: () => !muted,
-    isMuted: () => muted
+    isMuted: () => muted,
+    getCurrentTrack: () => currentTrack,
+    isDucked: () => ducked
   };
 }
