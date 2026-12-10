@@ -592,3 +592,10 @@
     animation: none;
   }
 }
+
+/* Cadrage centré sur la photo de Laurianne dans toutes les vignettes (carrées, portraits, rondes) */
+img[src*="LAURIANNE.PNG"],
+img[src*="laurianne" i] {
+  object-fit: cover;
+  object-position: center center !important;
+}

@@ -19,7 +19,8 @@ export const NOMINEE_PHOTO_FILES = {
   calvas: 'CALVAS.PNG',
   simon: 'SIMONUS.PNG',
   maris: 'MARIS.PNG',
-  marilou: 'MARILOU.PNG'
+  marilou: 'MARILOU.PNG',
+  laurianne: 'LAURIANNE.PNG'
 };
 
 export const NOMINEE_PHOTO_ALIASES = {
