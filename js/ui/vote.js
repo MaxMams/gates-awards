@@ -93,6 +93,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
   let sealedVoterIds = new Set();
   let resultsRevealed = false;
   let voteIntroTimer = null;
+  let savedMainScrollY = 0;
   let pendingChoicePhotoId = null;
   let activeProofChoice = null;
   let isDemoMode = false;
@@ -156,34 +157,6 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
     });
   }
 
-  function openQuestionImageLightbox(q, url) {
-    if (!url) return;
-    activeProofChoice = null;
-    const modal = ensureProofModal();
-    const titleEl = document.getElementById('proof-modal-title');
-    const subEl = document.getElementById('proof-modal-sub');
-    const stageEl = document.getElementById('proof-stage');
-
-    stopProofMediaPlayback();
-
-    if (titleEl) titleEl.textContent = q.title || 'Illustration';
-    if (subEl) {
-      subEl.textContent = q.badge || '';
-      subEl.classList.toggle('is-hidden', !q.badge);
-    }
-
-    if (stageEl) {
-      stageEl.className = 'lightbox-proof-stage is-image';
-      stageEl.innerHTML = `
-        <img id="proof-image" class="lightbox-proof-img" src="${url}" alt="${escapeHtml(q.title || 'Illustration')}" />
-      `;
-    }
-
-    modal.classList.add('open');
-    modal.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('modal-open');
-  }
-
   function ensureChoicePhotoInput() {
     if (choicePhotoInputEl) return choicePhotoInputEl;
     const existing = document.getElementById('hidden-choice-photo-input');
@@ -229,6 +202,8 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
       proofModalEl = document.createElement('div');
       proofModalEl.id = 'modal-proof';
       proofModalEl.className = 'modal-backdrop modal-proof';
+      proofModalEl.style.setProperty('display', 'none', 'important');
+      proofModalEl.style.setProperty('pointer-events', 'none', 'important');
       proofModalEl.setAttribute('aria-hidden', 'true');
       proofModalEl.setAttribute('role', 'dialog');
       proofModalEl.setAttribute('aria-modal', 'true');
@@ -266,6 +241,8 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
         if (!proofModalEl.classList.contains('open')) {
           stopProofMediaPlayback();
           activeProofChoice = null;
+          proofModalEl.style.setProperty('display', 'none', 'important');
+          proofModalEl.style.setProperty('pointer-events', 'none', 'important');
         }
       });
       observer.observe(proofModalEl, { attributes: true, attributeFilter: ['class'] });
@@ -284,6 +261,8 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
         el.load();
       } catch (_) {}
     });
+    const stageEl = document.getElementById('proof-stage');
+    if (stageEl) stageEl.innerHTML = '';
   }
 
   function renderProofModalContent(choice) {
@@ -305,10 +284,12 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
 
     stageEl.className = 'lightbox-proof-stage is-video';
     stageEl.innerHTML = `
-      <video id="proof-video" class="lightbox-proof-video" src="${escapeHtml(videoUrl)}" controls autoplay playsinline></video>
+      <video id="proof-video" class="lightbox-proof-video" src="${escapeHtml(videoUrl)}" controls autoplay playsinline webkit-playsinline></video>
     `;
     const vid = document.getElementById('proof-video');
     if (vid) {
+      vid.playsInline = true;
+      vid.setAttribute('webkit-playsinline', '');
       vid.muted = false;
       vid.currentTime = 0;
       vid.play().catch(() => {});
@@ -320,19 +301,32 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
     activeProofChoice = choice;
     const modal = ensureProofModal();
     renderProofModalContent(choice);
+    modal.style.setProperty('display', 'flex', 'important');
+    modal.style.setProperty('pointer-events', 'auto', 'important');
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
     document.body.classList.add('modal-open');
   }
 
   function closeProofModal() {
-    if (!proofModalEl || !proofModalEl.classList.contains('open')) return;
+    if (!proofModalEl) return;
+    const wasOpen = proofModalEl.classList.contains('open');
     stopProofMediaPlayback();
     proofModalEl.classList.remove('open');
     proofModalEl.setAttribute('aria-hidden', 'true');
+    // Force la disparition physique immédiate (aucun conteneur fantôme WebKit / iOS Safari)
+    proofModalEl.style.setProperty('display', 'none', 'important');
+    proofModalEl.style.setProperty('pointer-events', 'none', 'important');
     activeProofChoice = null;
-    if (!document.querySelector('.modal-backdrop.open') && !isOpen()) {
+    if (!document.querySelector('.modal-backdrop.open')) {
       document.body.classList.remove('modal-open');
+    }
+    if (wasOpen) {
+      // Réinitialise explicitement les positions scroll pour supprimer tout décalage fantôme sur mobile
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      if (voteOverlay) voteOverlay.scrollTop = 0;
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
   }
 
@@ -613,7 +607,10 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
 
     setTimeout(() => {
       renderFn();
-      voteOverlay.scrollTo({ top: 0, behavior: 'auto' });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      if (voteOverlay) voteOverlay.scrollTop = 0;
+      window.scrollTo({ top: 0, behavior: 'auto' });
       voteStage.classList.remove(exitCls);
       voteStage.classList.add(enterCls);
       void voteStage.offsetWidth;
@@ -1217,11 +1214,9 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
         <div
           class="vote-q-media ${qImgUrl ? 'has-img' : ''} ${orientCls}"
           data-q-media-id="${escapeHtml(q.id)}"
-          ${qImgUrl ? 'role="button" tabindex="0" aria-label="Agrandir l’illustration"' : ''}
         >
-          <img class="vote-q-img-blur" src="${qImgUrl && qMeta && qMeta.isPortrait ? qImgUrl : ''}" alt="" aria-hidden="true" />
-          <img class="vote-q-img-main" src="${qImgUrl}" alt="${escapeHtml(q.title)}" />
-          <span class="vote-q-zoom-badge" aria-hidden="true">⛶ Agrandir</span>
+          <img class="vote-q-img-blur" src="${qImgUrl && qMeta && qMeta.isPortrait ? qImgUrl : ''}" alt="" aria-hidden="true" draggable="false" />
+          <img class="vote-q-img-main" src="${qImgUrl}" alt="${escapeHtml(q.title)}" draggable="false" />
         </div>
         <div class="vote-q-copy">
           <p class="vote-q-kicker">${escapeHtml(q.badge)}</p>
@@ -1256,26 +1251,8 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
       qMediaMainImg.addEventListener('error', () => {
         if (qMediaEl) {
           qMediaEl.classList.remove('has-img', 'is-portrait', 'is-landscape');
-          qMediaEl.removeAttribute('role');
-          qMediaEl.removeAttribute('tabindex');
         }
         if (qHeroEl) qHeroEl.classList.add('no-media');
-      });
-    }
-
-    if (qMediaEl) {
-      const triggerZoom = () => {
-        const curUrl = questionImages[q.id];
-        if (curUrl && qMediaEl.classList.contains('has-img')) {
-          openQuestionImageLightbox(q, curUrl);
-        }
-      };
-      qMediaEl.addEventListener('click', triggerZoom);
-      qMediaEl.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          triggerZoom();
-        }
       });
     }
 
@@ -1303,9 +1280,6 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
         activeBox.classList.toggle('is-portrait', meta.isPortrait);
         activeBox.classList.toggle('is-landscape', !meta.isPortrait);
         activeBox.classList.add('has-img');
-        activeBox.setAttribute('role', 'button');
-        activeBox.setAttribute('tabindex', '0');
-        activeBox.setAttribute('aria-label', 'Agrandir l’illustration');
         if (hero) hero.classList.remove('no-media');
       }
     };
@@ -1520,6 +1494,28 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
     });
   }
 
+  function activateNativeVoteScroll() {
+    savedMainScrollY = window.scrollY || document.documentElement.scrollTop || 0;
+    document.documentElement.classList.add('vote-active');
+    document.body.classList.add('vote-active');
+    document.body.classList.remove('modal-open');
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+    if (voteOverlay) voteOverlay.scrollTop = 0;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function deactivateNativeVoteScroll() {
+    document.documentElement.classList.remove('vote-active');
+    document.body.classList.remove('vote-active');
+    if (!document.querySelector('.modal-backdrop.open')) {
+      document.body.classList.remove('modal-open');
+    }
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: savedMainScrollY, behavior: 'auto' });
+    });
+  }
+
   async function open(options = {}) {
     isDemoMode = Boolean(options && options.demo);
     // Passe strictement sur l'état audio 'VOTE' (fade-out 0.6s + pause des musiques, SFX UI conservés)
@@ -1536,7 +1532,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
       votePhase = 'voting';
       voteOverlay.classList.add('open');
       voteOverlay.setAttribute('aria-hidden', 'false');
-      document.body.classList.add('modal-open');
+      activateNativeVoteScroll();
       dismissVoteIntro();
       showToast('🧪 Mode Démo Vote actif (aucun enregistrement Supabase)');
       return;
@@ -1598,7 +1594,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
 
     voteOverlay.classList.add('open');
     voteOverlay.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('modal-open');
+    activateNativeVoteScroll();
 
     if (options && options.skipIntro) {
       dismissVoteIntro();
@@ -1625,9 +1621,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
     if (voteIntroTimer) clearTimeout(voteIntroTimer);
     voteOverlay.classList.remove('open');
     voteOverlay.setAttribute('aria-hidden', 'true');
-    if (!document.querySelector('.modal-backdrop.open')) {
-      document.body.classList.remove('modal-open');
-    }
+    deactivateNativeVoteScroll();
     // Retour vers l'accueil / Menu -> relance automatiquement menu.mp3 en fondu doux
     if (audio && audio.setAudioScene) {
       audio.setAudioScene('MENU');

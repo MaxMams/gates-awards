@@ -254,9 +254,19 @@
   color: var(--champagne);
 }
 
-/* Lightbox Preuve Média (Vidéo / Audio / Image — par-dessus l'espace des votes) */
+/* Lightbox Preuve Média (Vidéo / Audio — par-dessus l'espace des votes) */
 .modal-backdrop.modal-proof {
   z-index: 85;
+}
+
+.modal-backdrop.modal-proof:not(.open) {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+.modal-backdrop.modal-proof.open {
+  display: flex !important;
+  pointer-events: auto !important;
 }
 
 .lightbox-proof-box {
