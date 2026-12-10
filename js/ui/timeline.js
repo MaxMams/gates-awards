@@ -73,6 +73,45 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
   let boomVal = 0;
   let lastChapterIdx = 0;
   let lastTime = performance.now();
+  let archiveVideosUnlocked = false;
+  const archiveIntersecting = new Map();
+
+  /**
+   * Pré-déverrouille les vidéos d'archives (Mateo 2023, Mathias 2024, Yohann 2025)
+   * et les pistes audio dans le geste utilisateur (clic "Lancer le Mode Cinéma") pour iOS Safari.
+   */
+  function unlockArchiveVideosOnGesture() {
+    if (audio && audio.unlockOnUserGesture) {
+      audio.unlockOnUserGesture();
+    }
+    if (archiveVideosUnlocked) return;
+    archiveVideosUnlocked = true;
+
+    archiveSlides.forEach((slide) => {
+      const vid = slide.querySelector('.archive-video');
+      if (!vid) return;
+      vid.playsInline = true;
+      vid.setAttribute('playsinline', '');
+      vid.setAttribute('webkit-playsinline', '');
+      if (!vid.getAttribute('src')) return;
+
+      vid.muted = true;
+      try {
+        const p = vid.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            if (vid.dataset.wantPlay !== '1') {
+              vid.pause();
+              try { vid.currentTime = 0; } catch (_) {}
+            }
+          }).catch(() => {});
+        } else if (vid.dataset.wantPlay !== '1') {
+          vid.pause();
+          try { vid.currentTime = 0; } catch (_) {}
+        }
+      } catch (_) {}
+    });
+  }
 
   function hasCompletedCinemaSession() {
     try {
@@ -159,6 +198,9 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
   }
 
   function startCinemaMode() {
+    // Déverrouillage iOS Safari synchrone dans le geste utilisateur (vidéos Mateo/Yohann + pistes audio + AudioContext)
+    unlockArchiveVideosOnGesture();
+
     menuMusicTriggered = false;
     if (curProgress > 0.90 || scrollLocked) {
       curProgress = 0;
@@ -184,6 +226,7 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
   }
 
   function skipIntroToHub() {
+    unlockArchiveVideosOnGesture();
     cinemaPlaying = false;
     markCinemaSessionDone();
     targetProgress = 0.985;
@@ -278,25 +321,52 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
       slide.classList.toggle('interactive', v > 0.45);
 
       const vid = slide.querySelector('.archive-video');
-      if (vid && videoState[w.year] && videoState[w.year].loaded) {
-        const isVisible = v > 0.28 && !overlayBlocking;
+      const hasMedia = Boolean(vid && ((videoState[w.year] && videoState[w.year].loaded) || vid.getAttribute('src')));
+      if (hasMedia) {
+        const ioOk = !archiveIntersecting.has(w.year) || archiveIntersecting.get(w.year);
+        const isVisible = v > 0.28 && ioOk && !overlayBlocking;
         // Règles exactes : Mateo (2023) & Yohann (2025) SON ACTIVÉ quand visible ; Mathias (2024) TOUJOURS MUET
         const shouldHaveSound = isVisible && (w.year === '2023' || w.year === '2025') && !globalMuted;
 
         if (isVisible) {
-          vid.muted = !shouldHaveSound;
+          vid.dataset.wantPlay = '1';
           if (shouldHaveSound) {
-            vid.volume = 1.0;
             talkingArchiveActive = true;
           }
-          if (vid.paused) {
-            vid.play().catch(() => {
-              // Fallback navigateur si l'autoplay avec son n'est pas encore débloqué
-              vid.muted = true;
-              vid.play().catch(() => {});
-            });
+          // Ne pas forcer muted=false à chaque frame si le navigateur a dû basculer en fallback muet sur cette lecture
+          if (vid.dataset.mutedFallback !== '1') {
+            vid.muted = !shouldHaveSound;
+          }
+          if (shouldHaveSound && vid.dataset.mutedFallback !== '1') {
+            try { vid.volume = 1.0; } catch (_) {}
+          }
+          if (vid.paused && vid.dataset.playPending !== '1') {
+            vid.dataset.playPending = '1';
+            vid.muted = !shouldHaveSound;
+            const playPromise = vid.play();
+            if (playPromise && typeof playPromise.then === 'function') {
+              playPromise.then(() => {
+                vid.dataset.playPending = '';
+                vid.dataset.mutedFallback = '';
+                if (vid.dataset.wantPlay !== '1') {
+                  vid.muted = true;
+                  vid.pause();
+                }
+              }).catch(() => {
+                vid.dataset.playPending = '';
+                if (vid.dataset.wantPlay !== '1') return;
+                // Fallback muet uniquement si Safari refuse malgré le déverrouillage (évite le gel d'image)
+                vid.dataset.mutedFallback = '1';
+                vid.muted = true;
+                vid.play().catch(() => {});
+              });
+            } else {
+              vid.dataset.playPending = '';
+            }
           }
         } else {
+          vid.dataset.wantPlay = '';
+          vid.dataset.mutedFallback = '';
           vid.muted = true;
           if (!vid.paused) vid.pause();
         }
@@ -344,16 +414,13 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
       boomArmed = true;
     }
 
-    // Synchronisation automatique par Scroll (après déverrouillage) : Zéro faux raccord Cinéma <-> Menu
-    // Ne jamais écraser l'état 'VOTE' pendant l'ouverture/affichage de l'espace de vote
+    // Synchronisation automatique par Scroll (après déverrouillage) :
+    // Une fois la cinématique terminée ('MENU'), on conserve 'MENU' même si l'utilisateur remonte voir les archives
+    // afin que menu.mp3 se mette en pause sur Mateo/Yohann et reprenne sur Mathias (muet).
     if (!scrollLocked && !overlayBlocking && audio && audio.isUnlocked && audio.isUnlocked() && audio.setAudioScene) {
       const curScene = audio.getScene ? audio.getScene() : null;
-      if (curScene !== 'VOTE') {
-        if (p >= 0.84 && curScene !== 'MENU') {
-          audio.setAudioScene('MENU');
-        } else if (p < 0.80 && curScene === 'MENU') {
-          audio.setAudioScene('CINEMA');
-        }
+      if (curScene !== 'VOTE' && p >= 0.84 && curScene !== 'MENU') {
+        audio.setAudioScene('MENU');
       }
     }
 
@@ -559,8 +626,27 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
     updateScene(curProgress);
 
     window.addEventListener('gates-audio-mute-change', () => {
+      archiveSlides.forEach((slide) => {
+        const vid = slide.querySelector('.archive-video');
+        if (vid) vid.dataset.mutedFallback = '';
+      });
       updateScene(curProgress);
     });
+
+    if (typeof IntersectionObserver !== 'undefined') {
+      const archiveObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          const yr = entry.target.dataset.videoYear;
+          if (yr) archiveIntersecting.set(yr, entry.isIntersecting);
+        });
+        updateScene(curProgress);
+      }, { threshold: 0.1 });
+
+      archiveSlides.forEach((slide) => {
+        const vid = slide.querySelector('.archive-video');
+        if (vid) archiveObserver.observe(vid);
+      });
+    }
 
     window.addEventListener('resize', resize, { passive: true });
     requestAnimationFrame(tick);

@@ -18,10 +18,21 @@ const DUCKED_VOL = 0.05;
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
+function detectIOS() {
+  try {
+    const ua = navigator.userAgent || '';
+    return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  } catch (_) {
+    return false;
+  }
+}
+
 export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
+  const isIOS = detectIOS();
   let ctx = null;
   let muted = false;
   let audioUnlocked = false;
+  let menuPreUnlocked = false;
   let activeScene = null; // null | 'CINEMA' | 'MENU' | 'VOTE'
   let ducked = false;
   let wasPlayingBeforeHide = false;
@@ -161,6 +172,42 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     return floatingBtn;
   }
 
+  /**
+   * Pré-déverrouille l'AudioContext et menuAudio dans le geste utilisateur initial (iOS Safari)
+   * pour garantir que menu.mp3 puisse démarrer plus tard à la fin de la cinématique.
+   */
+  function unlockOnUserGesture() {
+    audioUnlocked = true;
+    ensureAudioContext();
+
+    if (!menuPreUnlocked && activeScene !== 'MENU') {
+      menuPreUnlocked = true;
+      try {
+        menuAudio.muted = true;
+        const p = menuAudio.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            if (activeScene !== 'MENU') {
+              menuAudio.pause();
+              try { menuAudio.currentTime = 0; } catch (_) {}
+            }
+            menuAudio.muted = false;
+          }).catch(() => {
+            menuAudio.muted = false;
+          });
+        } else {
+          if (activeScene !== 'MENU') {
+            menuAudio.pause();
+            try { menuAudio.currentTime = 0; } catch (_) {}
+          }
+          menuAudio.muted = false;
+        }
+      } catch (_) {
+        menuAudio.muted = false;
+      }
+    }
+  }
+
   /* =========================================================================
      MACHINE À ÉTATS STRICTE : setAudioScene('CINEMA' | 'MENU' | 'VOTE')
      ========================================================================= */
@@ -174,12 +221,12 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
 
     // Évite de relancer inutilement si déjà exactement sur la bonne scène en cours de lecture
     if (prevScene === targetScene && !forceRestart) {
-      if (targetScene === 'CINEMA' && !muted && cinemaAudio.paused && audioUnlocked) {
+      if (targetScene === 'CINEMA' && !muted && cinemaAudio.paused && audioUnlocked && !(isIOS && ducked)) {
         cinemaAudio.muted = false;
         cinemaAudio.playbackRate = 1.0;
         cinemaAudio.volume = getTargetVol('CINEMA');
         cinemaAudio.play().catch(() => {});
-      } else if (targetScene === 'MENU' && !muted && menuAudio.paused && audioUnlocked) {
+      } else if (targetScene === 'MENU' && !muted && !ducked && menuAudio.paused && audioUnlocked) {
         menuAudio.loop = true;
         menuAudio.muted = false;
         menuAudio.playbackRate = 1.0;
@@ -229,54 +276,66 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
 
     /* --- ÉTAT 2 : 'MENU' --- */
     if (targetScene === 'MENU') {
-      // Arrête proprement cinema.mp3 (fade-out rapide 0.4s puis pause & reset)
-      if (!cinemaAudio.paused && cinemaAudio.volume > 0.005) {
-        animateVolume(cinemaAudio, cinemaAudio.volume, 0, 400, 'cinema', () => {
-          if (activeScene !== 'CINEMA') {
-            try {
-              cinemaAudio.pause();
-              cinemaAudio.currentTime = 0;
-              cinemaAudio.volume = 0;
-            } catch (_) {}
-          }
-        });
-      } else {
-        cancelCinemaFade();
-        try {
-          cinemaAudio.pause();
-          cinemaAudio.currentTime = 0;
-          cinemaAudio.volume = 0;
-        } catch (_) {}
-      }
+      // iOS Safari : arrête explicitement cinemaAudio AVANT de lancer menuAudio (zéro chevauchement)
+      cancelCinemaFade();
+      try {
+        cinemaAudio.pause();
+        cinemaAudio.currentTime = 0;
+        cinemaAudio.volume = 0;
+      } catch (_) {}
 
-      if (muted) {
+      if (muted || ducked) {
+        cancelMenuFade();
         try { menuAudio.pause(); } catch (_) {}
-        menuAudio.volume = 0;
+        if (muted) menuAudio.volume = 0;
         updateUI();
         return;
       }
 
-      // Relance menu.mp3 en boucle infinie avec fade-in doux 0.8s (même s'il avait été coupé pendant le vote)
+      // Relance menu.mp3 en boucle infinie (sans dépendre d'un fade sur iOS où volume est en lecture seule)
       menuAudio.loop = true;
       menuAudio.muted = false;
       menuAudio.playbackRate = 1.0;
 
-      const wasPaused = menuAudio.paused;
-      if (wasPaused) {
-        menuAudio.volume = 0;
-        const p = menuAudio.play();
-        if (p && p.catch) p.catch(() => {});
-      }
-
       const targetVol = getTargetVol('MENU');
-      animateVolume(menuAudio, wasPaused ? 0 : menuAudio.volume, targetVol, 800, 'menu');
+      const wasPaused = menuAudio.paused;
+      if (isIOS) {
+        menuAudio.volume = targetVol;
+        if (wasPaused) {
+          const p = menuAudio.play();
+          if (p && p.catch) p.catch(() => {});
+        }
+      } else {
+        if (wasPaused) {
+          menuAudio.volume = 0;
+          const p = menuAudio.play();
+          if (p && p.catch) p.catch(() => {});
+        }
+        animateVolume(menuAudio, wasPaused ? 0 : menuAudio.volume, targetVol, 800, 'menu');
+      }
       updateUI();
       return;
     }
 
     /* --- ÉTAT 3 : 'VOTE' --- */
     if (targetScene === 'VOTE') {
-      // Coupe cinema.mp3 et menu.mp3 proprement (fade-out 0.6s puis pause) tout en gardant les SFX UI actifs
+      // Sur iOS Safari (.volume en lecture seule), pause immédiate sans délai de rampe
+      if (isIOS) {
+        cancelCinemaFade();
+        cancelMenuFade();
+        try {
+          cinemaAudio.pause();
+          cinemaAudio.currentTime = 0;
+        } catch (_) {}
+        try {
+          menuAudio.pause();
+          menuAudio.currentTime = 0;
+        } catch (_) {}
+        updateUI();
+        return;
+      }
+
+      // Desktop : fade-out doux 0.6s puis pause tout en gardant les SFX UI actifs
       if (!cinemaAudio.paused && cinemaAudio.volume > 0.005) {
         animateVolume(cinemaAudio, cinemaAudio.volume, 0, 600, 'cinema', () => {
           if (activeScene === 'VOTE') {
@@ -319,7 +378,7 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     }
   }
 
-  /* --- Auto-ducking doux pour les vidéos d'archives (Mateo 2023 & Yohann 2025) --- */
+  /* --- Suspension / reprise musique pour les vidéos d'archives avec son (Mateo 2023 & Yohann 2025) --- */
 
   function setDucked(shouldDuck) {
     const next = Boolean(shouldDuck);
@@ -328,10 +387,44 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
 
     if (muted || activeScene === 'VOTE' || activeScene === null) return;
 
-    if (activeScene === 'CINEMA' && !cinemaAudio.paused) {
-      animateVolume(cinemaAudio, cinemaAudio.volume, getTargetVol('CINEMA'), next ? 360 : 620, 'cinema');
-    } else if (activeScene === 'MENU' && !menuAudio.paused) {
-      animateVolume(menuAudio, menuAudio.volume, getTargetVol('MENU'), next ? 360 : 620, 'menu');
+    if (activeScene === 'MENU') {
+      // Sur iPhone (et partout), on met explicitement menuAudio en pause pendant Mateo/Yohann
+      // puis on reprend menuAudio.play() dès que la vidéo sort ou qu'on arrive sur Mathias (muet)
+      cancelMenuFade();
+      if (next) {
+        try { menuAudio.pause(); } catch (_) {}
+      } else if (audioUnlocked) {
+        menuAudio.loop = true;
+        menuAudio.muted = false;
+        menuAudio.playbackRate = 1.0;
+        if (isIOS) {
+          menuAudio.volume = MENU_TARGET_VOL;
+          const p = menuAudio.play();
+          if (p && p.catch) p.catch(() => {});
+        } else {
+          menuAudio.volume = DUCKED_VOL;
+          const p = menuAudio.play();
+          if (p && p.catch) p.catch(() => {});
+          animateVolume(menuAudio, DUCKED_VOL, MENU_TARGET_VOL, 520, 'menu');
+        }
+      }
+      return;
+    }
+
+    if (activeScene === 'CINEMA') {
+      cancelCinemaFade();
+      if (isIOS) {
+        if (next) {
+          try { cinemaAudio.pause(); } catch (_) {}
+        } else if (audioUnlocked) {
+          cinemaAudio.muted = false;
+          cinemaAudio.playbackRate = 1.0;
+          const p = cinemaAudio.play();
+          if (p && p.catch) p.catch(() => {});
+        }
+      } else if (!cinemaAudio.paused) {
+        animateVolume(cinemaAudio, cinemaAudio.volume, getTargetVol('CINEMA'), next ? 360 : 620, 'cinema');
+      }
     }
   }
 
@@ -353,11 +446,13 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
   function resumeCurrentScene() {
     if (muted || !audioUnlocked) return;
     if (activeScene === 'CINEMA') {
+      if (isIOS && ducked) return;
       cinemaAudio.muted = false;
       cinemaAudio.playbackRate = 1.0;
       cinemaAudio.volume = getTargetVol('CINEMA');
       cinemaAudio.play().catch(() => {});
     } else if (activeScene === 'MENU') {
+      if (ducked) return;
       menuAudio.loop = true;
       menuAudio.muted = false;
       menuAudio.playbackRate = 1.0;
@@ -405,7 +500,7 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
 
   /**
    * Impact / Explosion dorée cinématographique (transition Cinématique -> Menu)
-   * Sub-bass drop profond + souffle scintillant doré + accord harmonique chaleureux
+   * Calibré sur 0.8s max avec arrêt + disconnect() complet de chaque nœud (safe iOS Safari).
    */
   function playTransitionBoomSfx() {
     if (muted) return;
@@ -416,76 +511,104 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     }
 
     const now = ac.currentTime;
+    const stopAt = now + 0.78;
+    const nodesToDisconnect = [];
 
-    // 1. Sub-bass drop profond (135Hz -> 32Hz)
+    const cleanupNodes = () => {
+      while (nodesToDisconnect.length) {
+        const node = nodesToDisconnect.pop();
+        try { node.disconnect(); } catch (_) {}
+      }
+    };
+
+    // 1. Sub-bass drop profond (135Hz -> 34Hz en 0.75s)
     const sub = ac.createOscillator();
     const subGain = ac.createGain();
     sub.type = 'sine';
     sub.frequency.setValueAtTime(135, now);
-    sub.frequency.exponentialRampToValueAtTime(32, now + 1.35);
+    sub.frequency.exponentialRampToValueAtTime(34, now + 0.72);
     subGain.gain.setValueAtTime(0.0001, now);
-    subGain.gain.linearRampToValueAtTime(0.42, now + 0.022);
-    subGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.55);
+    subGain.gain.linearRampToValueAtTime(0.40, now + 0.02);
+    subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.76);
     sub.connect(subGain);
     subGain.connect(ac.destination);
+    nodesToDisconnect.push(sub, subGain);
+    sub.onended = () => {
+      try { sub.disconnect(); subGain.disconnect(); } catch (_) {}
+    };
     sub.start(now);
-    sub.stop(now + 1.6);
+    sub.stop(stopAt);
 
     // 2. Impact transitoire chaud (punch médium-grave)
     const punchOsc = ac.createOscillator();
     const punchGain = ac.createGain();
     punchOsc.type = 'triangle';
     punchOsc.frequency.setValueAtTime(220, now);
-    punchOsc.frequency.exponentialRampToValueAtTime(55, now + 0.28);
+    punchOsc.frequency.exponentialRampToValueAtTime(55, now + 0.26);
     punchGain.gain.setValueAtTime(0.0001, now);
     punchGain.gain.linearRampToValueAtTime(0.22, now + 0.012);
-    punchGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+    punchGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
     punchOsc.connect(punchGain);
     punchGain.connect(ac.destination);
+    nodesToDisconnect.push(punchOsc, punchGain);
+    punchOsc.onended = () => {
+      try { punchOsc.disconnect(); punchGain.disconnect(); } catch (_) {}
+    };
     punchOsc.start(now);
-    punchOsc.stop(now + 0.38);
+    punchOsc.stop(now + 0.35);
 
-    // 3. Souffle scintillant doré (bruit blanc filtré passe-haut)
+    // 3. Souffle scintillant doré (bruit blanc filtré passe-haut, <= 0.75s)
     try {
       const sampleRate = ac.sampleRate || 44100;
-      const noiseLen = Math.floor(sampleRate * 1.25);
+      const noiseLen = Math.floor(sampleRate * 0.76);
       const noiseBuf = ac.createBuffer(1, noiseLen, sampleRate);
       const data = noiseBuf.getChannelData(0);
       for (let i = 0; i < noiseLen; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleRate * 0.42));
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (sampleRate * 0.26));
       }
       const noiseSrc = ac.createBufferSource();
       noiseSrc.buffer = noiseBuf;
       const hp = ac.createBiquadFilter();
       hp.type = 'highpass';
       hp.frequency.setValueAtTime(1400, now);
-      hp.frequency.exponentialRampToValueAtTime(4200, now + 1.1);
+      hp.frequency.exponentialRampToValueAtTime(4200, now + 0.72);
       const noiseGain = ac.createGain();
       noiseGain.gain.setValueAtTime(0.0001, now);
-      noiseGain.gain.linearRampToValueAtTime(0.11, now + 0.045);
-      noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+      noiseGain.gain.linearRampToValueAtTime(0.11, now + 0.035);
+      noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
       noiseSrc.connect(hp);
       hp.connect(noiseGain);
       noiseGain.connect(ac.destination);
+      nodesToDisconnect.push(noiseSrc, hp, noiseGain);
+      noiseSrc.onended = () => {
+        try { noiseSrc.disconnect(); hp.disconnect(); noiseGain.disconnect(); } catch (_) {}
+      };
       noiseSrc.start(now);
-      noiseSrc.stop(now + 1.25);
+      noiseSrc.stop(stopAt);
     } catch (_) {}
 
-    // 4. Éclat doré harmonique (La3, Mi4, La4, Do#5, Mi5)
+    // 4. Éclat doré harmonique (La3, Mi4, La4, Do#5, Mi5 — terminé à 0.78s)
     [220, 329.63, 440, 554.37, 659.25].forEach((freq, i) => {
-      const t0 = now + 0.03 + i * 0.024;
+      const t0 = now + 0.02 + i * 0.018;
       const o = ac.createOscillator();
       const g = ac.createGain();
       o.type = i % 2 === 0 ? 'sine' : 'triangle';
       o.frequency.setValueAtTime(freq, t0);
       g.gain.setValueAtTime(0.0001, t0);
-      g.gain.linearRampToValueAtTime(0.048 / (1 + i * 0.16), t0 + 0.05);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.75);
+      g.gain.linearRampToValueAtTime(0.048 / (1 + i * 0.16), t0 + 0.035);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.76);
       o.connect(g);
       g.connect(ac.destination);
+      nodesToDisconnect.push(o, g);
+      o.onended = () => {
+        try { o.disconnect(); g.disconnect(); } catch (_) {}
+      };
       o.start(t0);
-      o.stop(t0 + 1.82);
+      o.stop(stopAt);
     });
+
+    // Filet de sécurité : garantit la déconnexion complète après 0.8s sur iOS Safari
+    setTimeout(cleanupNodes, 820);
   }
 
   function playHoverSfx() {
@@ -509,6 +632,7 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
 
     osc.connect(gain);
     gain.connect(ac.destination);
+    osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (_) {} };
 
     osc.start(now);
     osc.stop(now + 0.065);
@@ -533,6 +657,7 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
       gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.21);
       osc.connect(gain);
       gain.connect(ac.destination);
+      osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (_) {} };
       osc.start(t0);
       osc.stop(t0 + 0.23);
     });
@@ -557,6 +682,7 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
       gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.26);
       osc.connect(gain);
       gain.connect(ac.destination);
+      osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch (_) {} };
       osc.start(t0);
       osc.stop(t0 + 0.28);
     });
@@ -581,6 +707,7 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     thumpGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
     thump.connect(thumpGain);
     thumpGain.connect(ac.destination);
+    thump.onended = () => { try { thump.disconnect(); thumpGain.disconnect(); } catch (_) {} };
     thump.start(now);
     thump.stop(now + 0.48);
 
@@ -600,6 +727,7 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + p.dur);
       osc.connect(g);
       g.connect(ac.destination);
+      osc.onended = () => { try { osc.disconnect(); g.disconnect(); } catch (_) {} };
       osc.start(t0);
       osc.stop(t0 + p.dur + 0.05);
     });
@@ -620,6 +748,7 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
 
   return {
     toggle,
+    unlockOnUserGesture,
     setAudioScene,
     startCinemaMusic: () => setAudioScene('CINEMA', { restart: true }),
     transitionToMenuMusic: () => setAudioScene('MENU'),

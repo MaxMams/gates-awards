@@ -75,13 +75,19 @@ export function createModalsManager({
     const frame = document.querySelector(`.cinema-frame[data-drop-year="${year}"]`);
     const vid = document.querySelector(`.archive-video[data-video-year="${year}"]`);
     if (vid) {
-      vid.src = url;
-      vid.muted = true;
+      vid.playsInline = true;
+      vid.setAttribute('playsinline', '');
+      vid.setAttribute('webkit-playsinline', '');
+      const currentAttrSrc = vid.getAttribute('src');
+      if (currentAttrSrc !== url) {
+        vid.src = url;
+        vid.muted = true;
+        vid.load();
+      }
       if (year === '2025' && !vid.dataset.trimBound) {
         vid.dataset.trimBound = '1';
         vid.addEventListener('timeupdate', () => enforceYohannTrim(vid));
       }
-      vid.load();
     }
     if (frame) frame.classList.add('has-video');
 
