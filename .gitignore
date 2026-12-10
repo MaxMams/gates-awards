@@ -6,3 +6,10 @@ Thumbs.db
 .env
 .env.local
 .vercel
+
+# Teaser vidéo motion design (local uniquement, exclu de Git/Vercel)
+teaser-video/
+teaser-source.mp4
+teaser-source.mp4/
+teaser-gates-awards-2026.mp4
+

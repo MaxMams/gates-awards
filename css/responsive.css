@@ -375,6 +375,18 @@
     border-radius: 12px;
   }
 
+  .vote-nominees-grid.is-duel-grid {
+    gap: 12px;
+    max-width: 100%;
+  }
+
+  .vote-nominees-grid.is-duel-grid .vote-nom-card {
+    flex: 0 0 calc((100% - 12px) / 2);
+    min-width: 0;
+    max-width: 210px;
+    width: calc((100% - 12px) / 2);
+  }
+
   .vote-photo-choice-card.has-long-sub {
     aspect-ratio: 10 / 11;
   }

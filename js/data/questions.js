@@ -1,5 +1,5 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 90 QUESTIONS)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 92 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 10 nominés (optionnel : `nicknames`, `nominees`, `image`)
@@ -629,6 +629,20 @@ export const VOTE_QUESTIONS = [
     defaultHint: 'Illustration Style'
   },
   {
+    id: 'bouc_moustache_2026',
+    chapter: 'groupe',
+    type: 'choices',
+    badge: 'Chapitre II · Duel Style',
+    title: 'Award du plus beau bouc / moustache',
+    desc: 'Duel au sommet de la pilosité faciale 2026 : qui porte le mieux le bouc / la moustache ?',
+    emoji: '🥸',
+    defaultHint: 'Duel Bouc / Moustache',
+    choices: [
+      { key: 'mathias', label: 'Mathias', sub: '' },
+      { key: 'yohann', label: 'Yohann', sub: '' }
+    ]
+  },
+  {
     id: 'plus_en_couple_2026',
     chapter: 'groupe',
     type: 'nominees',
@@ -901,6 +915,20 @@ export const VOTE_QUESTIONS = [
     desc: 'Embrasser, faire des bails avec des meufs, etc.',
     emoji: '💋',
     defaultHint: 'Illustration Conquêtes'
+  },
+  {
+    id: 'pecho_canadiennes_2026',
+    chapter: 'soirees',
+    type: 'choices',
+    badge: 'Chapitre IV · Duel International',
+    title: 'Award de celui qui a pécho le plus de Canadiennes',
+    desc: 'Duel au sommet outre-Atlantique : qui repart avec la feuille d’érable d’or en 2026 ?',
+    emoji: '🍁',
+    defaultHint: 'Duel Canadiennes',
+    choices: [
+      { key: 'maxime', label: 'Maxime', sub: '' },
+      { key: 'mathias', label: 'Mathias', sub: '' }
+    ]
   },
   {
     id: 'meilleur_danseur_2026',

@@ -526,7 +526,7 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
               </p>
               <p class="admin-kpi-hint">
                 ${cachedRevealed
-                  ? 'Les participants peuvent consulter le podium, le Gâté d’Or et les 90 catégories.'
+                  ? `Les participants peuvent consulter le podium, le Gâté d’Or et les ${results.totalQuestions} catégories.`
                   : 'Les participants voient uniquement « Bulletin scellé — Résultats révélés lors de la cérémonie ».'}
               </p>
             </div>
@@ -549,7 +549,7 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
             </span>
           </label>
           <span class="admin-antispoil-badge">
-            ${antiSpoilActive ? '🔒 Podium & 90 catégories verrouillés' : '⚠️ Attention au spoil'}
+            ${antiSpoilActive ? `🔒 Podium & ${results.totalQuestions} catégories verrouillés` : '⚠️ Attention au spoil'}
           </span>
         </div>
 

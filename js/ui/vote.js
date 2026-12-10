@@ -990,7 +990,8 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, onVoteSubmit
           </div>
         `;
       }).join('');
-      optionsHtml = `<div class="vote-nominees-grid vote-photo-choices-grid">${photoChoicesHtml}</div>`;
+      const isDuelGrid = (q.choices || []).length === 2;
+      optionsHtml = `<div class="vote-nominees-grid vote-photo-choices-grid ${isDuelGrid ? 'is-duel-grid' : ''}">${photoChoicesHtml}</div>`;
     } else {
       const allowedKeys = Array.isArray(q.nominees) && q.nominees.length ? q.nominees : null;
       const nomineesHtml = NOMINEES.map((n, idx) => {

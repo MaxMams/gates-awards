@@ -479,6 +479,19 @@
   gap: 16px;
 }
 
+/* Duel à 2 nominés : 2 grandes cartes parfaitement centrées côte à côte */
+.vote-nominees-grid.is-duel-grid {
+  gap: 28px;
+  max-width: 620px;
+  margin: 6px auto 0;
+}
+
+.vote-nominees-grid.is-duel-grid .vote-nom-card {
+  flex: 0 1 268px;
+  min-width: 185px;
+  max-width: 268px;
+}
+
 .vote-nom-card {
   position: relative;
   flex: 0 1 calc((100% - 64px) / 5);

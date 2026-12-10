@@ -1,5 +1,5 @@
 /* =========================================================================
-   MOTEUR DE CALCUL DES RÉSULTATS — 90 CATÉGORIES, PODIUM & GRAND GÂTÉ D'OR
+   MOTEUR DE CALCUL DES RÉSULTATS — 92 CATÉGORIES, PODIUM & GRAND GÂTÉ D'OR
    Partagé entre le Panneau Organisateur (Admin) et la Révélation Publique
    ========================================================================= */
 
@@ -54,7 +54,7 @@ export function formatOptionLabel(q, rawVal) {
 }
 
 /**
- * Calcule le palmarès complet des 90 catégories, les trophées par nominé,
+ * Calcule le palmarès complet des 92 catégories, les trophées par nominé,
  * le podium général et le Grand Gâté d'Or 2026 automatique.
  */
 export function computeCeremonyResults(allVotes = []) {

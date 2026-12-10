@@ -806,7 +806,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
         stageBodyHtml = `
           <div class="cer-suspense-stage is-finale">
             <div class="cer-finale-emblem" aria-hidden="true">👑</div>
-            <p class="cer-kicker">GRANDE FINALE · ÉDITION 4 · 90 AWARDS DÉCERNÉS</p>
+            <p class="cer-kicker">GRANDE FINALE · ÉDITION 4 · ${totalQuestions} AWARDS DÉCERNÉS</p>
             <h1 class="cer-main-title is-finale">LE GÂTÉ D’OR <em>2026</em></h1>
             <p class="cer-main-desc">
               Révélation progressive du classement général du #10 jusqu’au face-à-face final et au sacre du Grand Gâté d’Or 2026.
