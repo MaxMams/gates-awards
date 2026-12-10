@@ -29,6 +29,8 @@ const QUESTION_IMAGE_ALIASES = {
   plus_grande_deception_2026: ['deception_2026'],
   plus_gros_changement_2026: ['bouleversement_2026'],
   mvp_soirees_2026: ['mvp_ambianceur_2026'],
+  bouc_moustache_2026: ['bouc'],
+  pecho_canadiennes_2026: ['canada'],
   mario_kart_2026: ['mario_kart'],
   rocket_league_2026: ['rocket_league'],
   brawl_stars_2026: ['brawl_stars'],
