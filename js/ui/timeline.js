@@ -66,6 +66,7 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
   let prevProgress = 0;
   let cinemaPlaying = false;
   let scrollLocked = false;
+  let scrollLockListenersBound = false;
   let menuMusicTriggered = false;
   let lastCinemaScrollY = 0;
   let lastCinemaScrollAt = 0;
@@ -75,6 +76,45 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
   let lastTime = performance.now();
   let archiveVideosUnlocked = false;
   const archiveIntersecting = new Map();
+
+  // Écouteurs nommés de verrouillage scroll (ajoutés uniquement pendant le verrouillage, retirés via removeEventListener dès déverrouillage)
+  const LOCK_ALLOW_SELECTOR = '.vote-overlay.open, .admin-overlay.open, .cer-overlay.open, .ceremony-overlay.open, .modal-backdrop.open';
+
+  function onLockedWheel(e) {
+    if (!scrollLocked) return;
+    if (e.target && e.target.closest && e.target.closest(LOCK_ALLOW_SELECTOR)) return;
+    e.preventDefault();
+  }
+
+  function onLockedTouchMove(e) {
+    if (!scrollLocked) return;
+    if (e.target && e.target.closest && e.target.closest(LOCK_ALLOW_SELECTOR)) return;
+    e.preventDefault();
+  }
+
+  function onLockedKeyDown(e) {
+    if (!scrollLocked) return;
+    if (document.querySelector(LOCK_ALLOW_SELECTOR)) return;
+    if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Space', ' ', 'Home', 'End'].includes(e.key)) {
+      e.preventDefault();
+    }
+  }
+
+  function attachScrollLockListeners() {
+    if (scrollLockListenersBound) return;
+    scrollLockListenersBound = true;
+    window.addEventListener('wheel', onLockedWheel, { passive: false });
+    window.addEventListener('touchmove', onLockedTouchMove, { passive: false });
+    window.addEventListener('keydown', onLockedKeyDown);
+  }
+
+  function detachScrollLockListeners() {
+    if (!scrollLockListenersBound) return;
+    scrollLockListenersBound = false;
+    window.removeEventListener('wheel', onLockedWheel, { passive: false });
+    window.removeEventListener('touchmove', onLockedTouchMove, { passive: false });
+    window.removeEventListener('keydown', onLockedKeyDown);
+  }
 
   /**
    * Pré-déverrouille les vidéos d'archives (Mateo 2023, Mathias 2024, Yohann 2025)
@@ -140,14 +180,30 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
     scrollLocked = true;
     document.documentElement.classList.add('cinema-scroll-locked');
     document.body.classList.add('cinema-scroll-locked');
+    document.documentElement.style.overflowY = 'hidden';
+    document.body.style.overflowY = 'hidden';
+    attachScrollLockListeners();
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   function unlockScroll(syncToCurrentProgress = false) {
-    if (!scrollLocked) return;
     scrollLocked = false;
+    // Supprime définitivement les écouteurs touchmove / wheel / keydown de verrouillage
+    detachScrollLockListeners();
     document.documentElement.classList.remove('cinema-scroll-locked');
     document.body.classList.remove('cinema-scroll-locked');
+    // Nettoie tout modal-open résiduel si aucun overlay n'est réellement ouvert
+    if (!document.querySelector(LOCK_ALLOW_SELECTOR)) {
+      document.body.classList.remove('modal-open');
+    }
+    // Restaure explicitement un scroll tactile 100 % fluide sur iOS / Android
+    document.documentElement.style.overflowY = '';
+    document.body.style.overflowY = '';
+    document.documentElement.style.height = '';
+    document.body.style.height = '';
+    document.documentElement.style.touchAction = 'pan-y';
+    document.body.style.touchAction = 'pan-y';
+
     if (syncToCurrentProgress) {
       requestAnimationFrame(() => {
         const y = Math.round(clamp(targetProgress, 0, 1) * getMaxScroll());
@@ -545,8 +601,9 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
 
     if (!hasCompletedCinemaSession() && !isDirectAdminOrVoter) {
       lockScroll();
-    } else if (isDirectAdminOrVoter) {
-      markCinemaSessionDone();
+    } else {
+      if (isDirectAdminOrVoter) markCinemaSessionDone();
+      unlockScroll(false);
     }
 
     window.addEventListener('scroll', () => {
@@ -565,39 +622,14 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
       syncScrollTarget();
     }, { passive: true });
 
-    // Blocage strict wheel / touchmove tant que le Mode Cinéma obligatoire n'est pas terminé
-    window.addEventListener('wheel', (e) => {
-      if (scrollLocked) {
-        // Autorise le scroll à l'intérieur d'une modale ou de l'overlay vote/admin si ouvert (ex. Mode Démo)
-        if (e.target && e.target.closest && e.target.closest('.vote-overlay.open, .admin-overlay.open, .ceremony-overlay.open, .modal-backdrop.open')) {
-          return;
-        }
-        e.preventDefault();
-        return;
-      }
-      if (cinemaPlaying) stopCinemaMode(false);
-    }, { passive: false });
+    // Écouteurs 100 % passifs (ne bloquent jamais le scroll tactile mobile) pour mettre en pause le Mode Cinéma si l'utilisateur reprend la main après déverrouillage
+    window.addEventListener('wheel', () => {
+      if (!scrollLocked && cinemaPlaying) stopCinemaMode(false);
+    }, { passive: true });
 
-    window.addEventListener('touchmove', (e) => {
-      if (scrollLocked) {
-        if (e.target && e.target.closest && e.target.closest('.vote-overlay.open, .admin-overlay.open, .ceremony-overlay.open, .modal-backdrop.open')) {
-          return;
-        }
-        e.preventDefault();
-        return;
-      }
-      if (cinemaPlaying) stopCinemaMode(false);
-    }, { passive: false });
-
-    window.addEventListener('keydown', (e) => {
-      if (!scrollLocked) return;
-      if (document.querySelector('.vote-overlay.open, .admin-overlay.open, .ceremony-overlay.open, .modal-backdrop.open')) {
-        return;
-      }
-      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Space', ' ', 'Home', 'End'].includes(e.key)) {
-        e.preventDefault();
-      }
-    });
+    window.addEventListener('touchstart', () => {
+      if (!scrollLocked && cinemaPlaying) stopCinemaMode(false);
+    }, { passive: true });
 
     if (btnBrand) btnBrand.addEventListener('click', () => jumpToProgress(0));
     if (btnReplayIntro) btnReplayIntro.addEventListener('click', replayIntro);

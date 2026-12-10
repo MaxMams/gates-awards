@@ -1352,3 +1352,61 @@
   background: rgba(212, 175, 55, 0.25);
   color: var(--champagne);
 }
+
+/* Bouton Suivant / Sceller strictement verrouillé tant qu'aucun candidat n'est sélectionné */
+.vote-next-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.btn-vote-action.is-locked,
+.btn-vote-action:disabled {
+  opacity: 0.36 !important;
+  filter: grayscale(0.82);
+  cursor: not-allowed !important;
+  box-shadow: none !important;
+  transform: none !important;
+  border-color: rgba(150, 142, 130, 0.35) !important;
+  background: rgba(34, 32, 30, 0.72) !important;
+  color: rgba(200, 194, 184, 0.75) !important;
+}
+
+.btn-vote-action.is-locked:hover,
+.btn-vote-action:disabled:hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.vote-required-hint {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--stone);
+  text-align: right;
+  transition: opacity 0.22s ease, color 0.22s ease;
+}
+
+.vote-required-hint.is-shake {
+  color: var(--champagne);
+  animation: voteHintShake 0.36s ease;
+}
+
+@keyframes voteHintShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  55% { transform: translateX(5px); }
+  80% { transform: translateX(-3px); }
+}
+
+@media (max-width: 600px) {
+  .vote-next-wrap {
+    align-items: center;
+    width: 100%;
+  }
+
+  .vote-required-hint {
+    text-align: center;
+  }
+}

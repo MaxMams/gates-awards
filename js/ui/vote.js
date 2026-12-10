@@ -348,6 +348,40 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
     return voterId ? `gates_awards_2026_draft_${voterId}` : VOTE_STORAGE_KEY;
   }
 
+  function hasValidAnswer(q, val) {
+    if (!q || val === undefined || val === null || val === '') return false;
+    if (typeof val !== 'number' || !Number.isInteger(val) || val < 0) return false;
+    if (q.type === 'choices' || q.type === 'duos') {
+      return val < (q.choices || []).length;
+    }
+    if (val >= NOMINEES.length) return false;
+    if (Array.isArray(q.nominees) && q.nominees.length) {
+      return q.nominees.includes(NOMINEES[val].key);
+    }
+    return true;
+  }
+
+  function getMissingQuestions() {
+    return VOTE_QUESTIONS.filter((q) => !hasValidAnswer(q, userVotes[q.id]));
+  }
+
+  function fillRandomDemoVotes() {
+    VOTE_QUESTIONS.forEach((q) => {
+      if (q.type === 'choices' || q.type === 'duos') {
+        const len = (q.choices || []).length;
+        if (len > 0) userVotes[q.id] = Math.floor(Math.random() * len);
+      } else {
+        const allowedKeys = Array.isArray(q.nominees) && q.nominees.length ? q.nominees : null;
+        const pool = NOMINEES
+          .map((n, idx) => ({ n, idx }))
+          .filter(({ n }) => !allowedKeys || allowedKeys.includes(n.key));
+        if (pool.length > 0) {
+          userVotes[q.id] = pool[Math.floor(Math.random() * pool.length)].idx;
+        }
+      }
+    });
+  }
+
   function renderDemoQuickBarHtml() {
     if (!isDemoMode) return '';
     const idxBouc = VOTE_QUESTIONS.findIndex((q) => q.id === 'bouc_moustache_2026');
@@ -357,6 +391,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
       <div class="vote-demo-bar" role="region" aria-label="Barre Mode Démo">
         <span class="vote-demo-badge">🧪 MODE DÉMO · Bac à sable (aucun vote enregistré sur Supabase)</span>
         <div class="vote-demo-jumps">
+          <button type="button" class="vote-demo-jump-btn" data-demo-fill-all="1">🎲 Remplir aléatoirement</button>
           <button type="button" class="vote-demo-jump-btn" data-demo-jump="0">Q1</button>
           ${idxBouc >= 0 ? `<button type="button" class="vote-demo-jump-btn" data-demo-jump="${idxBouc}">Duel Bouc (${idxBouc + 1}/${VOTE_QUESTIONS.length})</button>` : ''}
           ${idxCan >= 0 ? `<button type="button" class="vote-demo-jump-btn" data-demo-jump="${idxCan}">Duel Canadiennes (${idxCan + 1}/${VOTE_QUESTIONS.length})</button>` : ''}
@@ -369,6 +404,14 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
 
   function bindDemoQuickBar() {
     if (!isDemoMode) return;
+    voteStage.querySelectorAll('[data-demo-fill-all]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (audio && audio.playConfirmSfx) audio.playConfirmSfx();
+        fillRandomDemoVotes();
+        showToast(`🎲 ${VOTE_QUESTIONS.length} réponses aléatoires remplies (Démo)`);
+        renderVoteStep();
+      });
+    });
     voteStage.querySelectorAll('[data-demo-jump]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const target = Number(btn.dataset.demoJump);
@@ -445,6 +488,13 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
       if (typeof parsed.step === 'number' && parsed.step >= 0 && parsed.step <= VOTE_QUESTIONS.length) {
         currentVoteStep = parsed.step;
       }
+      // Empêche de reprendre au-delà d'une question restée sans réponse en vrai vote
+      if (!isDemoMode) {
+        const firstMissingIdx = VOTE_QUESTIONS.findIndex((q) => !hasValidAnswer(q, userVotes[q.id]));
+        if (firstMissingIdx >= 0 && currentVoteStep > firstMissingIdx) {
+          currentVoteStep = firstMissingIdx;
+        }
+      }
     } catch (_) {}
   }
 
@@ -474,6 +524,17 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
    * Construit et envoie le bulletin définitif (Supabase avec contrainte UNIQUE + fallback localStorage).
    */
   async function submitBallot() {
+    // Garde stricte anti-soumission partielle : toutes les 92 questions doivent avoir une réponse valide
+    const missing = getMissingQuestions();
+    if (!isDemoMode && missing.length > 0) {
+      return {
+        remoteResult: {
+          ok: false,
+          error: `Tu dois répondre aux ${VOTE_QUESTIONS.length} questions avant de sceller ton bulletin (${missing.length} manquante${missing.length > 1 ? 's' : ''}).`
+        }
+      };
+    }
+
     const scores = {};
     NOMINEES.forEach((n) => { scores[n.key] = 0; });
 
@@ -884,28 +945,68 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
         return `<div class="vote-summary-chap">${chap.num} · ${chap.title}</div>${items}`;
       }).join('');
 
+      const missingQuestions = getMissingQuestions();
+      const firstMissingIdx = missingQuestions.length ? VOTE_QUESTIONS.indexOf(missingQuestions[0]) : -1;
+      const sealBlocked = !isDemoMode && missingQuestions.length > 0;
+
       voteStage.innerHTML = `
         ${renderDemoQuickBarHtml()}
         <div class="vote-summary-box">
           <p class="modal-eyebrow">${isDemoMode ? 'Mode Démo · Bulletin Simulé' : 'Bulletin Prêt · Édition 4'}</p>
-          <h3 class="modal-title">Votre bulletin est prêt</h3>
-          <p style="font-size:13.5px; color:var(--stone); margin-top:10px;">${isDemoMode ? 'Testez le scellement solennel (aucune donnée ne sera envoyée à Supabase).' : 'Vérifiez vos choix avant de sceller définitivement votre vote.'}</p>
+          <h3 class="modal-title">${sealBlocked ? 'Bulletin incomplet' : 'Votre bulletin est prêt'}</h3>
+          <p style="font-size:13.5px; color:var(--stone); margin-top:10px;">
+            ${isDemoMode
+              ? 'Testez le scellement solennel (aucune donnée ne sera envoyée à Supabase).'
+              : (sealBlocked
+                ? `Il manque encore ${missingQuestions.length} réponse${missingQuestions.length > 1 ? 's' : ''} sur ${total}. Réponds à toutes les catégories pour sceller ton bulletin.`
+                : 'Vérifiez vos choix avant de sceller définitivement votre vote.')}
+          </p>
+          ${sealBlocked
+            ? `<div style="margin-top:14px;">
+                 <button type="button" class="btn-cinema-ghost" id="btn-jump-first-missing">
+                   Compléter la question ${firstMissingIdx + 1} / ${total} →
+                 </button>
+               </div>`
+            : ''}
           <div class="vote-summary-list">${rowsHtml}</div>
           <div class="vote-nav-bar">
             <button type="button" class="btn-muted-sm" id="btn-vote-back-last">← Modifier mes choix</button>
-            <button type="button" class="btn-passer-vote btn-vote-action" id="btn-seal-ballot">${isDemoMode ? 'Sceller (Démo) ✦' : 'Sceller mon bulletin ✦'}</button>
+            <div class="vote-next-wrap" id="vote-seal-wrap">
+              <button
+                type="button"
+                class="btn-passer-vote btn-vote-action ${sealBlocked ? 'is-locked' : ''}"
+                id="btn-seal-ballot"
+                ${sealBlocked ? 'disabled aria-disabled="true"' : ''}
+              >${isDemoMode ? 'Sceller (Démo) ✦' : 'Sceller mon bulletin ✦'}</button>
+              <span class="vote-required-hint ${sealBlocked ? '' : 'is-hidden'}" id="vote-seal-hint">Réponds aux ${total} questions pour sceller</span>
+            </div>
           </div>
         </div>
       `;
       bindDemoQuickBar();
+
+      document.getElementById('btn-jump-first-missing')?.addEventListener('click', () => {
+        if (firstMissingIdx >= 0) transitionVoteStep(firstMissingIdx, -1);
+      });
 
       document.getElementById('btn-vote-back-last').addEventListener('click', () => {
         transitionVoteStep(total - 1, -1);
       });
 
       const btnSeal = document.getElementById('btn-seal-ballot');
+      const sealWrap = document.getElementById('vote-seal-wrap');
+      if (sealWrap && sealBlocked) {
+        sealWrap.addEventListener('click', () => {
+          showToast(`Complète les ${missingQuestions.length} question${missingQuestions.length > 1 ? 's' : ''} restante${missingQuestions.length > 1 ? 's' : ''} avant de sceller`);
+        });
+      }
+
       btnSeal.addEventListener('click', async () => {
         if (btnSeal.disabled) return;
+        if (!isDemoMode && getMissingQuestions().length > 0) {
+          showToast(`Tu dois répondre aux ${total} questions avant de sceller ton bulletin`);
+          return;
+        }
         btnSeal.disabled = true;
 
         if (isDemoMode) {
@@ -1107,6 +1208,9 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
       optionsHtml = `<div class="vote-nominees-grid">${nomineesHtml}</div>`;
     }
 
+    const hasSelection = hasValidAnswer(q, selectedVal);
+    const isLastQuestion = currentVoteStep === total - 1;
+
     voteStage.innerHTML = `
       ${renderDemoQuickBarHtml()}
       <div class="vote-question-hero ${qImgUrl ? '' : 'no-media'}">
@@ -1130,10 +1234,18 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
 
       <div class="vote-nav-bar">
         <button type="button" class="btn-muted-sm" id="btn-vote-prev" ${currentVoteStep === 0 ? 'style="visibility:hidden"' : ''}>← Précédent</button>
-        <button type="button" class="btn-passer-vote btn-vote-action" id="btn-vote-next" ${selectedVal === undefined ? 'style="opacity:0.45"' : ''}>
-          <span>${currentVoteStep === total - 1 ? 'Voir le récapitulatif' : 'Question suivante'}</span>
-          <span>→</span>
-        </button>
+        <div class="vote-next-wrap" id="vote-next-wrap">
+          <button
+            type="button"
+            class="btn-passer-vote btn-vote-action ${hasSelection ? '' : 'is-locked'}"
+            id="btn-vote-next"
+            ${hasSelection ? '' : 'disabled aria-disabled="true"'}
+          >
+            <span>${isLastQuestion ? 'Sceller mon bulletin' : 'Question suivante'}</span>
+            <span>${isLastQuestion ? '✦' : '→'}</span>
+          </button>
+          <span class="vote-required-hint ${hasSelection ? 'is-hidden' : ''}" id="vote-required-hint">Sélectionne un candidat pour continuer</span>
+        </div>
       </div>
     `;
 
@@ -1279,6 +1391,20 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
     });
 
     const btnNext = document.getElementById('btn-vote-next');
+    const nextWrap = document.getElementById('vote-next-wrap');
+    const requiredHint = document.getElementById('vote-required-hint');
+
+    const unlockNextButton = () => {
+      if (btnNext) {
+        btnNext.disabled = false;
+        btnNext.removeAttribute('aria-disabled');
+        btnNext.classList.remove('is-locked');
+      }
+      if (requiredHint) {
+        requiredHint.classList.add('is-hidden');
+      }
+    };
+
     bindDemoQuickBar();
 
     if (isPhotoChoices) {
@@ -1301,7 +1427,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
               c.classList.add('just-selected');
             }
           });
-          if (btnNext) btnNext.style.opacity = '1';
+          unlockNextButton();
         });
       });
 
@@ -1347,7 +1473,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
               c.classList.add('just-selected');
             }
           });
-          if (btnNext) btnNext.style.opacity = '1';
+          unlockNextButton();
         });
       });
     }
@@ -1357,9 +1483,22 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
       if (currentVoteStep > 0) transitionVoteStep(currentVoteStep - 1, -1);
     });
 
+    if (nextWrap) {
+      nextWrap.addEventListener('click', () => {
+        if (btnNext && btnNext.disabled) {
+          if (requiredHint) {
+            requiredHint.classList.remove('is-shake');
+            void requiredHint.offsetWidth;
+            requiredHint.classList.add('is-shake');
+          }
+          showToast('Sélectionne un candidat pour continuer');
+        }
+      });
+    }
+
     btnNext.addEventListener('click', () => {
-      if (userVotes[q.id] === undefined && !isDemoMode) {
-        showToast('Sélectionnez une réponse pour continuer');
+      if (btnNext.disabled || !hasValidAnswer(q, userVotes[q.id])) {
+        showToast('Sélectionne un candidat pour continuer');
         return;
       }
       if (audio && audio.playConfirmSfx) audio.playConfirmSfx();

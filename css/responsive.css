@@ -599,3 +599,32 @@ img[src*="laurianne" i] {
   object-fit: cover;
   object-position: center center !important;
 }
+
+/* Sécurité tactile mobile : aucun calque masqué/fermé ne peut bloquer le scroll au doigt */
+.vote-overlay:not(.open),
+.vote-overlay:not(.open) *,
+.admin-overlay:not(.open),
+.admin-overlay:not(.open) *,
+.cer-overlay:not(.open),
+.cer-overlay:not(.open) *,
+.modal-backdrop:not(.open),
+.modal-backdrop:not(.open) *,
+.vote-intro-screen.hidden,
+.vote-intro-screen.hidden * {
+  pointer-events: none !important;
+}
+
+.vote-overlay.open,
+.admin-overlay.open {
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+@media (max-width: 768px) {
+  html,
+  body,
+  .act4-scroll,
+  .vote-overlay {
+    scroll-snap-type: none !important;
+  }
+}
