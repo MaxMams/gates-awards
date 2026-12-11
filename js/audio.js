@@ -32,6 +32,7 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
   let ctx = null;
   let muted = false;
   let audioUnlocked = false;
+  let cinemaPreUnlocked = false;
   let menuPreUnlocked = false;
   let activeScene = null; // null | 'CINEMA' | 'MENU' | 'VOTE'
   let ducked = false;
@@ -180,6 +181,33 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
     audioUnlocked = true;
     ensureAudioContext();
 
+    if (!cinemaPreUnlocked && activeScene !== 'CINEMA') {
+      cinemaPreUnlocked = true;
+      try {
+        cinemaAudio.muted = true;
+        const pc = cinemaAudio.play();
+        if (pc && typeof pc.then === 'function') {
+          pc.then(() => {
+            if (activeScene !== 'CINEMA') {
+              cinemaAudio.pause();
+              try { cinemaAudio.currentTime = 0; } catch (_) {}
+            }
+            cinemaAudio.muted = false;
+          }).catch(() => {
+            cinemaAudio.muted = false;
+          });
+        } else {
+          if (activeScene !== 'CINEMA') {
+            cinemaAudio.pause();
+            try { cinemaAudio.currentTime = 0; } catch (_) {}
+          }
+          cinemaAudio.muted = false;
+        }
+      } catch (_) {
+        cinemaAudio.muted = false;
+      }
+    }
+
     if (!menuPreUnlocked && activeScene !== 'MENU') {
       menuPreUnlocked = true;
       try {
@@ -242,7 +270,9 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
 
     /* --- ÉTAT 1 : 'CINEMA' --- */
     if (targetScene === 'CINEMA') {
-      // Arrête immédiatement menu.mp3
+      cinemaPreUnlocked = true;
+      ducked = false;
+      // Arrête immédiatement menu.mp3 et remet à zéro avant de lancer cinema.mp3 (safe iOS Safari)
       cancelMenuFade();
       try {
         menuAudio.pause();
@@ -256,17 +286,20 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
       cinemaAudio.loop = false;
 
       if (muted) {
-        try { cinemaAudio.pause(); } catch (_) {}
+        try {
+          cinemaAudio.pause();
+          cinemaAudio.currentTime = 0;
+        } catch (_) {}
         cinemaAudio.volume = 0;
         updateUI();
         return;
       }
 
-      // Démarre cinema.mp3 en qualité HD immédiate à plein volume (1.0) — aucun filtre ni rampe cassée
+      // Démarre cinema.mp3 depuis le début en qualité HD immédiate à plein volume (1.0)
       try {
         cinemaAudio.currentTime = 0;
       } catch (_) {}
-      cinemaAudio.volume = getTargetVol('CINEMA');
+      cinemaAudio.volume = CINEMA_TARGET_VOL;
       const p = cinemaAudio.play();
       if (p && p.catch) p.catch(() => {});
 
@@ -276,7 +309,9 @@ export function createAudioEngine({ btnAudio, audioLabel, showToast } = {}) {
 
     /* --- ÉTAT 2 : 'MENU' --- */
     if (targetScene === 'MENU') {
-      // iOS Safari : arrête explicitement cinemaAudio AVANT de lancer menuAudio (zéro chevauchement)
+      menuPreUnlocked = true;
+      if (prevScene !== 'MENU') ducked = false;
+      // iOS Safari : arrête explicitement cinemaAudio et remet à zéro AVANT de lancer menuAudio (zéro chevauchement)
       cancelCinemaFade();
       try {
         cinemaAudio.pause();

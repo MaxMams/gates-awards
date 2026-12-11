@@ -400,11 +400,14 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
       return;
     }
 
-    // Clic explicite sur I. OUVERTURE / II. 2023-2025 -> réaffiche temporairement I et II
+    // Clic explicite sur I. OUVERTURE / II. 2023-2025 -> réaffiche temporairement I et II et relance la musique Cinématique
     const wasInHub = hubMode;
     exitHubMode();
     stopCinemaMode(false);
     targetProgress = target;
+    if (audio && audio.setAudioScene) {
+      audio.setAudioScene('CINEMA', { restart: true });
+    }
     if (wasInHub) {
       curProgress = target;
       prevProgress = target;
@@ -585,13 +588,17 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
       boomArmed = true;
     }
 
-    // Synchronisation automatique par Scroll (après déverrouillage) :
-    // Une fois la cinématique terminée ('MENU'), on conserve 'MENU' même si l'utilisateur remonte voir les archives
-    // afin que menu.mp3 se mette en pause sur Mateo/Yohann et reprenne sur Mathias (muet).
+    // Synchronisation automatique par Scroll (aller-retour Cinématique <-> Menu) :
+    // • Retour vers I. OUVERTURE / II. 2023-2025 (p < 0.80) -> pause+reset menu.mp3, relance cinema.mp3 depuis 0
+    // • Descente sur III. 2026 (p >= 0.84) -> pause+reset cinema.mp3, relance menu.mp3 en boucle
     if (!scrollLocked && !overlayBlocking && audio && audio.isUnlocked && audio.isUnlocked() && audio.setAudioScene) {
       const curScene = audio.getScene ? audio.getScene() : null;
-      if (curScene !== 'VOTE' && p >= 0.84 && curScene !== 'MENU') {
-        audio.setAudioScene('MENU');
+      if (curScene !== 'VOTE') {
+        if (p >= 0.84 && curScene !== 'MENU') {
+          audio.setAudioScene('MENU');
+        } else if (p < 0.80 && curScene !== 'CINEMA') {
+          audio.setAudioScene('CINEMA', { restart: true });
+        }
       }
     }
 
