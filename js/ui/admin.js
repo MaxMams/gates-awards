@@ -915,6 +915,9 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
           e.stopImmediatePropagation();
           authModalEl.classList.remove('open');
           authModalEl.setAttribute('aria-hidden', 'true');
+          if (!document.querySelector('.modal-backdrop.open') && !isAdminOpen()) {
+            document.body.classList.remove('modal-open');
+          }
         }
       }
     }, true);

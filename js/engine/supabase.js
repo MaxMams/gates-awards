@@ -21,8 +21,8 @@ const LOCAL_REVEAL_KEY = 'gates_awards_2026_results_revealed_v1';
 const LOCAL_SESSIONS_KEY = 'gates_awards_2026_voter_sessions_v1';
 const SESSION_SETTINGS_PREFIX = 'voter_session_';
 
-// 'table' si public.voter_sessions existe, 'settings' (fallback cloud immédiat via ceremony_settings) sinon
-let voterSessionsBackendMode = null;
+// 'settings' utilise directement public.ceremony_settings (déjà actif en production, 0 requête 404)
+let voterSessionsBackendMode = 'settings';
 const sessionHashMemoryCache = new Map();
 
 export function isSupabaseConfigured() {

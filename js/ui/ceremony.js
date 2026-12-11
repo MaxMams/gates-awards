@@ -18,6 +18,11 @@ const QUESTION_IMAGE_ALIASES = {
   langues_2026: ['langues']
 };
 
+const NO_ILLUSTRATION_QUESTION_IDS = new Set([
+  'replique_2026',
+  'video_2026'
+]);
+
 function escapeHtml(str = '') {
   return String(str)
     .replace(/&/g, '&amp;')
@@ -154,10 +159,11 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   }
 
   async function probeQuestionImage(qId) {
-    if (!qId) return null;
+    if (!qId || NO_ILLUSTRATION_QUESTION_IDS.has(qId)) return null;
     if (probedQuestionImgs.has(qId)) return probedQuestionImgs.get(qId);
 
-    const bases = [qId, ...(QUESTION_IMAGE_ALIASES[qId] || [])];
+    const aliases = QUESTION_IMAGE_ALIASES[qId] || [];
+    const bases = aliases.length ? [...aliases, qId] : [qId];
     const exts = ['jpg', 'png', 'jpeg', 'webp'];
     let found = null;
 

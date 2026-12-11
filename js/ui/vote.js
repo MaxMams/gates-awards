@@ -96,8 +96,14 @@ const QUESTION_IMAGE_ALIASES = {
   mario_kart_2026: ['mario_kart'],
   rocket_league_2026: ['rocket_league'],
   brawl_stars_2026: ['brawl_stars'],
-  rainbow_six_siege_2026: ['rainbow_six_siege', 'rainbow_six', 'r6']
+  rainbow_six_siege_2026: ['rainbow_six', 'rainbow_six_siege', 'r6']
 };
+
+// Questions 100 % vidéo dont les choix possèdent déjà leurs propres clips (évite tout sondage 404)
+const NO_ILLUSTRATION_QUESTION_IDS = new Set([
+  'replique_2026',
+  'video_2026'
+]);
 
 const VISUAL_CHOICE_MEDIA = {
   meilleur_jeu_2026: {
@@ -182,10 +188,12 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
   }
 
   async function probeQuestionMediaFromQuestionsDir(qId) {
-    if (!qId) return null;
+    if (!qId || NO_ILLUSTRATION_QUESTION_IDS.has(qId)) return null;
     if (questionImgProbed.has(qId)) return questionImgProbed.get(qId);
 
-    const bases = [qId, ...(QUESTION_IMAGE_ALIASES[qId] || [])];
+    // Teste d'abord l'alias exact (ex. bouc.jpg, canada.jpg, pate.jpg) pour garantir 0 erreur 404
+    const aliases = QUESTION_IMAGE_ALIASES[qId] || [];
+    const bases = aliases.length ? [...aliases, qId] : [qId];
     const exts = ['jpg', 'png', 'jpeg', 'webp'];
     let found = null;
 
@@ -428,7 +436,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
           <button type="button" id="btn-passcode-close" class="btn-close-modal" aria-label="Fermer">✕</button>
         </div>
         <p id="passcode-modal-desc" class="passcode-desc"></p>
-        <form id="passcode-modal-form" class="passcode-form" autocomplete="off">
+        <form id="passcode-modal-form" class="passcode-form" autocomplete="off" novalidate>
           <div class="passcode-input-wrap">
             <input
               type="password"
@@ -1015,7 +1023,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
           data-voter-key="${escapeHtml(n.key)}"
           ${isAlreadyVoted ? 'aria-disabled="true"' : 'role="button" tabindex="0"'}
         >
-          <img class="vote-nom-photo" src="${photo || ''}" alt="${escapeHtml(n.name)}" />
+          <img class="vote-nom-photo" ${photo ? `src="${photo}"` : ''} alt="${escapeHtml(n.name)}" />
           <div class="vote-nom-placeholder">
             <span class="vote-nom-mono-ring">
               <span class="vote-nom-mono">${escapeHtml(n.name.charAt(0))}</span>
@@ -1244,7 +1252,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
           <h3 class="modal-title">${isDemoMode ? 'Simulation de bulletin scellée !' : 'Bulletin scellé pour 2026'}</h3>
           <p class="vote-sealed-text">
             ${isDemoMode
-              ? 'Ton test du parcours de vote (92 questions & duels) est terminé sans polluer la vraie base de données. Enchaîne maintenant sur la Cérémonie Finale simulée !'
+              ? `Ton test du parcours de vote (${total} questions & duels) est terminé sans polluer la vraie base de données. Enchaîne maintenant sur la Cérémonie Finale simulée !`
               : `${escapeHtml(firstName)}, tes ${total} votes pour l’Édition 4 des Gâtés Awards ont bien été enregistrés et verrouillés.`}
           </p>
           ${isDemoMode
@@ -1471,7 +1479,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
         const altName = nom ? nom.name : nomKey;
         return `
           <div class="vote-nom-split-slot ${photo ? 'has-photo' : ''}">
-            <img class="vote-nom-split-photo" src="${photo || ''}" alt="${escapeHtml(altName)}" />
+            <img class="vote-nom-split-photo" ${photo ? `src="${photo}"` : ''} alt="${escapeHtml(altName)}" />
             <div class="vote-nom-split-placeholder">
               <span class="vote-nom-split-mono">${escapeHtml(initial)}</span>
             </div>
@@ -1523,7 +1531,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
           `;
         } else {
           visualHtml = `
-            <img class="vote-nom-photo" src="${singlePhoto || ''}" alt="${escapeHtml(displayName)}" />
+            <img class="vote-nom-photo" ${singlePhoto ? `src="${singlePhoto}"` : ''} alt="${escapeHtml(displayName)}" />
             <div class="vote-nom-placeholder">
               <span class="vote-nom-mono-ring ${isEmojiPlaceholder ? 'is-emoji' : ''}">
                 ${isEmojiPlaceholder
@@ -1580,7 +1588,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
         const nick = q.nicknames && q.nicknames[n.key] ? q.nicknames[n.key] : '';
         return `
           <div class="vote-nom-card ${photo ? 'has-photo' : 'is-monogram-card'} ${isSel ? 'selected' : ''}" data-nom-idx="${idx}">
-            <img class="vote-nom-photo" src="${photo || ''}" alt="${escapeHtml(n.name)}" />
+            <img class="vote-nom-photo" ${photo ? `src="${photo}"` : ''} alt="${escapeHtml(n.name)}" />
             <div class="vote-nom-placeholder">
               <span class="vote-nom-mono-ring">
                 <span class="vote-nom-mono">${escapeHtml(n.name.charAt(0))}</span>
@@ -1609,8 +1617,8 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
           class="vote-q-media ${qImgUrl ? 'has-img' : ''} ${orientCls}"
           data-q-media-id="${escapeHtml(q.id)}"
         >
-          <img class="vote-q-img-blur" src="${qImgUrl && qMeta && qMeta.isPortrait ? qImgUrl : ''}" alt="" aria-hidden="true" draggable="false" />
-          <img class="vote-q-img-main" src="${qImgUrl}" alt="${escapeHtml(q.title)}" draggable="false" />
+          <img class="vote-q-img-blur" ${qImgUrl && qMeta && qMeta.isPortrait ? `src="${qImgUrl}"` : ''} alt="" aria-hidden="true" draggable="false" />
+          <img class="vote-q-img-main" ${qImgUrl ? `src="${qImgUrl}"` : ''} alt="${escapeHtml(q.title)}" draggable="false" />
         </div>
         <div class="vote-q-copy">
           <p class="vote-q-kicker">${escapeHtml(q.badge)}</p>
@@ -1679,7 +1687,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
     };
 
     const resolveIllustrationForQuestion = async (targetQ) => {
-      if (!targetQ) return;
+      if (!targetQ || NO_ILLUSTRATION_QUESTION_IDS.has(targetQ.id)) return;
       if (questionImages[targetQ.id]) {
         if (!questionImgMeta[targetQ.id]) {
           await applyQuestionImage(targetQ.id, questionImages[targetQ.id]);
@@ -1700,10 +1708,13 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
 
     resolveIllustrationForQuestion(q);
 
-    // Charge les visuels des cartes choix (ex. meilleur_jeu_2026 : Fortnite, FIFA, Minecraft...)
+    // Charge les visuels des cartes choix uniquement si non déjà définis par ch.image
     const visualMap = VISUAL_CHOICE_MEDIA[q.id];
     if (visualMap) {
-      Object.values(visualMap).forEach((baseId) => {
+      (q.choices || []).forEach((ch) => {
+        if (ch.image) return;
+        const baseId = ch.label ? visualMap[ch.label] : null;
+        if (!baseId) return;
         probeQuestionMediaFromQuestionsDir(baseId).then((url) => {
           if (!url || activeQuestionId !== q.id) return;
           const card = voteStage.querySelector(`.vote-photo-choice-card[data-visual-base="${baseId}"]`);
@@ -1720,7 +1731,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
     // Préchargement fluide de la vignette de la question suivante
     const nextQ = VOTE_QUESTIONS[currentVoteStep + 1];
     if (nextQ) {
-      if (!questionImages[nextQ.id]) {
+      if (!questionImages[nextQ.id] && !NO_ILLUSTRATION_QUESTION_IDS.has(nextQ.id)) {
         probeQuestionMediaFromQuestionsDir(nextQ.id).then((found) => {
           if (found) {
             preloadImageUrl(found);
@@ -1735,8 +1746,13 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
       }
       const nextVisualMap = VISUAL_CHOICE_MEDIA[nextQ.id];
       if (nextVisualMap) {
-        Object.values(nextVisualMap).forEach((baseId) => {
-          probeQuestionMediaFromQuestionsDir(baseId);
+        (nextQ.choices || []).forEach((ch) => {
+          if (ch.image) {
+            preloadImageUrl(ch.image);
+            return;
+          }
+          const baseId = ch.label ? nextVisualMap[ch.label] : null;
+          if (baseId) probeQuestionMediaFromQuestionsDir(baseId);
         });
       }
     }
