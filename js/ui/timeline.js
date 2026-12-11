@@ -172,7 +172,8 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
   function hasDevBypassParam() {
     try {
       const params = new URLSearchParams(window.location.search);
-      return params.get('demo') === '1' || params.get('admin') === '1' || Boolean(params.get('voter'));
+      const isAdminAuth = sessionStorage.getItem('gates_awards_2026_admin_auth_v1') === '1';
+      return params.get('admin') === '1' || Boolean(params.get('voter')) || (isAdminAuth && params.get('demo') === '1');
     } catch (_) {
       return false;
     }
@@ -229,10 +230,13 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
 
   function hasSavedVoteDraft() {
     try {
-      const demoRaw = sessionStorage.getItem('gates_2026_demo_vote_draft');
-      if (demoRaw) {
-        const d = JSON.parse(demoRaw);
-        if (d && d.mode === 'demo') return true;
+      const isAdminAuth = sessionStorage.getItem('gates_awards_2026_admin_auth_v1') === '1';
+      if (isAdminAuth) {
+        const demoRaw = sessionStorage.getItem('gates_2026_demo_vote_draft');
+        if (demoRaw) {
+          const d = JSON.parse(demoRaw);
+          if (d && d.mode === 'demo') return true;
+        }
       }
     } catch (_) {}
     try {

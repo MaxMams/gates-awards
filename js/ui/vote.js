@@ -15,7 +15,11 @@ import {
   fetchAllVotes,
   getVoterBallot,
   submitVoterBallot,
-  getResultsRevealState
+  getResultsRevealState,
+  getVoterSession,
+  createVoterSession,
+  verifyVoterPasscode,
+  saveVoterCloudDraft
 } from '../engine/supabase.js';
 import {
   resolveAnswerWinners,
@@ -63,8 +67,22 @@ export function readSavedVoteDraft() {
   return null;
 }
 
+const ADMIN_AUTH_SESSION_KEY = 'gates_awards_2026_admin_auth_v1';
+
+function isAdminSessionActive() {
+  try {
+    return sessionStorage.getItem(ADMIN_AUTH_SESSION_KEY) === '1';
+  } catch (_) {
+    return false;
+  }
+}
+
 export function readActiveVoteSession() {
-  return readSavedDemoVoteDraft() || readSavedVoteDraft();
+  if (isAdminSessionActive()) {
+    const demo = readSavedDemoVoteDraft();
+    if (demo) return demo;
+  }
+  return readSavedVoteDraft();
 }
 
 const QUESTION_IMAGE_ALIASES = {
@@ -149,7 +167,10 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
   let activeQuestionId = null;
 
   let proofModalEl = null;
+  let passcodeModalEl = null;
   let choicePhotoInputEl = null;
+  let cloudSyncTimer = null;
+  let passcodePendingResolver = null;
 
   function preloadImageUrl(url) {
     if (!url || preloadedUrls.has(url)) return;
@@ -376,6 +397,219 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
     return Boolean(proofModalEl && proofModalEl.classList.contains('open'));
   }
 
+  /* --- Modale Code Secret Personnel (Création 1re connexion / Déverrouillage reprise) --- */
+
+  function ensurePasscodeModal() {
+    if (passcodeModalEl) return passcodeModalEl;
+    const existing = document.getElementById('modal-voter-passcode');
+    if (existing) {
+      passcodeModalEl = existing;
+      return passcodeModalEl;
+    }
+
+    passcodeModalEl = document.createElement('div');
+    passcodeModalEl.id = 'modal-voter-passcode';
+    passcodeModalEl.className = 'modal-backdrop modal-passcode';
+    passcodeModalEl.style.setProperty('display', 'none', 'important');
+    passcodeModalEl.style.setProperty('pointer-events', 'none', 'important');
+    passcodeModalEl.setAttribute('aria-hidden', 'true');
+    passcodeModalEl.setAttribute('role', 'dialog');
+    passcodeModalEl.setAttribute('aria-modal', 'true');
+    passcodeModalEl.setAttribute('aria-labelledby', 'passcode-modal-title');
+    passcodeModalEl.innerHTML = `
+      <div class="modal-card passcode-card">
+        <div class="modal-head">
+          <div>
+            <p id="passcode-modal-eyebrow" class="modal-eyebrow">SÉCURITÉ PERSONNELLE · ÉDITION 4</p>
+            <h3 id="passcode-modal-title" class="modal-title passcode-title">🔐 CRÉEZ VOTRE CODE SECRET</h3>
+          </div>
+          <button type="button" id="btn-passcode-close" class="btn-close-modal" aria-label="Fermer">✕</button>
+        </div>
+        <p id="passcode-modal-desc" class="passcode-desc"></p>
+        <form id="passcode-modal-form" class="passcode-form" autocomplete="off">
+          <div class="passcode-input-wrap">
+            <input
+              type="password"
+              id="passcode-modal-input"
+              class="passcode-input"
+              minlength="3"
+              maxlength="40"
+              placeholder="Votre code secret (min. 3 caractères)"
+              autocomplete="new-password"
+              required
+            />
+            <button type="button" id="btn-passcode-eye" class="passcode-eye-btn" aria-label="Afficher ou masquer le code">👁</button>
+          </div>
+          <p id="passcode-modal-error" class="passcode-error is-hidden" role="alert"></p>
+          <div class="passcode-actions">
+            <button type="button" id="btn-passcode-cancel" class="btn-muted-sm">Annuler</button>
+            <button type="submit" id="btn-passcode-submit" class="btn-passer-vote passcode-submit-btn">
+              <span id="passcode-submit-label">Valider et commencer à voter</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(passcodeModalEl);
+
+    const closeWithoutUnlock = () => closePasscodeModal(null);
+    document.getElementById('btn-passcode-close')?.addEventListener('click', closeWithoutUnlock);
+    document.getElementById('btn-passcode-cancel')?.addEventListener('click', closeWithoutUnlock);
+    passcodeModalEl.addEventListener('click', (e) => {
+      if (e.target === passcodeModalEl) closeWithoutUnlock();
+    });
+
+    const eyeBtn = document.getElementById('btn-passcode-eye');
+    const inp = document.getElementById('passcode-modal-input');
+    if (eyeBtn && inp) {
+      eyeBtn.addEventListener('click', () => {
+        const isPwd = inp.type === 'password';
+        inp.type = isPwd ? 'text' : 'password';
+        eyeBtn.textContent = isPwd ? '🙈' : '👁';
+        inp.focus();
+      });
+    }
+
+    return passcodeModalEl;
+  }
+
+  function isPasscodeModalOpen() {
+    return Boolean(passcodeModalEl && passcodeModalEl.classList.contains('open'));
+  }
+
+  function closePasscodeModal(result = null) {
+    if (!passcodeModalEl) return;
+    passcodeModalEl.classList.remove('open');
+    passcodeModalEl.setAttribute('aria-hidden', 'true');
+    passcodeModalEl.style.setProperty('display', 'none', 'important');
+    passcodeModalEl.style.setProperty('pointer-events', 'none', 'important');
+    const inp = document.getElementById('passcode-modal-input');
+    if (inp) {
+      inp.value = '';
+      inp.type = 'password';
+    }
+    const eyeBtn = document.getElementById('btn-passcode-eye');
+    if (eyeBtn) eyeBtn.textContent = '👁';
+    if (!document.querySelector('.modal-backdrop.open')) {
+      document.body.classList.remove('modal-open');
+    }
+    if (passcodePendingResolver) {
+      const resolve = passcodePendingResolver;
+      passcodePendingResolver = null;
+      resolve(result);
+    }
+  }
+
+  /**
+   * Ouvre la modale Code Secret en mode 'create' (1re connexion) ou 'unlock' (reprise protégée).
+   * Retourne la session validée ({ voter_id, current_step, answers, ... }) ou null si annulé.
+   */
+  function promptVoterPasscode({ nom, mode }) {
+    const modal = ensurePasscodeModal();
+    const titleEl = document.getElementById('passcode-modal-title');
+    const descEl = document.getElementById('passcode-modal-desc');
+    const formEl = document.getElementById('passcode-modal-form');
+    const inputEl = document.getElementById('passcode-modal-input');
+    const errorEl = document.getElementById('passcode-modal-error');
+    const submitBtn = document.getElementById('btn-passcode-submit');
+    const submitLbl = document.getElementById('passcode-submit-label');
+
+    const upperName = String(nom.name || '').toUpperCase();
+    const isCreate = mode === 'create';
+
+    if (titleEl) {
+      titleEl.textContent = isCreate
+        ? `🔐 CRÉEZ VOTRE CODE SECRET — ${upperName}`
+        : `🔒 SESSION PROTÉGÉE — ${upperName}`;
+    }
+    if (descEl) {
+      descEl.textContent = isCreate
+        ? 'Choisissez un petit mot de passe ou code secret (min. 3 caractères) pour protéger vos votes et pouvoir reprendre votre session à tout moment.'
+        : 'Entrez votre code secret pour reprendre votre vote en cours :';
+    }
+    if (submitLbl) {
+      submitLbl.textContent = isCreate ? 'Valider et commencer à voter' : 'Déverrouiller et reprendre';
+    }
+    if (inputEl) {
+      inputEl.value = '';
+      inputEl.type = 'password';
+      inputEl.placeholder = isCreate
+        ? 'Choisissez un code secret (min. 3 caractères)'
+        : 'Entrez votre code secret';
+    }
+    if (errorEl) {
+      errorEl.textContent = '';
+      errorEl.classList.add('is-hidden');
+    }
+    if (submitBtn) submitBtn.disabled = false;
+
+    const showErr = (msg) => {
+      if (!errorEl) return;
+      errorEl.textContent = msg;
+      errorEl.classList.remove('is-hidden');
+      errorEl.classList.remove('is-shake');
+      void errorEl.offsetWidth;
+      errorEl.classList.add('is-shake');
+    };
+
+    return new Promise((resolve) => {
+      passcodePendingResolver = resolve;
+
+      if (formEl) {
+        formEl.onsubmit = async (e) => {
+          e.preventDefault();
+          const rawCode = inputEl ? inputEl.value.trim() : '';
+          if (rawCode.length < 3) {
+            showErr(isCreate ? 'Le code secret doit contenir au moins 3 caractères.' : 'Code secret incorrect');
+            if (inputEl) inputEl.focus();
+            return;
+          }
+
+          if (submitBtn) submitBtn.disabled = true;
+          if (submitLbl) submitLbl.textContent = isCreate ? 'Création…' : 'Vérification…';
+          if (errorEl) errorEl.classList.add('is-hidden');
+
+          if (isCreate) {
+            const created = await createVoterSession({
+              voter_id: nom.key,
+              voter_name: nom.name,
+              passcode: rawCode
+            });
+            if (!created || !created.ok) {
+              if (submitBtn) submitBtn.disabled = false;
+              if (submitLbl) submitLbl.textContent = 'Valider et commencer à voter';
+              showErr((created && created.error) || 'Impossible de créer le code secret.');
+              return;
+            }
+            if (audio && audio.playConfirmSfx) audio.playConfirmSfx();
+            closePasscodeModal({ mode: 'create', session: created.session });
+          } else {
+            const verified = await verifyVoterPasscode(nom.key, rawCode);
+            if (!verified || !verified.ok) {
+              if (submitBtn) submitBtn.disabled = false;
+              if (submitLbl) submitLbl.textContent = 'Déverrouiller et reprendre';
+              showErr('Code secret incorrect');
+              if (inputEl) {
+                inputEl.select();
+                inputEl.focus();
+              }
+              return;
+            }
+            if (audio && audio.playConfirmSfx) audio.playConfirmSfx();
+            closePasscodeModal({ mode: 'unlock', session: verified.session });
+          }
+        };
+      }
+
+      modal.style.setProperty('display', 'flex', 'important');
+      modal.style.setProperty('pointer-events', 'auto', 'important');
+      modal.classList.add('open');
+      modal.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('modal-open');
+      setTimeout(() => { if (inputEl) inputEl.focus(); }, 120);
+    });
+  }
+
   function getChapterById(chapId) {
     return VOTE_CHAPTERS.find((c) => c.id === chapId) || VOTE_CHAPTERS[0];
   }
@@ -508,7 +742,29 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
     try { sessionStorage.removeItem(DEMO_VOTE_DRAFT_KEY); } catch (_) {}
   }
 
-  function saveVotesToStorage() {
+  function flushCloudDraftSync(immediate = false) {
+    if (isDemoMode || !activeVoter || !activeVoter.id) return;
+    if (cloudSyncTimer) {
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = null;
+    }
+    const snapshot = {
+      voter_id: activeVoter.id,
+      voter_name: activeVoter.name,
+      current_step: currentVoteStep,
+      answers: { ...userVotes }
+    };
+    if (immediate) {
+      saveVoterCloudDraft(snapshot).catch(() => {});
+    } else {
+      cloudSyncTimer = setTimeout(() => {
+        cloudSyncTimer = null;
+        saveVoterCloudDraft(snapshot).catch(() => {});
+      }, 180);
+    }
+  }
+
+  function saveVotesToStorage(immediateCloud = false) {
     if (isDemoMode) {
       const demoPayload = {
         mode: 'demo',
@@ -540,6 +796,9 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
         step: currentVoteStep
       }));
     } catch (_) {}
+
+    // Synchronisation cloud Supabase pour reprise protégée sur n'importe quel appareil
+    flushCloudDraftSync(immediateCloud);
   }
 
   function loadVotesFromStorage(voterId) {
@@ -654,10 +913,18 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
       });
 
       if (remoteResult.ok) {
+        if (cloudSyncTimer) {
+          clearTimeout(cloudSyncTimer);
+          cloudSyncTimer = null;
+        }
         sealedVoterIds.add(activeVoter.id);
         clearGlobalVoteDraft();
         try { localStorage.removeItem(getDraftStorageKey(activeVoter.id)); } catch (_) {}
       } else if (remoteResult.duplicate) {
+        if (cloudSyncTimer) {
+          clearTimeout(cloudSyncTimer);
+          cloudSyncTimer = null;
+        }
         clearGlobalVoteDraft();
         try { localStorage.removeItem(getDraftStorageKey(activeVoter.id)); } catch (_) {}
       }
@@ -744,8 +1011,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
         <div
           class="vote-nom-card vote-voter-card ${photo ? 'has-photo' : 'is-monogram-card'} ${isAlreadyVoted ? 'is-already-voted' : ''} ${isInvited ? 'is-invited' : ''}"
           data-voter-key="${escapeHtml(n.key)}"
-          role="button"
-          tabindex="0"
+          ${isAlreadyVoted ? 'aria-disabled="true"' : 'role="button" tabindex="0"'}
         >
           <img class="vote-nom-photo" src="${photo || ''}" alt="${escapeHtml(n.name)}" />
           <div class="vote-nom-placeholder">
@@ -755,11 +1021,11 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
           </div>
           <div class="vote-nom-grad"></div>
           <div class="vote-nom-inner-frame"></div>
-          ${isAlreadyVoted ? '<span class="vote-voter-voted-badge">✓ Déjà voté</span>' : ''}
+          ${isAlreadyVoted ? '<span class="vote-voter-voted-badge">✅ A VOTÉ</span>' : ''}
           ${isInvited ? '<span class="vote-voter-invite-badge">✦ Votre profil</span>' : ''}
           <div class="vote-nom-bottom">
             <p class="vote-nom-name">${escapeHtml(n.name)}</p>
-            <p class="vote-nom-sub">${isAlreadyVoted ? 'Bulletin déjà scellé' : 'Cliquer pour voter'}</p>
+            <p class="vote-nom-sub">${isAlreadyVoted ? 'Bulletin définitivement scellé' : 'Cliquer pour voter'}</p>
           </div>
         </div>
       `;
@@ -791,7 +1057,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
     const handleSelectVoter = async (card) => {
       const voterKey = card.dataset.voterKey;
       const nom = NOMINEES.find((n) => n.key === voterKey);
-      if (!nom || card.classList.contains('is-checking')) return;
+      if (!nom || card.classList.contains('is-checking') || card.classList.contains('is-already-voted') || sealedVoterIds.has(nom.key)) return;
 
       if (audio && audio.playSelectSfx) audio.playSelectSfx();
 
@@ -809,9 +1075,10 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
       }
 
       card.classList.add('is-checking');
-      const [existingBallot, isRevealed] = await Promise.all([
+      const [existingBallot, isRevealed, existingSession] = await Promise.all([
         getVoterBallot(nom.key),
-        getResultsRevealState()
+        getResultsRevealState(),
+        getVoterSession(nom.key)
       ]);
       resultsRevealed = Boolean(isRevealed);
       card.classList.remove('is-checking');
@@ -822,35 +1089,59 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
         if (curDraft && curDraft.voter && curDraft.voter.id === nom.key) {
           clearGlobalVoteDraft();
         }
-        blockedVoter = {
-          id: nom.key,
-          name: nom.name,
-          created_at: existingBallot.created_at
-        };
-        activeVoter = null;
-        saveActiveVoterSession(null);
-        animateVoteSwap(1, () => {
-          votePhase = 'already_voted';
-          renderVoteStep();
-        });
+        showToast(`✅ ${formatFirstName(nom.name)} a déjà scellé son bulletin !`);
+        renderVoterIdentificationScreen(getNomineePhotoUrls());
         return;
       }
+
+      // Sécurité par code secret personnel : création (1re connexion) ou déverrouillage (reprise)
+      const modalMode = existingSession && existingSession.passcode_hash ? 'unlock' : 'create';
+      const authResult = await promptVoterPasscode({ nom, mode: modalMode });
+      if (!authResult) return; // Annulé ou code refusé
 
       activeVoter = { id: nom.key, name: nom.name };
       blockedVoter = null;
       saveActiveVoterSession(activeVoter);
+
+      // Charge le brouillon local éventuel puis fusionne avec le brouillon cloud Supabase (multi-appareils)
       loadVotesFromStorage(activeVoter.id);
+      const localCount = VOTE_QUESTIONS.filter((q) => hasValidAnswer(q, userVotes[q.id])).length;
+      const cloudSession = authResult.session || existingSession;
+      const cloudAnswers = (cloudSession && cloudSession.answers && typeof cloudSession.answers === 'object')
+        ? cloudSession.answers
+        : {};
+      const cloudCount = VOTE_QUESTIONS.filter((q) => hasValidAnswer(q, cloudAnswers[q.id])).length;
+
+      if (modalMode === 'create') {
+        clearVotesMemory();
+        currentVoteStep = 0;
+      } else if (cloudCount >= localCount) {
+        clearVotesMemory();
+        Object.keys(cloudAnswers).forEach((k) => {
+          userVotes[k] = cloudAnswers[k];
+        });
+        const cloudStep = typeof cloudSession.current_step === 'number' ? cloudSession.current_step : cloudCount;
+        currentVoteStep = Math.max(0, Math.min(VOTE_QUESTIONS.length, cloudStep));
+        const firstMissingIdx = VOTE_QUESTIONS.findIndex((q) => !hasValidAnswer(q, userVotes[q.id]));
+        if (firstMissingIdx >= 0 && currentVoteStep > firstMissingIdx) {
+          currentVoteStep = firstMissingIdx;
+        }
+      }
 
       const answeredCount = VOTE_QUESTIONS.filter((q) => hasValidAnswer(q, userVotes[q.id])).length;
       if (answeredCount > 0 && currentVoteStep <= VOTE_QUESTIONS.length) {
         showingChapterId = null;
-        showToast(`Reprise de ton bulletin, ${formatFirstName(nom.name)} (${answeredCount}/${VOTE_QUESTIONS.length})`);
+        showToast(`🔓 Reprise de ton bulletin, ${formatFirstName(nom.name)} (${answeredCount}/${VOTE_QUESTIONS.length})`);
       } else {
         currentVoteStep = 0;
         showingChapterId = VOTE_QUESTIONS[0] ? VOTE_QUESTIONS[0].chapter : null;
+        if (modalMode === 'create') {
+          showToast(`🔐 Code secret enregistré pour ${formatFirstName(nom.name)}`);
+        }
       }
-      // Sauvegarde immédiatement le choix du votant + étape dans gates_2026_vote_draft
-      saveVotesToStorage();
+
+      // Sauvegarde immédiatement l'état actif en local + cloud
+      saveVotesToStorage(true);
 
       animateVoteSwap(1, () => {
         votePhase = 'voting';
@@ -858,7 +1149,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
       });
     };
 
-    voteStage.querySelectorAll('.vote-voter-card').forEach((card) => {
+    voteStage.querySelectorAll('.vote-voter-card:not(.is-already-voted)').forEach((card) => {
       card.addEventListener('mouseenter', () => {
         if (audio && audio.playHoverSfx) audio.playHoverSfx();
       });
@@ -1723,11 +2014,17 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
 
   function close() {
     closeProofModal();
-    // Nettoyage explicite de la session active lorsque l'utilisateur quitte volontairement le vote
+    closePasscodeModal(null);
+    // Synchronise immédiatement le dernier brouillon vers Supabase avant de quitter, puis nettoie la session active
+    if (!isDemoMode && activeVoter && activeVoter.id && votePhase === 'voting') {
+      flushCloudDraftSync(true);
+    }
     if (isDemoMode) {
       clearDemoVoteDraft();
     } else {
       clearGlobalVoteDraft();
+      saveActiveVoterSession(null);
+      activeVoter = null;
     }
     isDemoMode = false;
     activeQuestionId = null;
@@ -1838,6 +2135,11 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
     ensureChoicePhotoInput();
 
     window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isPasscodeModalOpen()) {
+        e.stopImmediatePropagation();
+        closePasscodeModal(null);
+        return;
+      }
       if (e.key === 'Escape' && isProofModalOpen()) {
         e.stopImmediatePropagation();
         closeProofModal();

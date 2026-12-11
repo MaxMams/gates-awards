@@ -65,7 +65,41 @@ create policy "Allow admin update settings"
   using (true)
   with check (true);
 
--- 4. Droits SQL explicites pour les rôles anon & authenticated (requis avec les clés sb_publishable_)
+-- 4. Table des sessions votants (code secret hashé SHA-256 + brouillon multi-appareils)
+create table if not exists public.voter_sessions (
+  voter_id text primary key,
+  voter_name text not null,
+  passcode_hash text not null,
+  current_step integer not null default 0,
+  answers jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.voter_sessions enable row level security;
+
+drop policy if exists "Allow public read voter_sessions" on public.voter_sessions;
+create policy "Allow public read voter_sessions"
+  on public.voter_sessions for select
+  using (true);
+
+drop policy if exists "Allow public upsert voter_sessions" on public.voter_sessions;
+create policy "Allow public upsert voter_sessions"
+  on public.voter_sessions for insert
+  with check (char_length(trim(voter_id)) > 0 and char_length(trim(passcode_hash)) > 0);
+
+drop policy if exists "Allow public update voter_sessions" on public.voter_sessions;
+create policy "Allow public update voter_sessions"
+  on public.voter_sessions for update
+  using (true)
+  with check (true);
+
+drop policy if exists "Allow admin delete voter_sessions" on public.voter_sessions;
+create policy "Allow admin delete voter_sessions"
+  on public.voter_sessions for delete
+  using (true);
+
+-- 5. Droits SQL explicites pour les rôles anon & authenticated (requis avec les clés sb_publishable_)
 grant usage on schema public to anon, authenticated;
 grant select, insert, delete on table public.votes to anon, authenticated;
 grant select, insert, update on table public.ceremony_settings to anon, authenticated;
+grant select, insert, update, delete on table public.voter_sessions to anon, authenticated;

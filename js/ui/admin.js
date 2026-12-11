@@ -11,7 +11,9 @@ import {
   fetchAllVotes,
   deleteVoterBallot,
   getResultsRevealState,
-  setResultsRevealState
+  setResultsRevealState,
+  fetchAllVoterSessions,
+  resetVoterSession
 } from '../engine/supabase.js';
 import { computeCeremonyResults } from '../engine/results.js';
 
@@ -56,8 +58,10 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
   let categoryFilterChapter = 'all';
   let categorySearch = '';
   let cachedVotes = [];
+  let cachedSessions = [];
   let cachedRevealed = false;
   let pendingResetVoterId = null;
+  let pendingResetCodeVoterId = null;
 
   function isAuthenticated() {
     try {
@@ -386,6 +390,11 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
       if (v && v.voter_id) voteByVoterId.set(v.voter_id, v);
     });
 
+    const sessionByVoterId = new Map();
+    cachedSessions.forEach((s) => {
+      if (s && s.voter_id) sessionByVoterId.set(s.voter_id, s);
+    });
+
     const votedMembers = NOMINEES.filter((n) => voteByVoterId.has(n.key));
     const pendingMembers = NOMINEES.filter((n) => !voteByVoterId.has(n.key));
     const pctDone = Math.round((votedMembers.length / NOMINEES.length) * 100);
@@ -425,7 +434,10 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
         : '<p class="admin-list-empty">Aucun bulletin reçu pour le moment.</p>';
 
       const pendingHtml = pendingMembers.length
-        ? pendingMembers.map((nom) => `
+        ? pendingMembers.map((nom) => {
+          const hasPasscode = sessionByVoterId.has(nom.key);
+          const isConfirmingCodeReset = pendingResetCodeVoterId === nom.key;
+          return `
             <div class="admin-voter-row is-pending">
               <div class="admin-voter-left">
                 ${renderAvatarHtml(nom, photoUrls)}
@@ -433,15 +445,22 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
                   <p class="admin-voter-name">${escapeHtml(formatDisplayName(nom.name))}</p>
                   <p class="admin-voter-sub">
                     <span class="status-badge is-orange">⏳ En attente</span>
-                    <span>N’a pas encore voté</span>
+                    <span>${hasPasscode ? '🔒 Code secret défini' : 'N’a pas encore commencé'}</span>
                   </p>
                 </div>
               </div>
               <div class="admin-voter-actions">
-                <button type="button" class="btn-gold-sm" data-copy-invite="${escapeHtml(nom.key)}">🔗 Copier le lien d’invitation</button>
+                ${isConfirmingCodeReset ? `
+                  <button type="button" class="btn-danger-sm" data-confirm-reset-code="${escapeHtml(nom.key)}">Confirmer</button>
+                  <button type="button" class="btn-muted-sm" data-cancel-reset-code="1">Annuler</button>
+                ` : `
+                  <button type="button" class="btn-muted-sm" data-ask-reset-code="${escapeHtml(nom.key)}" title="Efface le code secret si ce votant l'a oublié (sans afficher ses réponses)">🔑 Réinitialiser le code</button>
+                  <button type="button" class="btn-gold-sm" data-copy-invite="${escapeHtml(nom.key)}">🔗 Copier le lien</button>
+                `}
               </div>
             </div>
-          `).join('')
+          `;
+        }).join('')
         : '<p class="admin-list-empty is-complete">🎉 Tous les membres ont voté ! Les 10 bulletins sont scellés.</p>';
 
       bodyHtml = `
@@ -497,11 +516,8 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
             <span class="admin-db-pill ${sbLive ? 'is-live' : 'is-local'}" title="${sbLive ? 'Base Supabase active' : 'Mode localStorage (renseignez SUPABASE_URL et SUPABASE_ANON_KEY dans js/engine/supabase.js)'}">
               ${sbLive ? '🟢 Supabase Live' : '🟡 Mode Local'}
             </span>
-            <button type="button" id="btn-admin-launch-demo-vote" class="btn-gold-sm" title="Tester les 92 questions & duels sans modifier Supabase">
-              🧪 Vote Démo
-            </button>
-            <button type="button" id="btn-admin-launch-demo-ceremony" class="btn-gold-sm" title="Tester la Cérémonie & Finale avec votes simulés">
-              🎭 Cérémonie Démo
+            <button type="button" id="btn-admin-launch-demo-ceremony" class="btn-gold-sm" title="Simuler la Cérémonie & la Finale Gâté d'Or avec votes fictifs">
+              🎭 Simuler la Finale
             </button>
             <button type="button" id="btn-admin-launch-ceremony" class="btn-passer-vote" style="padding:8px 16px;font-size:10px;">
               <span>Lancer la Cérémonie 🏆</span>
@@ -578,11 +594,8 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
     `;
 
     // Bindings
-    document.getElementById('btn-admin-launch-demo-vote')?.addEventListener('click', () => {
-      if (onLaunchDemoVote) onLaunchDemoVote();
-    });
     document.getElementById('btn-admin-launch-demo-ceremony')?.addEventListener('click', () => {
-      if (onLaunchCeremony) onLaunchCeremony({ demo: true, startAtFinale: false });
+      if (onLaunchCeremony) onLaunchCeremony({ demo: true, startAtFinale: true });
     });
     document.getElementById('btn-admin-launch-ceremony')?.addEventListener('click', () => {
       if (onLaunchCeremony) onLaunchCeremony({ demo: false });
@@ -673,6 +686,34 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
       });
     });
 
+    overlay.querySelectorAll('[data-ask-reset-code]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pendingResetCodeVoterId = btn.dataset.askResetCode;
+        renderAdminDashboard();
+      });
+    });
+
+    overlay.querySelectorAll('[data-cancel-reset-code]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        pendingResetCodeVoterId = null;
+        renderAdminDashboard();
+      });
+    });
+
+    overlay.querySelectorAll('[data-confirm-reset-code]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const voterId = btn.dataset.confirmResetCode;
+        pendingResetCodeVoterId = null;
+        const res = await resetVoterSession(voterId);
+        if (res && res.ok) {
+          await refreshAdminData();
+          showToast(`🔑 Code secret réinitialisé pour ${formatDisplayName(voterId)}`);
+        } else {
+          showToast('Impossible de réinitialiser ce code secret');
+        }
+      });
+    });
+
     overlay.querySelectorAll('[data-copy-invite]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const key = btn.dataset.copyInvite;
@@ -706,12 +747,14 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
   }
 
   async function refreshAdminData() {
-    const [votes, revealed] = await Promise.all([
+    const [votes, revealed, sessions] = await Promise.all([
       fetchAllVotes(),
-      getResultsRevealState()
+      getResultsRevealState(),
+      fetchAllVoterSessions()
     ]);
     cachedVotes = votes;
     cachedRevealed = revealed;
+    cachedSessions = sessions || [];
     updateHubPublicResultsButton(revealed);
     if (isAdminOpen()) {
       renderAdminDashboard();

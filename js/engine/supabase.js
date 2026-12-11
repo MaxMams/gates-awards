@@ -18,6 +18,12 @@ export const SUPABASE_CONFIG = {
 
 const LOCAL_VOTES_KEY = 'gates_awards_2026_sealed_votes_v1';
 const LOCAL_REVEAL_KEY = 'gates_awards_2026_results_revealed_v1';
+const LOCAL_SESSIONS_KEY = 'gates_awards_2026_voter_sessions_v1';
+const SESSION_SETTINGS_PREFIX = 'voter_session_';
+
+// 'table' si public.voter_sessions existe, 'settings' (fallback cloud immédiat via ceremony_settings) sinon
+let voterSessionsBackendMode = null;
+const sessionHashMemoryCache = new Map();
 
 export function isSupabaseConfigured() {
   const url = String(SUPABASE_CONFIG.SUPABASE_URL || '').trim();
@@ -211,6 +217,7 @@ export async function submitVoterBallot({ voter_id, voter_name, answers }) {
       created_at: createdAt
     };
     upsertLocalVote(saved);
+    resetVoterSession(cleanId).catch(() => {});
     return { ok: true, vote: saved, source: 'supabase' };
   } catch (err) {
     console.error('[Supabase] submitVoterBallot error:', err);
@@ -229,6 +236,7 @@ export async function deleteVoterBallot(voterId) {
   try {
     localStorage.removeItem(`gates_awards_2026_draft_${cleanId}`);
   } catch (_) {}
+  await resetVoterSession(cleanId);
 
   if (!isSupabaseConfigured()) {
     return { ok: true, source: 'local' };
@@ -297,5 +305,352 @@ export async function setResultsRevealState(isRevealed) {
   } catch (err) {
     console.error('[Supabase] setResultsRevealState error:', err);
     return { ok: false, revealed: nextVal, error: err.message };
+  }
+}
+
+/* =========================================================================
+   SESSIONS VOTANTS PROTÉGÉES PAR CODE SECRET + BROUILLON CLOUD SUPABASE
+   Stockage prioritaire dans public.voter_sessions, avec fallback cloud
+   transparent dans public.ceremony_settings (déjà actif en production)
+   ========================================================================= */
+
+function readLocalSessionsMap() {
+  try {
+    const raw = localStorage.getItem(LOCAL_SESSIONS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function writeLocalSessionsMap(mapObj) {
+  try {
+    localStorage.setItem(LOCAL_SESSIONS_KEY, JSON.stringify(mapObj || {}));
+  } catch (_) {}
+}
+
+function upsertLocalSession(session) {
+  if (!session || !session.voter_id) return;
+  const map = readLocalSessionsMap();
+  map[session.voter_id] = session;
+  writeLocalSessionsMap(map);
+  if (session.passcode_hash) {
+    sessionHashMemoryCache.set(session.voter_id, session.passcode_hash);
+  }
+}
+
+function removeLocalSession(voterId) {
+  if (!voterId) return;
+  const map = readLocalSessionsMap();
+  delete map[voterId];
+  writeLocalSessionsMap(map);
+  sessionHashMemoryCache.delete(voterId);
+}
+
+/**
+ * Hash SHA-256 salé côté client (aucun code secret en clair n'est transmis ni stocké).
+ */
+export async function hashVoterPasscode(voterId, rawPasscode) {
+  const cleanId = String(voterId || '').trim().toLowerCase();
+  const cleanCode = String(rawPasscode || '').trim();
+  const salted = `gates-awards-2026::${cleanId}::${cleanCode}`;
+
+  try {
+    if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+      const data = new TextEncoder().encode(salted);
+      const digest = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+  } catch (_) {}
+
+  // Fallback déterministe si crypto.subtle indisponible en contexte HTTP non-localhost
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < salted.length; i++) {
+    const ch = salted.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return `${(h2 >>> 0).toString(16).padStart(8, '0')}${(h1 >>> 0).toString(16).padStart(8, '0')}`;
+}
+
+async function detectVoterSessionsBackend() {
+  if (!isSupabaseConfigured()) return 'local';
+  if (voterSessionsBackendMode) return voterSessionsBackendMode;
+
+  try {
+    const res = await fetch(`${getBaseUrl()}/rest/v1/voter_sessions?select=voter_id&limit=1`, {
+      method: 'GET',
+      headers: getHeaders()
+    });
+    if (res.ok) {
+      voterSessionsBackendMode = 'table';
+      return 'table';
+    }
+  } catch (_) {}
+
+  voterSessionsBackendMode = 'settings';
+  return 'settings';
+}
+
+function normalizeSessionRecord(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  if (raw.reset === true) return null;
+  const voterId = String(raw.voter_id || '').trim();
+  const hash = String(raw.passcode_hash || '').trim();
+  if (!voterId || !hash) return null;
+  return {
+    voter_id: voterId,
+    voter_name: String(raw.voter_name || voterId).trim(),
+    passcode_hash: hash,
+    current_step: typeof raw.current_step === 'number' ? raw.current_step : 0,
+    answers: (raw.answers && typeof raw.answers === 'object') ? { ...raw.answers } : {},
+    updated_at: raw.updated_at || new Date().toISOString()
+  };
+}
+
+/**
+ * Récupère la session protégée d'un votant (code secret + brouillon cloud).
+ */
+export async function getVoterSession(voterId) {
+  const cleanId = String(voterId || '').trim();
+  if (!cleanId) return null;
+
+  const backend = await detectVoterSessionsBackend();
+  if (backend === 'local') {
+    return normalizeSessionRecord(readLocalSessionsMap()[cleanId]);
+  }
+
+  try {
+    if (backend === 'table') {
+      const url = `${getBaseUrl()}/rest/v1/voter_sessions?voter_id=eq.${encodeURIComponent(cleanId)}&select=voter_id,voter_name,passcode_hash,current_step,answers,updated_at&limit=1`;
+      const res = await fetch(url, { method: 'GET', headers: getHeaders() });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rows = await res.json();
+      const norm = (Array.isArray(rows) && rows[0]) ? normalizeSessionRecord(rows[0]) : null;
+      if (norm) upsertLocalSession(norm);
+      else removeLocalSession(cleanId);
+      return norm;
+    }
+
+    // Fallback cloud live via public.ceremony_settings
+    const settingKey = `${SESSION_SETTINGS_PREFIX}${cleanId}`;
+    const url = `${getBaseUrl()}/rest/v1/ceremony_settings?key=eq.${encodeURIComponent(settingKey)}&select=key,value,updated_at&limit=1`;
+    const res = await fetch(url, { method: 'GET', headers: getHeaders() });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const rows = await res.json();
+    const norm = (Array.isArray(rows) && rows[0] && rows[0].value)
+      ? normalizeSessionRecord({ ...rows[0].value, updated_at: rows[0].value.updated_at || rows[0].updated_at })
+      : null;
+    if (norm) upsertLocalSession(norm);
+    else removeLocalSession(cleanId);
+    return norm;
+  } catch (err) {
+    console.warn('[Supabase] getVoterSession fallback localStorage:', err);
+    return normalizeSessionRecord(readLocalSessionsMap()[cleanId]);
+  }
+}
+
+/**
+ * Liste toutes les sessions protégées actives (pour le Panneau Admin — sans jamais exposer les réponses).
+ */
+export async function fetchAllVoterSessions() {
+  const backend = await detectVoterSessionsBackend();
+  if (backend === 'local') {
+    const map = readLocalSessionsMap();
+    return Object.values(map).map(normalizeSessionRecord).filter(Boolean);
+  }
+
+  try {
+    if (backend === 'table') {
+      const url = `${getBaseUrl()}/rest/v1/voter_sessions?select=voter_id,voter_name,passcode_hash,current_step,updated_at`;
+      const res = await fetch(url, { method: 'GET', headers: getHeaders() });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const rows = await res.json();
+      return (Array.isArray(rows) ? rows : []).map(normalizeSessionRecord).filter(Boolean);
+    }
+
+    const url = `${getBaseUrl()}/rest/v1/ceremony_settings?key=like.${encodeURIComponent(`${SESSION_SETTINGS_PREFIX}%`)}&select=key,value,updated_at`;
+    const res = await fetch(url, { method: 'GET', headers: getHeaders() });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const rows = await res.json();
+    return (Array.isArray(rows) ? rows : [])
+      .map((r) => (r && r.value ? normalizeSessionRecord({ ...r.value, updated_at: r.value.updated_at || r.updated_at }) : null))
+      .filter(Boolean);
+  } catch (err) {
+    console.warn('[Supabase] fetchAllVoterSessions fallback localStorage:', err);
+    return Object.values(readLocalSessionsMap()).map(normalizeSessionRecord).filter(Boolean);
+  }
+}
+
+async function persistVoterSessionRecord(record) {
+  upsertLocalSession(record);
+  const backend = await detectVoterSessionsBackend();
+  if (backend === 'local') {
+    return { ok: true, session: record, source: 'local' };
+  }
+
+  try {
+    if (backend === 'table') {
+      const url = `${getBaseUrl()}/rest/v1/voter_sessions?on_conflict=voter_id`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: getHeaders({ Prefer: 'resolution=merge-duplicates,return=representation' }),
+        body: JSON.stringify(record)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return { ok: true, session: record, source: 'supabase' };
+    }
+
+    const settingKey = `${SESSION_SETTINGS_PREFIX}${record.voter_id}`;
+    const url = `${getBaseUrl()}/rest/v1/ceremony_settings?on_conflict=key`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: getHeaders({ Prefer: 'resolution=merge-duplicates,return=representation' }),
+      body: JSON.stringify({
+        key: settingKey,
+        value: record,
+        updated_at: record.updated_at
+      })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return { ok: true, session: record, source: 'supabase' };
+  } catch (err) {
+    console.warn('[Supabase] persistVoterSessionRecord fallback localStorage:', err);
+    return { ok: true, session: record, source: 'local-fallback' };
+  }
+}
+
+/**
+ * Crée un nouveau code secret personnel (min. 3 caractères) pour un votant.
+ */
+export async function createVoterSession({ voter_id, voter_name, passcode }) {
+  const cleanId = String(voter_id || '').trim();
+  const cleanName = String(voter_name || cleanId).trim();
+  const cleanPass = String(passcode || '').trim();
+  if (!cleanId) return { ok: false, error: 'Identité du votant manquante.' };
+  if (cleanPass.length < 3) {
+    return { ok: false, error: 'Le code secret doit contenir au moins 3 caractères.' };
+  }
+
+  const passcodeHash = await hashVoterPasscode(cleanId, cleanPass);
+  const record = {
+    voter_id: cleanId,
+    voter_name: cleanName,
+    passcode_hash: passcodeHash,
+    current_step: 0,
+    answers: {},
+    updated_at: new Date().toISOString()
+  };
+
+  return persistVoterSessionRecord(record);
+}
+
+/**
+ * Vérifie le code secret saisi par un votant pour déverrouiller et reprendre sa session.
+ */
+export async function verifyVoterPasscode(voterId, rawPasscode) {
+  const cleanId = String(voterId || '').trim();
+  const cleanPass = String(rawPasscode || '').trim();
+  if (!cleanId || !cleanPass) {
+    return { ok: false, error: 'Code secret incorrect' };
+  }
+
+  const session = await getVoterSession(cleanId);
+  if (!session || !session.passcode_hash) {
+    return { ok: false, noSession: true, error: 'Aucune session protégée trouvée.' };
+  }
+
+  const candidateHash = await hashVoterPasscode(cleanId, cleanPass);
+  if (candidateHash !== session.passcode_hash) {
+    return { ok: false, error: 'Code secret incorrect' };
+  }
+
+  sessionHashMemoryCache.set(cleanId, session.passcode_hash);
+  return { ok: true, session };
+}
+
+/**
+ * Sauvegarde en continu la progression (question en cours + réponses) dans Supabase
+ * afin de permettre la reprise sur n'importe quel appareil après saisie du code secret.
+ */
+export async function saveVoterCloudDraft({ voter_id, voter_name, current_step, answers }) {
+  const cleanId = String(voter_id || '').trim();
+  if (!cleanId) return { ok: false };
+
+  let hash = sessionHashMemoryCache.get(cleanId);
+  if (!hash) {
+    const existing = await getVoterSession(cleanId);
+    hash = existing ? existing.passcode_hash : null;
+  }
+  if (!hash) return { ok: false, noSession: true };
+
+  const record = {
+    voter_id: cleanId,
+    voter_name: String(voter_name || cleanId).trim(),
+    passcode_hash: hash,
+    current_step: typeof current_step === 'number' ? current_step : 0,
+    answers: (answers && typeof answers === 'object') ? { ...answers } : {},
+    updated_at: new Date().toISOString()
+  };
+
+  return persistVoterSessionRecord(record);
+}
+
+/**
+ * Réinitialise le code secret (et le brouillon) d'un votant — filet de sécurité Admin
+ * ou nettoyage automatique après scellement définitif du bulletin.
+ */
+export async function resetVoterSession(voterId) {
+  const cleanId = String(voterId || '').trim();
+  if (!cleanId) return { ok: false };
+
+  removeLocalSession(cleanId);
+  try {
+    localStorage.removeItem(`gates_awards_2026_draft_${cleanId}`);
+    const rawGlobal = localStorage.getItem('gates_2026_vote_draft');
+    if (rawGlobal) {
+      const parsed = JSON.parse(rawGlobal);
+      if (parsed && parsed.voter && parsed.voter.id === cleanId) {
+        localStorage.removeItem('gates_2026_vote_draft');
+      }
+    }
+  } catch (_) {}
+
+  const backend = await detectVoterSessionsBackend();
+  if (backend === 'local') {
+    return { ok: true, source: 'local' };
+  }
+
+  try {
+    if (backend === 'table') {
+      const url = `${getBaseUrl()}/rest/v1/voter_sessions?voter_id=eq.${encodeURIComponent(cleanId)}`;
+      const res = await fetch(url, { method: 'DELETE', headers: getHeaders() });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return { ok: true, source: 'supabase' };
+    }
+
+    const settingKey = `${SESSION_SETTINGS_PREFIX}${cleanId}`;
+    const url = `${getBaseUrl()}/rest/v1/ceremony_settings?on_conflict=key`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: getHeaders({ Prefer: 'resolution=merge-duplicates,return=representation' }),
+      body: JSON.stringify({
+        key: settingKey,
+        value: { reset: true, voter_id: cleanId, passcode_hash: null, current_step: 0, answers: {} },
+        updated_at: new Date().toISOString()
+      })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return { ok: true, source: 'supabase' };
+  } catch (err) {
+    console.warn('[Supabase] resetVoterSession error:', err);
+    return { ok: false, error: err.message };
   }
 }

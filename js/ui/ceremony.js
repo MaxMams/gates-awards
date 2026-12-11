@@ -1389,9 +1389,8 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
 
   async function open({ demo = false, startIndex = 0, startAtFinale = false } = {}) {
     const wantsDemo = Boolean(demo);
-    // Les vrais résultats (demo: false) restent strictement verrouillés à l'Admin ;
-    // seul le Mode Démo (votes 100 % simulés, zéro accès aux vrais bulletins) est librement testable.
-    if (!wantsDemo && !isAdminAuthenticated()) {
+    // La Cérémonie (réelle comme simulation Démo) est strictement réservée à l'Organisateur connecté (?admin=1)
+    if (!isAdminAuthenticated()) {
       if (showToast) showToast('🔒 La Cérémonie officielle est verrouillée jusqu’au jour J.');
       return;
     }
@@ -1466,15 +1465,13 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       }
     });
 
-    // Accès direct via ?ceremonie=1 (réservé Admin) ou ?ceremonie=demo (simulation libre sans vrais votes)
+    // Accès direct via ?ceremonie=1 ou ?ceremonie=demo strictement réservé à l'Admin connecté
     try {
       const params = new URLSearchParams(window.location.search);
       const cerParam = params.get('ceremonie');
-      if (cerParam === 'demo') {
-        setTimeout(() => open({ demo: true }), 350);
-      } else if (cerParam === '1' || cerParam === 'true') {
+      if (cerParam === 'demo' || cerParam === '1' || cerParam === 'true') {
         if (isAdminAuthenticated()) {
-          setTimeout(() => open({ demo: false }), 350);
+          setTimeout(() => open({ demo: cerParam === 'demo' }), 350);
         } else {
           if (showToast) showToast('🔒 La Cérémonie est verrouillée jusqu’au jour J.');
         }

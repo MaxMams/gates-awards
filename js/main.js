@@ -100,43 +100,6 @@ function bootstrap() {
     showToast
   });
 
-  // Modale Mode Démo complet (Vote bac à sable + Cérémonie / Finale simulée)
-  const openDemoLauncher = () => {
-    audio.playSelectSfx();
-    modals.openModal('modal-demo-launcher');
-  };
-
-  document.getElementById('btn-nav-demo')?.addEventListener('click', openDemoLauncher);
-  document.getElementById('btn-hub-demo')?.addEventListener('click', openDemoLauncher);
-
-  document.getElementById('btn-demo-launch-vote')?.addEventListener('click', () => {
-    audio.playConfirmSfx();
-    modals.closeModal('modal-demo-launcher');
-    if (timeline && timeline.isScrollLocked()) {
-      timeline.skipIntroToHub();
-    }
-    audio.setAudioScene('VOTE');
-    vote.open({ demo: true, skipIntro: true });
-  });
-
-  document.getElementById('btn-demo-launch-ceremony')?.addEventListener('click', () => {
-    audio.playConfirmSfx();
-    modals.closeModal('modal-demo-launcher');
-    if (timeline && timeline.isScrollLocked()) {
-      timeline.skipIntroToHub();
-    }
-    ceremony.open({ demo: true, startAtFinale: false });
-  });
-
-  document.getElementById('btn-demo-launch-finale')?.addEventListener('click', () => {
-    audio.playConfirmSfx();
-    modals.closeModal('modal-demo-launcher');
-    if (timeline && timeline.isScrollLocked()) {
-      timeline.skipIntroToHub();
-    }
-    ceremony.open({ demo: true, startAtFinale: true });
-  });
-
   modals.init();
   carousel.init();
   vote.init();

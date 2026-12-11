@@ -51,10 +51,6 @@
       </nav>
 
       <div class="nav-actions">
-        <button type="button" id="btn-nav-demo" class="nav-btn nav-btn-demo" aria-label="Ouvrir le Mode Démo">
-          <span>🧪</span>
-          <span>Mode Démo</span>
-        </button>
         <button type="button" id="btn-nav-cinema" class="nav-btn" aria-label="Mode Cinéma automatique">
           <span id="nav-cinema-icon">▶</span>
           <span id="nav-cinema-label">Cinéma</span>
@@ -385,7 +381,6 @@
 
           <div class="hub-footer-actions">
             <button type="button" id="btn-hub-public-results" class="link-subtle btn-hub-results-cta is-hidden">🏆 Voir les résultats 2026</button>
-            <button type="button" id="btn-hub-demo" class="link-subtle link-demo-subtle">🧪 Mode Démo</button>
             <button type="button" id="btn-replay-intro" class="link-subtle">↺ Rejouer l’ouverture</button>
             <button type="button" id="btn-open-admin" class="link-subtle link-admin-subtle" aria-label="Panneau Organisateur">ADMIN</button>
           </div>
@@ -575,49 +570,6 @@
       <div class="dossier-nav">
         <button type="button" id="btn-portal-replay" class="btn-muted-sm">↺ Rejouer l’ouverture</button>
         <button type="button" class="btn-gold-sm" data-close-modal="modal-portal">Retour au Hub 2026</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 5. Modale Mode Démo complet (Vote bac à sable + Cérémonie & Finale simulées) -->
-  <div id="modal-demo-launcher" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="demo-modal-title">
-    <div class="modal-card demo-modal-card">
-      <div class="modal-head">
-        <div>
-          <p class="modal-eyebrow">BAC À SABLE · AUCUNE DONNÉE SUPABASE MODIFIÉE</p>
-          <h3 id="demo-modal-title" class="modal-title">🧪 Mode Démo 2026</h3>
-        </div>
-        <button type="button" class="btn-close-modal" data-close-modal="modal-demo-launcher" aria-label="Fermer">✕</button>
-      </div>
-
-      <p class="demo-modal-desc">
-        Testez librement le questionnaire complet (92 questions &amp; duels à 2 candidats) ou la cérémonie de révélation finale avec des votes simulés réalistes — sans jamais toucher aux vrais bulletins.
-      </p>
-
-      <div class="demo-modal-actions">
-        <button type="button" id="btn-demo-launch-vote" class="demo-choice-btn">
-          <span class="demo-choice-ico" aria-hidden="true">🗳️</span>
-          <span class="demo-choice-copy">
-            <strong>Tester le parcours de Vote (92 questions &amp; duels)</strong>
-            <small>Accès rapide aux duels Bouc (53/92), Canadiennes (74/92) et Scellement final</small>
-          </span>
-        </button>
-
-        <button type="button" id="btn-demo-launch-ceremony" class="demo-choice-btn">
-          <span class="demo-choice-ico" aria-hidden="true">📊</span>
-          <span class="demo-choice-copy">
-            <strong>Tester la Cérémonie complète (Votes simulés)</strong>
-            <small>Graphiques en barres animés sur les 92 awards + révélation finale</small>
-          </span>
-        </button>
-
-        <button type="button" id="btn-demo-launch-finale" class="demo-choice-btn is-gold">
-          <span class="demo-choice-ico" aria-hidden="true">👑</span>
-          <span class="demo-choice-copy">
-            <strong>Tester la Révélation Finale (Gâté d’Or 2026)</strong>
-            <small>Direct sur les cartes mystères #10 → #3, le face-à-face final et le sacre</small>
-          </span>
-        </button>
       </div>
     </div>
   </div>

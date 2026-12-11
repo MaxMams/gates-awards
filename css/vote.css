@@ -1404,3 +1404,147 @@ body.vote-active .vote-overlay.open {
     text-align: center;
   }
 }
+
+/* =========================================================================
+   SÉCURITÉ VOTANTS — CARTES "✅ A VOTÉ" VERROUILLÉES & MODALE CODE SECRET
+   ========================================================================= */
+
+.vote-voter-card.is-already-voted {
+  opacity: 0.52;
+  filter: grayscale(0.75);
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+  border-color: rgba(82, 184, 122, 0.34) !important;
+}
+
+.vote-voter-card.is-already-voted:hover {
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.modal-backdrop.modal-passcode {
+  z-index: 95;
+}
+
+.modal-backdrop.modal-passcode:not(.open) {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+.modal-backdrop.modal-passcode.open {
+  display: flex !important;
+  pointer-events: auto !important;
+}
+
+.modal-card.passcode-card {
+  max-width: 470px;
+  border: 1px solid rgba(212, 175, 55, 0.48);
+  background:
+    radial-gradient(ellipse 85% 55% at 50% 0%, rgba(212, 175, 55, 0.14) 0%, rgba(10, 9, 8, 0.98) 70%);
+  box-shadow: 0 36px 110px rgba(0, 0, 0, 0.92), 0 0 46px rgba(212, 175, 55, 0.18);
+}
+
+.passcode-title {
+  font-size: clamp(18px, 2.5vw, 24px) !important;
+  letter-spacing: 0.06em;
+  line-height: 1.2 !important;
+  color: var(--champagne) !important;
+}
+
+.passcode-desc {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ivory);
+  opacity: 0.88;
+  margin-bottom: 18px;
+}
+
+.passcode-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.passcode-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.passcode-input {
+  width: 100%;
+  padding: 14px 48px 14px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  background: rgba(6, 5, 5, 0.88);
+  color: #fff8e6;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  letter-spacing: 0.14em;
+  outline: none;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.passcode-input::placeholder {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  color: var(--stone);
+}
+
+.passcode-input:focus {
+  border-color: var(--champagne);
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.18);
+}
+
+.passcode-eye-btn {
+  position: absolute;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: var(--stone);
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.passcode-eye-btn:hover {
+  color: var(--champagne);
+  background: rgba(212, 175, 55, 0.12);
+}
+
+.passcode-error {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(235, 87, 87, 0.55);
+  background: rgba(235, 87, 87, 0.14);
+  color: #ff9c9c;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+.passcode-error.is-shake {
+  animation: voteHintShake 0.36s ease;
+}
+
+.passcode-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.passcode-submit-btn {
+  margin-top: 0 !important;
+  padding: 12px 22px !important;
+  font-size: 11px !important;
+  flex: 1;
+  justify-content: center;
+}
