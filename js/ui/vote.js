@@ -24,7 +24,25 @@ import {
 
 const VOTE_STORAGE_KEY = 'gates_awards_2026_votes_v1';
 const VOTE_DRAFT_KEY = 'gates_2026_vote_draft';
+const DEMO_VOTE_DRAFT_KEY = 'gates_2026_demo_vote_draft';
 const ACTIVE_VOTER_SESSION_KEY = 'gates_awards_2026_active_voter_v1';
+
+export function readSavedDemoVoteDraft() {
+  try {
+    const raw = sessionStorage.getItem(DEMO_VOTE_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      parsed &&
+      parsed.mode === 'demo' &&
+      parsed.answers &&
+      typeof parsed.answers === 'object'
+    ) {
+      return parsed;
+    }
+  } catch (_) {}
+  return null;
+}
 
 export function readSavedVoteDraft() {
   try {
@@ -39,10 +57,14 @@ export function readSavedVoteDraft() {
       parsed.answers &&
       typeof parsed.answers === 'object'
     ) {
-      return parsed;
+      return { ...parsed, mode: 'real' };
     }
   } catch (_) {}
   return null;
+}
+
+export function readActiveVoteSession() {
+  return readSavedDemoVoteDraft() || readSavedVoteDraft();
 }
 
 const QUESTION_IMAGE_ALIASES = {
@@ -422,6 +444,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
       btn.addEventListener('click', () => {
         if (audio && audio.playConfirmSfx) audio.playConfirmSfx();
         fillRandomDemoVotes();
+        saveVotesToStorage();
         showToast(`🎲 ${VOTE_QUESTIONS.length} réponses aléatoires remplies (Démo)`);
         renderVoteStep();
       });
@@ -433,6 +456,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
         if (audio && audio.playConfirmSfx) audio.playConfirmSfx();
         showingChapterId = null;
         currentVoteStep = Math.max(0, Math.min(VOTE_QUESTIONS.length, target));
+        saveVotesToStorage();
         renderVoteStep();
       });
     });
@@ -480,11 +504,31 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
     try { localStorage.removeItem(VOTE_DRAFT_KEY); } catch (_) {}
   }
 
+  function clearDemoVoteDraft() {
+    try { sessionStorage.removeItem(DEMO_VOTE_DRAFT_KEY); } catch (_) {}
+  }
+
   function saveVotesToStorage() {
-    if (isDemoMode) return;
+    if (isDemoMode) {
+      const demoPayload = {
+        mode: 'demo',
+        voter: activeVoter ? { id: activeVoter.id, name: activeVoter.name } : { id: 'demo', name: 'MODE DÉMO' },
+        currentQuestionIndex: currentVoteStep,
+        currentStep: currentVoteStep,
+        answers: { ...userVotes },
+        updatedAt: Date.now()
+      };
+      try {
+        sessionStorage.setItem(DEMO_VOTE_DRAFT_KEY, JSON.stringify(demoPayload));
+      } catch (_) {}
+      return;
+    }
+
     if (!activeVoter || !activeVoter.id) return;
     const draftPayload = {
+      mode: 'real',
       voter: { id: activeVoter.id, name: activeVoter.name },
+      currentQuestionIndex: currentVoteStep,
       currentStep: currentVoteStep,
       answers: { ...userVotes },
       updatedAt: Date.now()
@@ -507,8 +551,11 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
         Object.keys(globalDraft.answers || {}).forEach((k) => {
           userVotes[k] = globalDraft.answers[k];
         });
-        if (typeof globalDraft.currentStep === 'number' && globalDraft.currentStep >= 0 && globalDraft.currentStep <= VOTE_QUESTIONS.length) {
-          currentVoteStep = globalDraft.currentStep;
+        const savedIdx = typeof globalDraft.currentQuestionIndex === 'number'
+          ? globalDraft.currentQuestionIndex
+          : globalDraft.currentStep;
+        if (typeof savedIdx === 'number' && savedIdx >= 0 && savedIdx <= VOTE_QUESTIONS.length) {
+          currentVoteStep = savedIdx;
         }
       } else {
         const raw = localStorage.getItem(getDraftStorageKey(voterId));
@@ -1060,6 +1107,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
         btnSeal.disabled = true;
 
         if (isDemoMode) {
+          clearDemoVoteDraft();
           if (audio && audio.playSealSfx) audio.playSealSfx();
           showToast('🧪 Bulletin Démo scellé (non enregistré en base)');
           animateVoteSwap(1, () => {
@@ -1583,6 +1631,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
       currentVoteStep = typeof options.startStep === 'number' ? options.startStep : 0;
       showingChapterId = null;
       votePhase = 'voting';
+      saveVotesToStorage();
       voteOverlay.classList.add('open');
       voteOverlay.setAttribute('aria-hidden', 'false');
       activateNativeVoteScroll();
@@ -1674,6 +1723,12 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
 
   function close() {
     closeProofModal();
+    // Nettoyage explicite de la session active lorsque l'utilisateur quitte volontairement le vote
+    if (isDemoMode) {
+      clearDemoVoteDraft();
+    } else {
+      clearGlobalVoteDraft();
+    }
     isDemoMode = false;
     activeQuestionId = null;
     if (voteIntroTimer) clearTimeout(voteIntroTimer);
@@ -1708,7 +1763,7 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
     if (btnResetVotes) btnResetVotes.addEventListener('click', resetAllVotes);
     if (btnExitVote) btnExitVote.addEventListener('click', close);
 
-    // Lien d'invitation personnalisé (?voter=maxime) ou reprise automatique d'un brouillon en cours (gates_2026_vote_draft)
+    // Restauration SYNCHRONE & IMMÉDIATE d'une session de vote active (Démo ou Réel) AVANT d'afficher la cinématique
     try {
       const params = new URLSearchParams(window.location.search);
       const isAdminOrCeremony = params.get('admin') === '1' || Boolean(params.get('ceremonie'));
@@ -1717,24 +1772,60 @@ export function createVoteManager({ getNomineePhotoUrls, showToast, audio, onVot
         invitedVoterKey = invited;
         setTimeout(() => open({ invitedVoterKey: invited, skipIntro: true }), 450);
       } else if (!isAdminOrCeremony) {
-        const draft = readSavedVoteDraft();
-        if (draft && draft.voter && draft.voter.id) {
-          (async () => {
-            const existing = await getVoterBallot(draft.voter.id);
-            if (existing) {
+        const activeSession = readActiveVoteSession();
+        if (activeSession) {
+          if (onAutoResumeDraft) onAutoResumeDraft();
+
+          if (activeSession.mode === 'demo') {
+            isDemoMode = true;
+            activeVoter = activeSession.voter || { id: 'demo', name: 'MODE DÉMO' };
+            blockedVoter = null;
+            clearVotesMemory();
+            Object.keys(activeSession.answers || {}).forEach((k) => {
+              userVotes[k] = activeSession.answers[k];
+            });
+            const savedStep = typeof activeSession.currentQuestionIndex === 'number'
+              ? activeSession.currentQuestionIndex
+              : (typeof activeSession.currentStep === 'number' ? activeSession.currentStep : 0);
+            currentVoteStep = Math.max(0, Math.min(VOTE_QUESTIONS.length, savedStep));
+            showingChapterId = null;
+            votePhase = 'voting';
+            voteOverlay.classList.add('open');
+            voteOverlay.setAttribute('aria-hidden', 'false');
+            activateNativeVoteScroll();
+            dismissVoteIntro();
+            const stepNum = Math.min(currentVoteStep + 1, VOTE_QUESTIONS.length);
+            showToast(`🧪 Session Démo restaurée (Q${stepNum}/${VOTE_QUESTIONS.length})`);
+          } else if (activeSession.voter && activeSession.voter.id) {
+            isDemoMode = false;
+            activeVoter = { id: activeSession.voter.id, name: activeSession.voter.name };
+            blockedVoter = null;
+            saveActiveVoterSession(activeVoter);
+            loadVotesFromStorage(activeVoter.id);
+            showingChapterId = null;
+            votePhase = 'voting';
+            voteOverlay.classList.add('open');
+            voteOverlay.setAttribute('aria-hidden', 'false');
+            activateNativeVoteScroll();
+            dismissVoteIntro();
+            const stepNum = Math.min(currentVoteStep + 1, VOTE_QUESTIONS.length);
+            showToast(`Reprise auto de ton vote, ${formatFirstName(activeVoter.name)} (Q${stepNum}/${VOTE_QUESTIONS.length})`);
+
+            // Vérification Supabase en arrière-plan (au cas où ce votant aurait déjà scellé sur un autre appareil)
+            const resumedVoterId = activeVoter.id;
+            getVoterBallot(resumedVoterId).then((existing) => {
+              if (!existing) return;
               clearGlobalVoteDraft();
-              try { localStorage.removeItem(getDraftStorageKey(draft.voter.id)); } catch (_) {}
-              return;
-            }
-            if (onAutoResumeDraft) onAutoResumeDraft();
-            await open({ skipIntro: true });
-            if (votePhase === 'voting' && activeVoter) {
-              showingChapterId = null;
-              renderVoteStep();
-              const stepNum = Math.min(currentVoteStep + 1, VOTE_QUESTIONS.length);
-              showToast(`Reprise auto de ton vote, ${formatFirstName(activeVoter.name)} (Q${stepNum}/${VOTE_QUESTIONS.length})`);
-            }
-          })();
+              try { localStorage.removeItem(getDraftStorageKey(resumedVoterId)); } catch (_) {}
+              if (activeVoter && activeVoter.id === resumedVoterId && !isDemoMode) {
+                blockedVoter = { id: resumedVoterId, name: activeVoter.name, created_at: existing.created_at };
+                activeVoter = null;
+                saveActiveVoterSession(null);
+                votePhase = 'already_voted';
+                renderVoteStep();
+              }
+            }).catch(() => {});
+          }
         }
       }
     } catch (_) {}

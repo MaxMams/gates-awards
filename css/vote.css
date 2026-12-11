@@ -41,6 +41,12 @@ body.vote-active:not(.modal-open) {
   height: auto !important;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
+  overscroll-behavior-y: none;
+}
+
+.vote-overlay,
+.vote-stage {
+  overscroll-behavior-y: none;
 }
 
 body.vote-active #scroll-track,

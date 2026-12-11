@@ -66,6 +66,7 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
   let curProgress = 0;
   let prevProgress = 0;
   let cinemaPlaying = false;
+  let hubMode = false;
   let scrollLocked = false;
   let scrollLockListenersBound = false;
   let menuMusicTriggered = false;
@@ -222,11 +223,18 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
   }
 
   function syncScrollTarget() {
-    if (scrollLocked) return;
+    if (scrollLocked || hubMode) return;
     targetProgress = clamp(window.scrollY / getMaxScroll(), 0, 1);
   }
 
   function hasSavedVoteDraft() {
+    try {
+      const demoRaw = sessionStorage.getItem('gates_2026_demo_vote_draft');
+      if (demoRaw) {
+        const d = JSON.parse(demoRaw);
+        if (d && d.mode === 'demo') return true;
+      }
+    } catch (_) {}
     try {
       const raw = localStorage.getItem('gates_2026_vote_draft');
       if (!raw) return false;
@@ -239,21 +247,78 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
 
   function updateFloatingSkipVisibility() {
     if (!btnFloatingSkipCinema) return;
-    const show = Boolean(cinemaPlaying && curProgress < 0.88);
+    const show = Boolean(cinemaPlaying && !hubMode && curProgress < 0.88);
     btnFloatingSkipCinema.classList.toggle('is-hidden', !show);
   }
 
-  function completeCinemaExperience() {
+  /**
+   * Passe définitivement en mode Accueil III. 2026 verrouillé en haut de page :
+   * masque I. OUVERTURE et II. 2023-2025 du flux vertical (display: none),
+   * force opacité 100 % nette sur III. 2026 et empêche toute remontée accidentelle par scroll.
+   */
+  function enterHubMode({ scrollToTop = true } = {}) {
+    hubMode = true;
     cinemaPlaying = false;
     updateFloatingSkipVisibility();
-    markCinemaSessionDone();
     if (btnNavCinema) btnNavCinema.classList.remove('is-active');
     if (navCinemaIcon) navCinemaIcon.textContent = '▶';
     if (navCinemaLabel) navCinemaLabel.textContent = 'Cinéma';
 
-    targetProgress = 0.995;
-    curProgress = 0.995;
-    unlockScroll(true);
+    // Stoppe proprement toutes les vidéos d'archives & relâche le ducking audio
+    archiveSlides.forEach((slide) => {
+      const vid = slide.querySelector('.archive-video');
+      if (vid) {
+        vid.dataset.wantPlay = '';
+        vid.dataset.mutedFallback = '';
+        vid.muted = true;
+        if (!vid.paused) vid.pause();
+      }
+    });
+    if (audio && audio.setDucked) audio.setDucked(false);
+
+    unlockScroll(false);
+    document.documentElement.classList.add('hub-mode');
+    document.body.classList.add('hub-mode');
+
+    targetProgress = 1;
+    curProgress = 1;
+    prevProgress = 1;
+    boomArmed = false;
+
+    if (act4El) {
+      act4El.style.opacity = '1';
+      act4El.style.visibility = 'visible';
+      act4El.style.transform = 'none';
+      act4El.classList.add('interactive');
+    }
+    document.documentElement.style.setProperty('--letterbox-h', '11.9px');
+    if (railFill) railFill.style.height = '100%';
+    chapterPills.forEach((pill, i) => pill.classList.toggle('active', i === 2));
+    railTicks.forEach((t, i) => t.classList.toggle('active', i === 4));
+
+    if (scrollToTop) {
+      const act4Scroll = document.querySelector('.act4-scroll');
+      if (act4Scroll) act4Scroll.scrollTop = 0;
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  }
+
+  /**
+   * Réaffiche temporairement les sections I et II lorsqu'on clique explicitement
+   * sur ▶ CINÉMA ou sur les onglets I. OUVERTURE / II. 2023-2025.
+   */
+  function exitHubMode() {
+    if (!hubMode) return;
+    hubMode = false;
+    document.documentElement.classList.remove('hub-mode');
+    document.body.classList.remove('hub-mode');
+  }
+
+  function completeCinemaExperience() {
+    markCinemaSessionDone();
+    enterHubMode({ scrollToTop: true });
 
     if (audio && audio.setAudioScene) {
       menuMusicTriggered = true;
@@ -276,9 +341,11 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
   function startCinemaMode() {
     // Déverrouillage iOS Safari synchrone dans le geste utilisateur (vidéos Mateo/Yohann + pistes audio + AudioContext)
     unlockArchiveVideosOnGesture();
+    const wasInHub = hubMode;
+    exitHubMode();
 
     menuMusicTriggered = false;
-    if (curProgress > 0.90 || scrollLocked) {
+    if (wasInHub || curProgress > 0.90 || scrollLocked) {
       curProgress = 0;
       targetProgress = 0;
       prevProgress = 0;
@@ -304,18 +371,8 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
 
   function skipIntroToHub() {
     unlockArchiveVideosOnGesture();
-    cinemaPlaying = false;
-    updateFloatingSkipVisibility();
-    if (btnNavCinema) btnNavCinema.classList.remove('is-active');
-    if (navCinemaIcon) navCinemaIcon.textContent = '▶';
-    if (navCinemaLabel) navCinemaLabel.textContent = 'Cinéma';
     markCinemaSessionDone();
-    targetProgress = 0.985;
-    curProgress = 0.985;
-    prevProgress = 0.985;
-    boomArmed = false;
-    unlockScroll(true);
-    updateScene(curProgress);
+    enterHubMode({ scrollToTop: true });
     if (audio && audio.setAudioScene) {
       menuMusicTriggered = true;
       audio.setAudioScene('MENU');
@@ -323,15 +380,8 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
   }
 
   function prepareForVoteResume() {
-    cinemaPlaying = false;
-    updateFloatingSkipVisibility();
     markCinemaSessionDone();
-    targetProgress = 0.985;
-    curProgress = 0.985;
-    prevProgress = 0.985;
-    boomArmed = false;
-    unlockScroll(false);
-    updateScene(curProgress);
+    enterHubMode({ scrollToTop: false });
   }
 
   function jumpToProgress(p) {
@@ -339,18 +389,35 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
       showToast('🎬 Lancez le Mode Cinéma pour entrer dans la cérémonie');
       return;
     }
+    const target = clamp(p, 0, 1);
+    // Retour ou clic sur III. 2026 -> verrouille directement en haut de l'accueil III. 2026
+    if (target >= 0.90) {
+      stopCinemaMode(false);
+      enterHubMode({ scrollToTop: true });
+      if (audio && audio.setAudioScene) {
+        audio.setAudioScene('MENU');
+      }
+      return;
+    }
+
+    // Clic explicite sur I. OUVERTURE / II. 2023-2025 -> réaffiche temporairement I et II
+    const wasInHub = hubMode;
+    exitHubMode();
     stopCinemaMode(false);
-    targetProgress = clamp(p, 0, 1);
-    window.scrollTo({ top: targetProgress * getMaxScroll(), behavior: 'smooth' });
+    targetProgress = target;
+    if (wasInHub) {
+      curProgress = target;
+      prevProgress = target;
+      updateScene(curProgress);
+      const y = Math.round(target * getMaxScroll());
+      window.scrollTo({ top: y, behavior: 'auto' });
+    } else {
+      window.scrollTo({ top: target * getMaxScroll(), behavior: 'smooth' });
+    }
   }
 
   function replayIntro() {
-    if (scrollLocked) {
-      startCinemaMode();
-      return;
-    }
-    jumpToProgress(0);
-    setTimeout(() => startCinemaMode(), 420);
+    startCinemaMode();
   }
 
   function updateCountdown() {
@@ -370,6 +437,17 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
   }
 
   function updateScene(p) {
+    // En mode Accueil verrouillé (III. 2026), aucun calcul de fondu/opacité lié au scroll : netteté 100 % fixe
+    if (hubMode) {
+      if (act4El) {
+        act4El.style.opacity = '1';
+        act4El.style.visibility = 'visible';
+        act4El.style.transform = 'none';
+        act4El.classList.add('interactive');
+      }
+      return 0;
+    }
+
     const videoState = modals.getVideoState();
 
     // 1. Acte I — Ouverture
@@ -648,10 +726,11 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
       lockScroll();
     } else {
       if (isDirectBypass) markCinemaSessionDone();
-      unlockScroll(false);
+      enterHubMode({ scrollToTop: !hasSavedVoteDraft() });
     }
 
     window.addEventListener('scroll', () => {
+      if (hubMode) return;
       if (scrollLocked) {
         if (window.scrollY !== 0) window.scrollTo({ top: 0, behavior: 'auto' });
         return;
@@ -697,7 +776,7 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
     resize();
     updateCountdown();
     setInterval(updateCountdown, 1000);
-    if (!scrollLocked) syncScrollTarget();
+    if (!scrollLocked && !hubMode) syncScrollTarget();
     curProgress = targetProgress;
     prevProgress = curProgress;
     updateScene(curProgress);

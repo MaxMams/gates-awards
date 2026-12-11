@@ -40,6 +40,7 @@ html {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
+  overscroll-behavior-y: none;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -48,6 +49,7 @@ body {
   background: var(--obsidian);
   color: var(--ivory);
   overflow-x: hidden;
+  overscroll-behavior-y: none;
   min-height: 100vh;
   cursor: default;
   scrollbar-width: none;

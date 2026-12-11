@@ -1517,6 +1517,51 @@ body:not(.cinema-scroll-locked):not(.modal-open) {
   height: auto !important;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
+  overscroll-behavior-y: none;
+}
+
+/* =========================================================================
+   MODE ACCUEIL VERROUILLÉ EN HAUT SUR III. 2026 (APRÈS CINÉMATIQUE)
+   Empêche toute remontée accidentelle par scroll vers I. OUVERTURE / II. 2023-2025
+   et garantit opacité 100 % nette + scroll natif fluide jusqu'au vote
+   ========================================================================= */
+body.hub-mode #scroll-track,
+body.hub-mode #act1,
+body.hub-mode #act1-bridge,
+body.hub-mode #act2,
+body.hub-mode #act3 {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+body.hub-mode #stage {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: visible;
+  background: transparent;
+}
+
+body.hub-mode #act4 {
+  position: relative !important;
+  inset: auto !important;
+  width: 100%;
+  height: auto !important;
+  min-height: 100vh;
+  min-height: 100dvh;
+  opacity: 1 !important;
+  visibility: visible !important;
+  filter: none !important;
+  transform: none !important;
+  pointer-events: auto !important;
+}
+
+body.hub-mode .act4-scroll {
+  height: auto !important;
+  overflow: visible !important;
 }
 
 body.cinema-scroll-locked .scroll-cue {
