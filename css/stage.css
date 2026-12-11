@@ -1510,11 +1510,21 @@ body.cinema-scroll-locked {
   overscroll-behavior: none;
 }
 
-html:not(.cinema-scroll-locked),
-body:not(.cinema-scroll-locked):not(.modal-open) {
+html:not(.cinema-scroll-locked) {
   overflow-y: auto !important;
   overflow-x: hidden;
   height: auto !important;
+  min-height: 100vh;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior-y: none;
+}
+
+body:not(.cinema-scroll-locked):not(.modal-open) {
+  overflow-y: visible !important;
+  overflow-x: clip !important;
+  height: auto !important;
+  min-height: 100vh;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
   overscroll-behavior-y: none;
@@ -1529,7 +1539,8 @@ body.hub-mode #scroll-track,
 body.hub-mode #act1,
 body.hub-mode #act1-bridge,
 body.hub-mode #act2,
-body.hub-mode #act3 {
+body.hub-mode #act3,
+body.hub-mode .letterbox {
   display: none !important;
   pointer-events: none !important;
 }

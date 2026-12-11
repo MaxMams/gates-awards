@@ -83,13 +83,13 @@ export function createTimeline({ webgl, audio, modals, carousel, vote, showToast
   const LOCK_ALLOW_SELECTOR = '.vote-overlay.open, .admin-overlay.open, .cer-overlay.open, .ceremony-overlay.open, .modal-backdrop.open';
 
   function onLockedWheel(e) {
-    if (!scrollLocked) return;
+    if (!scrollLocked || hubMode) return;
     if (e.target && e.target.closest && e.target.closest(LOCK_ALLOW_SELECTOR)) return;
     e.preventDefault();
   }
 
   function onLockedTouchMove(e) {
-    if (!scrollLocked) return;
+    if (!scrollLocked || hubMode) return;
     if (e.target && e.target.closest && e.target.closest(LOCK_ALLOW_SELECTOR)) return;
     e.preventDefault();
   }

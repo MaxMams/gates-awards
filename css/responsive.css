@@ -627,4 +627,20 @@ img[src*="laurianne" i] {
   .vote-overlay {
     scroll-snap-type: none !important;
   }
+
+  /* Mobile Accueil III. 2026 : supprime la barre de pilules flottante, header fin safe-area dégradé doux et dégage le titre GÂTÉS AWARDS 2026 */
+  body.hub-mode .nav-chapters {
+    display: none !important;
+  }
+
+  body.hub-mode .top-nav {
+    padding: max(12px, env(safe-area-inset-top)) 14px 10px !important;
+    min-height: 56px;
+    flex-wrap: nowrap;
+    background: linear-gradient(180deg, rgba(5, 5, 6, 0.90) 0%, rgba(5, 5, 6, 0.50) 64%, rgba(5, 5, 6, 0) 100%);
+  }
+
+  body.hub-mode .act4-scroll {
+    padding-top: calc(84px + env(safe-area-inset-top, 0px)) !important;
+  }
 }

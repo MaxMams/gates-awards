@@ -33,12 +33,22 @@
   pointer-events: auto;
 }
 
-/* Scroll natif 100 % sur window/body pendant le questionnaire (aucun conteneur imbriqué height:100vh + overflow-y:auto sur iOS Safari) */
-html.vote-active,
-body.vote-active:not(.modal-open) {
+/* Scroll natif 100 % sur window/body pendant le questionnaire (aucun conteneur imbriqué height:100vh + overflow-y:auto sur iOS Safari ni double scrollport Desktop) */
+html.vote-active {
   overflow-y: auto !important;
   overflow-x: hidden !important;
   height: auto !important;
+  min-height: 100vh;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  overscroll-behavior-y: none;
+}
+
+body.vote-active:not(.modal-open) {
+  overflow-y: visible !important;
+  overflow-x: clip !important;
+  height: auto !important;
+  min-height: 100vh;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
   overscroll-behavior-y: none;
