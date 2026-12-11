@@ -40,8 +40,8 @@ export const NOMINEES = [
     mood: 'Roi en titre · Patron de l’Espace Beach',
     work: 'Master 2 STAPS Lyon · Padel & Tennis',
     bio: [
-      'Porté en triomphe lors de la cérémonie 2025, Yohann remet sa couronne en jeu pour cette Édition 4.',
-      'Master 2 STAPS à Lyon, redoutable au padel comme au football et grand amateur de cordons bleus, il arrive avec le statut de favori à battre.'
+      'Porté en triomphe lors de la cérémonie 2025, Yo remet sa couronne en jeu pour cette Édition 4.',
+      'Master 2 STAPS à Lyon, redoutable au padel et grand amateur de cordons bleus, il est aussi connu pour ne jamais répondre aux messages du groupe — mais sur le terrain, il arrive avec le statut de favori à battre.'
     ]
   },
   {
