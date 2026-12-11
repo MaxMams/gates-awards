@@ -13,7 +13,9 @@ const QUESTION_IMAGE_ALIASES = {
   plus_gros_changement_2026: ['bouleversement_2026'],
   mvp_soirees_2026: ['mvp_ambianceur_2026'],
   bouc_moustache_2026: ['bouc'],
-  pecho_canadiennes_2026: ['canada']
+  pecho_canadiennes_2026: ['canada'],
+  meilleur_pate_2026: ['pate'],
+  langues_2026: ['langues']
 };
 
 function escapeHtml(str = '') {

@@ -105,9 +105,9 @@ export const NOMINEES = [
     no: '06',
     name: 'CALVAS',
     role: 'nominee',
-    status: 'Nominé 2026 · Le Gendarme',
-    captionSub: 'Nominé 2026 · Le Gendarme',
-    mood: 'La Brute · Fair-play relatif',
+    status: 'Le franco-italiano-sicilien-biélo-ukrano-russo-slave',
+    captionSub: 'Le franco-italiano-sicilien-biélo-ukrano-russo-slave',
+    mood: 'Le franco-italiano-sicilien-biélo-ukrano-russo-slave',
     work: 'Gendarmerie Nationale',
     bio: [
       'Après avoir décroché le concours de la gendarmerie, Calvas revient défendre sa légende sur cette Édition 4.',

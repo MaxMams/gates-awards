@@ -1,5 +1,5 @@
 /* =========================================================================
-   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 92 QUESTIONS)
+   DONNÉES DE VOTE — CÉRÉMONIE COMPLÈTE 2026 (5 CHAPITRES · 94 QUESTIONS)
    =========================================================================
    FORMATS SUPPORTÉS :
    1. `type: 'nominees'` — Grille photo des 10 nominés (optionnel : `nicknames`, `nominees`, `image`)
@@ -502,6 +502,16 @@ export const VOTE_QUESTIONS = [
     defaultHint: 'Illustration Cuisine'
   },
   {
+    id: 'meilleur_pate_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Gastronomie & Régals',
+    title: 'Award du meilleur pâté de 2026',
+    desc: 'Terroir, casse-croûte royal et tartines légendaires : qui règne sur le pâté cette année ?',
+    emoji: '🥖',
+    defaultHint: 'Illustration Pâté'
+  },
+  {
     id: 'romantique_2026',
     chapter: 'groupe',
     type: 'nominees',
@@ -550,6 +560,16 @@ export const VOTE_QUESTIONS = [
     desc: 'Impossible d’en placer une : histoires à tiroirs et vocaux de 6 minutes.',
     emoji: '🗣️',
     defaultHint: 'Illustration Bavard'
+  },
+  {
+    id: 'langues_2026',
+    chapter: 'groupe',
+    type: 'nominees',
+    badge: 'Chapitre II · Polyglotte Officiel',
+    title: 'Award de celui qui ne veut pas être compris',
+    desc: 'En parlant toutes les langues (russe, italien...)',
+    emoji: '🌍',
+    defaultHint: 'Illustration Langues'
   },
   {
     id: 'desorganise_2026',
