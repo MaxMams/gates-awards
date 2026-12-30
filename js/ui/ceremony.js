@@ -181,6 +181,8 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   let cachedResults = null;
   let countdownTimer = null;
   let flashTimer = null;
+  let swapTimer = null;
+  let isStageTransitioning = false;
   let introRaf = null;
   let introSilenceTimer = null;
   let introFadeTimer = null;
@@ -757,6 +759,50 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       clearTimeout(flashTimer);
       flashTimer = null;
     }
+    if (swapTimer) {
+      clearTimeout(swapTimer);
+      swapTimer = null;
+    }
+    isStageTransitioning = false;
+  }
+
+  /**
+   * Transition fluide en fondu (fade-out doux -> swap -> fade-in progressif)
+   * entre deux écrans / questions de la Cérémonie.
+   */
+  function transitionStageSwap(updateFn, { targetSelector = '.cer-stage', durationOut = 260, afterRender = null } = {}) {
+    if (isStageTransitioning) return;
+    const targetEl = overlayEl?.querySelector(targetSelector);
+    if (!targetEl || !isOpen()) {
+      updateFn();
+      render();
+      if (afterRender) afterRender();
+      return;
+    }
+
+    isStageTransitioning = true;
+    targetEl.classList.remove('is-transitioning-in');
+    targetEl.classList.add('is-transitioning-out');
+
+    swapTimer = setTimeout(() => {
+      swapTimer = null;
+      if (!isOpen()) {
+        isStageTransitioning = false;
+        return;
+      }
+      updateFn();
+      render();
+      const nextTarget = overlayEl?.querySelector(targetSelector) || overlayEl?.querySelector('.cer-stage');
+      if (nextTarget) {
+        nextTarget.classList.add('is-transitioning-in');
+        void nextTarget.offsetWidth;
+        requestAnimationFrame(() => {
+          nextTarget.classList.remove('is-transitioning-in');
+        });
+      }
+      isStageTransitioning = false;
+      if (afterRender) afterRender();
+    }, durationOut);
   }
 
   function triggerRevealAnimation() {
@@ -886,10 +932,11 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     if (stagePhase === 'countdown') return;
 
     if (finaleStep < 0) {
-      finaleStep = 0;
-      finaleSubPhase = 'mystery';
-      stagePhase = 'revealed';
-      render();
+      transitionStageSwap(() => {
+        finaleStep = 0;
+        finaleSubPhase = 'mystery';
+        stagePhase = 'revealed';
+      });
       return;
     }
 
@@ -899,10 +946,11 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
         stagePhase = 'revealed';
         render();
       } else {
-        finaleStep += 1;
-        finaleSubPhase = 'mystery';
-        stagePhase = 'revealed';
-        render();
+        transitionStageSwap(() => {
+          finaleStep += 1;
+          finaleSubPhase = 'mystery';
+          stagePhase = 'revealed';
+        });
       }
       return;
     }
@@ -926,41 +974,48 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   }
 
   function confirmOrientationBonus() {
-    if (bonusSelectedKeys.length !== 2) return;
-    bonusAwardedKeys = [...bonusSelectedKeys];
-    bonusPhase = 'awarded';
-    recomputeResults();
+    if (bonusSelectedKeys.length !== 2 || isStageTransitioning) return;
     if (window.__gatesAudio && window.__gatesAudio.playConfirmSfx) {
       window.__gatesAudio.playConfirmSfx();
     }
-    render();
-    setTimeout(() => {
-      if (isOpen() && isBonusSlide() && bonusPhase === 'awarded') {
-        launchGoldenConfetti();
+    transitionStageSwap(() => {
+      bonusAwardedKeys = [...bonusSelectedKeys];
+      bonusPhase = 'awarded';
+      recomputeResults();
+    }, {
+      durationOut: 280,
+      afterRender: () => {
+        setTimeout(() => {
+          if (isOpen() && isBonusSlide() && bonusPhase === 'awarded') {
+            launchGoldenConfetti();
+          }
+        }, 120);
+        const names = bonusAwardedKeys
+          .map((k) => {
+            const nom = NOMINEES.find((n) => n.key === k);
+            return nom ? formatDisplayName(nom.name) : k;
+          })
+          .join(' & ');
+        if (showToast) {
+          showToast(`🧭 +1 trophée bonus attribué à ${names}${isDemoMode ? ' (Simulation)' : ''}`);
+        }
       }
-    }, 90);
-    const names = bonusAwardedKeys
-      .map((k) => {
-        const nom = NOMINEES.find((n) => n.key === k);
-        return nom ? formatDisplayName(nom.name) : k;
-      })
-      .join(' & ');
-    if (showToast) {
-      showToast(`🧭 +1 trophée bonus attribué à ${names}${isDemoMode ? ' (Simulation)' : ''}`);
-    }
+    });
   }
 
   function goToSlide(targetIdx) {
+    if (isStageTransitioning) return;
     clearCountdown();
     stopConfetti();
-    currentIndex = Math.max(0, Math.min(getFinaleIndex(), targetIdx));
-    stagePhase = 'suspense';
-    finaleStep = -1;
-    finaleSubPhase = 'mystery';
-    if (isBonusSlide()) {
-      bonusPhase = bonusAwardedKeys.length === 2 ? 'awarded' : 'select';
-    }
-    render();
+    transitionStageSwap(() => {
+      currentIndex = Math.max(0, Math.min(getFinaleIndex(), targetIdx));
+      stagePhase = 'suspense';
+      finaleStep = -1;
+      finaleSubPhase = 'mystery';
+      if (isBonusSlide()) {
+        bonusPhase = bonusAwardedKeys.length === 2 ? 'awarded' : 'select';
+      }
+    });
   }
 
   function handleNextAction() {
@@ -994,10 +1049,12 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   }
 
   function handlePrevAction() {
+    if (isStageTransitioning) return;
     if (isBonusSlide() && bonusPhase === 'awarded') {
       stopConfetti();
-      bonusPhase = 'select';
-      render();
+      transitionStageSwap(() => {
+        bonusPhase = 'select';
+      });
       return;
     }
     if (isFinaleSlide() && finaleStep >= 0) {
@@ -1008,14 +1065,16 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       const faceOffStep = seq.elimGroups.length;
 
       if (finaleStep < faceOffStep && finaleSubPhase === 'revealed') {
-        finaleSubPhase = 'mystery';
-        render();
+        transitionStageSwap(() => {
+          finaleSubPhase = 'mystery';
+        });
         return;
       }
-      finaleStep -= 1;
-      finaleSubPhase = finaleStep >= 0 && finaleStep < faceOffStep ? 'revealed' : 'mystery';
-      stagePhase = finaleStep < 0 ? 'suspense' : 'revealed';
-      render();
+      transitionStageSwap(() => {
+        finaleStep -= 1;
+        finaleSubPhase = finaleStep >= 0 && finaleStep < faceOffStep ? 'revealed' : 'mystery';
+        stagePhase = finaleStep < 0 ? 'suspense' : 'revealed';
+      });
       return;
     }
     if (currentIndex > 0) {
@@ -1465,6 +1524,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   }
 
   function finishIntroToQuestion1() {
+    if (isStageTransitioning) return;
     stopIntroTimers();
     if (introAudio) {
       try { introAudio.pause(); introAudio.currentTime = 0; } catch (_) {}
@@ -1472,10 +1532,41 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     if (!ceremonyMusicActive) {
       startResultsBackgroundMusic();
     }
-    introPhase = 'none';
-    currentIndex = 0;
-    stagePhase = 'suspense';
-    render();
+    if (window.__gatesAudio && window.__gatesAudio.playConfirmSfx) {
+      window.__gatesAudio.playConfirmSfx();
+    }
+
+    const introStage = overlayEl?.querySelector('.cer-intro-stage');
+    if (!introStage) {
+      introPhase = 'none';
+      currentIndex = 0;
+      stagePhase = 'suspense';
+      render();
+      return;
+    }
+
+    isStageTransitioning = true;
+    introStage.classList.add('is-fading-out');
+    swapTimer = setTimeout(() => {
+      swapTimer = null;
+      if (!isOpen()) {
+        isStageTransitioning = false;
+        return;
+      }
+      introPhase = 'none';
+      currentIndex = 0;
+      stagePhase = 'suspense';
+      render();
+      const shell = overlayEl?.querySelector('.cer-shell');
+      if (shell) {
+        shell.classList.add('is-shell-fading-in');
+        void shell.offsetWidth;
+        requestAnimationFrame(() => {
+          shell.classList.remove('is-shell-fading-in');
+        });
+      }
+      isStageTransitioning = false;
+    }, 520);
   }
 
   function renderCeremonyIntroOverlay(photoUrls) {
@@ -1586,13 +1677,28 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       document.getElementById('btn-cer-close')?.addEventListener('click', close);
       document.getElementById('btn-cer-music')?.addEventListener('click', toggleCeremonyMusic);
       document.getElementById('btn-intro-skip')?.addEventListener('click', () => {
+        if (isStageTransitioning) return;
         stopIntroTimers();
         if (introAudio) {
           try { introAudio.pause(); introAudio.currentTime = 0; } catch (_) {}
         }
-        introPhase = 'yohann';
-        startResultsBackgroundMusic();
-        render();
+        const introStage = overlayEl?.querySelector('.cer-intro-stage');
+        if (introStage) {
+          isStageTransitioning = true;
+          introStage.classList.add('is-fading-out');
+          swapTimer = setTimeout(() => {
+            swapTimer = null;
+            isStageTransitioning = false;
+            if (!isOpen()) return;
+            introPhase = 'yohann';
+            startResultsBackgroundMusic();
+            render();
+          }, 380);
+        } else {
+          introPhase = 'yohann';
+          startResultsBackgroundMusic();
+          render();
+        }
       });
       document.getElementById('btn-intro-replay')?.addEventListener('click', startCeremonyIntroSequence);
       document.getElementById('btn-yohann-start-q1')?.addEventListener('click', finishIntroToQuestion1);
