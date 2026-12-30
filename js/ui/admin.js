@@ -610,7 +610,7 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
       if (onLaunchCeremony) onLaunchCeremony({ demo: true, startAtFinale: true });
     });
     document.getElementById('btn-admin-launch-ceremony')?.addEventListener('click', () => {
-      if (onLaunchCeremony) onLaunchCeremony({ demo: false });
+      if (onLaunchCeremony) onLaunchCeremony({ demo: false, startWithIntro: true });
     });
     document.getElementById('btn-admin-close')?.addEventListener('click', closeAdminDashboard);
     document.getElementById('btn-admin-logout')?.addEventListener('click', () => {

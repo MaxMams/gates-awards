@@ -1576,10 +1576,12 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     if (introPhase === 'silence') {
       return `
         <div class="cer-intro-stage is-silence">
-          <div class="cer-intro-topbar">
-            <span class="cer-bonus-sim-tag">🧪 MODE SIMULATION · INTRO CÉRÉMONIE</span>
-            <button type="button" id="btn-cer-close" class="btn-proof-close">✕ Quitter</button>
-          </div>
+          ${isDemoMode ? `
+            <div class="cer-intro-topbar">
+              <span class="cer-bonus-sim-tag">🧪 MODE SIMULATION · INTRO CÉRÉMONIE</span>
+              <button type="button" id="btn-cer-close" class="btn-proof-close">✕ Quitter</button>
+            </div>
+          ` : ''}
         </div>
       `;
     }
@@ -1594,9 +1596,11 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
           </div>
 
           <div class="cer-intro-topbar">
-            <span class="cer-bonus-sim-tag">🧪 MODE SIMULATION · OUVERTURE PAR LE TENANT DU TITRE</span>
+            ${isDemoMode
+              ? '<span class="cer-bonus-sim-tag">🧪 MODE SIMULATION · OUVERTURE PAR LE TENANT DU TITRE</span>'
+              : '<span></span>'}
             <div class="cer-intro-top-btns">
-              <button type="button" id="btn-intro-replay" class="btn-muted-sm">↺ Revoir l’intro</button>
+              ${isDemoMode ? '<button type="button" id="btn-intro-replay" class="btn-muted-sm">↺ Revoir l’intro</button>' : ''}
               <button type="button" id="btn-cer-music" class="btn-muted-sm">${ceremonyMusicMuted ? '🔇 Musique Off' : '🔊 Musique On'}</button>
               <button type="button" id="btn-cer-close" class="btn-proof-close">✕ Quitter</button>
             </div>
@@ -1637,10 +1641,12 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
         </div>
 
         <div class="cer-intro-topbar">
-          <span class="cer-bonus-sim-tag">🧪 MODE SIMULATION · INTRO CÉRÉMONIE</span>
+          ${isDemoMode
+            ? '<span class="cer-bonus-sim-tag">🧪 MODE SIMULATION · INTRO CÉRÉMONIE</span>'
+            : '<span></span>'}
           <div class="cer-intro-top-btns">
             <button type="button" id="btn-cer-music" class="btn-muted-sm">${ceremonyMusicMuted ? '🔇 Musique Off' : '🔊 Musique On'}</button>
-            <button type="button" id="btn-intro-skip" class="btn-muted-sm">Passer vers Yohann →</button>
+            ${isDemoMode ? '<button type="button" id="btn-intro-skip" class="btn-muted-sm">Passer vers Yohann →</button>' : ''}
             <button type="button" id="btn-cer-close" class="btn-proof-close">✕ Quitter</button>
           </div>
         </div>
@@ -2228,8 +2234,8 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     overlay.setAttribute('aria-hidden', 'false');
     document.body.classList.add('modal-open');
 
-    // Intro cinématique + Apparition Yohann (uniquement en Simulation Démo tant que non validée)
-    if (wantsDemo && startWithIntro) {
+    // Intro cinématique + Apparition Yohann (active en Mode Direct comme en Simulation)
+    if (startWithIntro) {
       startCeremonyIntroSequence();
       return;
     }
