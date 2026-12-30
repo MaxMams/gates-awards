@@ -23,6 +23,16 @@ const NO_ILLUSTRATION_QUESTION_IDS = new Set([
   'video_2026'
 ]);
 
+// Participants présents à la course d'orientation (Maxime est organisateur, hors épreuve)
+const ORIENTEERING_PARTICIPANTS = [
+  'simon',
+  'yohann',
+  'mateo',
+  'jujumax',
+  'mathias',
+  'laurianne'
+];
+
 function escapeHtml(str = '') {
   return String(str)
     .replace(/&/g, '&amp;')
@@ -130,10 +140,16 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   let confettiParticles = [];
 
   const totalQuestions = VOTE_QUESTIONS.length;
-  const FINALE_INDEX = totalQuestions; // Index 90 = Slide Finale Gâté d'Or
+  const BONUS_INDEX = totalQuestions; // Slide Épreuve Bonus (Mode Simulation uniquement pour l'instant)
+  const getFinaleIndex = () => (isDemoMode ? totalQuestions + 1 : totalQuestions);
+  const isBonusSlide = () => Boolean(isDemoMode && currentIndex === BONUS_INDEX);
+  const isFinaleSlide = () => currentIndex === getFinaleIndex();
 
-  let currentIndex = 0; // 0..89 = Questions 1..90 ; 90 = Finale Gâté d'Or
+  let currentIndex = 0; // 0..93 = Questions 1..94 ; (Démo: 94 = Épreuve Bonus, 95 = Finale ; Live: 94 = Finale)
   let stagePhase = 'suspense'; // 'suspense' | 'countdown' | 'revealed'
+  let bonusPhase = 'select'; // 'select' | 'awarded'
+  let bonusSelectedKeys = []; // jusqu'à 2 clés sélectionnées pendant l'épreuve
+  let bonusAwardedKeys = []; // les 2 clés validées (+1 trophée chacune en mémoire simulation)
   let finaleStep = -1; // -1: intro, 0..N-1: #10->#3, N: Face-à-Face Top 2, N+1: Sacre Final
   let finaleSubPhase = 'mystery'; // 'mystery' | 'revealed' pour chaque rang #10..#3
   let isDemoMode = false;
@@ -153,8 +169,39 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     return liveVotes;
   }
 
+  function applyDemoBonusToResults(baseResults) {
+    if (!isDemoMode || !bonusAwardedKeys.length || !baseResults || !Array.isArray(baseResults.ranking)) {
+      return baseResults;
+    }
+    const bonusSet = new Set(bonusAwardedKeys);
+    const updatedRanking = baseResults.ranking
+      .map((entry) => {
+        if (!bonusSet.has(entry.key)) return { ...entry, hasOrientationBonus: false };
+        return {
+          ...entry,
+          trophies: (entry.trophies || 0) + 1,
+          hasOrientationBonus: true,
+          wonTitles: [...(entry.wonTitles || []), '🧭 Course d’Orientation (Bonus Duo)']
+        };
+      })
+      .sort((a, b) => b.trophies - a.trophies || b.rawVotes - a.rawVotes || a.name.localeCompare(b.name, 'fr'));
+
+    const maxTrophies = updatedRanking.length ? updatedRanking[0].trophies : 0;
+    const updatedGateOr = maxTrophies > 0
+      ? updatedRanking.filter((r) => r.trophies === maxTrophies)
+      : [];
+
+    return {
+      ...baseResults,
+      ranking: updatedRanking,
+      podium: updatedRanking.slice(0, 3),
+      gateOr: updatedGateOr
+    };
+  }
+
   function recomputeResults() {
-    cachedResults = computeCeremonyResults(getActiveVotes());
+    const base = computeCeremonyResults(getActiveVotes());
+    cachedResults = applyDemoBonusToResults(base);
     return cachedResults;
   }
 
@@ -540,10 +587,18 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       return `<optgroup label="${escapeHtml(chap.num)} · ${escapeHtml(chap.title)}">${opts}</optgroup>`;
     }).join('');
 
+    const finaleIdx = getFinaleIndex();
     return `
       ${groups}
+      ${isDemoMode ? `
+        <optgroup label="Épreuve Physique Live (Simulation)">
+          <option value="${BONUS_INDEX}" ${currentIndex === BONUS_INDEX ? 'selected' : ''}>
+            🧭 ÉPREUVE BONUS — COURSE D’ORIENTATION (+1 PT DUO)
+          </option>
+        </optgroup>
+      ` : ''}
       <optgroup label="Grande Finale">
-        <option value="${FINALE_INDEX}" ${currentIndex === FINALE_INDEX ? 'selected' : ''}>
+        <option value="${finaleIdx}" ${currentIndex === finaleIdx ? 'selected' : ''}>
           🏆 FINALE — LE GÂTÉ D’OR 2026
         </option>
       </optgroup>
@@ -575,7 +630,15 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   }
 
   function triggerRevealAnimation() {
-    if (currentIndex === FINALE_INDEX) {
+    if (isBonusSlide()) {
+      if (bonusPhase === 'select' && bonusSelectedKeys.length === 2) {
+        confirmOrientationBonus();
+      } else if (bonusPhase === 'awarded') {
+        goToSlide(getFinaleIndex());
+      }
+      return;
+    }
+    if (isFinaleSlide()) {
       advanceFinaleStep();
       return;
     }
@@ -626,7 +689,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       setTimeout(() => postFlash.remove(), 950);
 
       setTimeout(() => {
-        if (isOpen() && currentIndex === FINALE_INDEX && finaleStep === crownStep) {
+        if (isOpen() && isFinaleSlide() && finaleStep === crownStep) {
           launchGoldenConfetti();
         }
       }, 80);
@@ -677,7 +740,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       });
       // Ouverture du rabat (~0.7s) + glissement carte + 2.5s de suspense -> Flash doré + Confettis + Temps 3
       countdownTimer = setTimeout(() => {
-        if (isOpen() && currentIndex === FINALE_INDEX && finaleStep === envelopeOpenStep) {
+        if (isOpen() && isFinaleSlide() && finaleStep === envelopeOpenStep) {
           triggerGoldenFlashToCrown(crownStep);
         }
       }, 3300);
@@ -716,10 +779,11 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   }
 
   function replayBarsAnimation() {
-    if (currentIndex === FINALE_INDEX) {
+    if (isFinaleSlide() || (isBonusSlide() && bonusPhase === 'awarded')) {
       launchGoldenConfetti();
       return;
     }
+    if (isBonusSlide()) return;
     if (stagePhase !== 'revealed') return;
     stopConfetti();
     const chart = overlayEl?.querySelector('.cer-chart-wrap');
@@ -731,30 +795,74 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     });
   }
 
+  function confirmOrientationBonus() {
+    if (!isDemoMode || bonusSelectedKeys.length !== 2) return;
+    bonusAwardedKeys = [...bonusSelectedKeys];
+    bonusPhase = 'awarded';
+    recomputeResults();
+    if (window.__gatesAudio && window.__gatesAudio.playConfirmSfx) {
+      window.__gatesAudio.playConfirmSfx();
+    }
+    render();
+    setTimeout(() => {
+      if (isOpen() && isBonusSlide() && bonusPhase === 'awarded') {
+        launchGoldenConfetti();
+      }
+    }, 90);
+    const names = bonusAwardedKeys
+      .map((k) => {
+        const nom = NOMINEES.find((n) => n.key === k);
+        return nom ? formatDisplayName(nom.name) : k;
+      })
+      .join(' & ');
+    if (showToast) showToast(`🧭 +1 trophée bonus attribué à ${names} (Simulation)`);
+  }
+
   function goToSlide(targetIdx) {
     clearCountdown();
     stopConfetti();
-    currentIndex = Math.max(0, Math.min(FINALE_INDEX, targetIdx));
+    currentIndex = Math.max(0, Math.min(getFinaleIndex(), targetIdx));
     stagePhase = 'suspense';
     finaleStep = -1;
     finaleSubPhase = 'mystery';
+    if (isBonusSlide()) {
+      bonusPhase = bonusAwardedKeys.length === 2 ? 'awarded' : 'select';
+    }
     render();
   }
 
   function handleNextAction() {
-    if (currentIndex === FINALE_INDEX) {
+    if (isBonusSlide()) {
+      if (bonusPhase === 'select') {
+        if (bonusSelectedKeys.length === 2) {
+          confirmOrientationBonus();
+        } else if (showToast) {
+          showToast('Sélectionnez les 2 gagnants du duo (ou cliquez sur « Passer sans bonus »)');
+        }
+      } else {
+        goToSlide(getFinaleIndex());
+      }
+      return;
+    }
+    if (isFinaleSlide()) {
       advanceFinaleStep();
       return;
     }
     if (stagePhase === 'suspense') {
       triggerRevealAnimation();
-    } else if (stagePhase === 'revealed' && currentIndex < FINALE_INDEX) {
+    } else if (stagePhase === 'revealed' && currentIndex < getFinaleIndex()) {
       goToSlide(currentIndex + 1);
     }
   }
 
   function handlePrevAction() {
-    if (currentIndex === FINALE_INDEX && finaleStep >= 0) {
+    if (isBonusSlide() && bonusPhase === 'awarded') {
+      stopConfetti();
+      bonusPhase = 'select';
+      render();
+      return;
+    }
+    if (isFinaleSlide() && finaleStep >= 0) {
       clearCountdown();
       stopConfetti();
       const results = cachedResults || recomputeResults();
@@ -817,7 +925,8 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
         <h3 class="fin-card-name">${escapeHtml(entry.name)}</h3>
         ${hiddenScore
           ? '<p class="fin-card-score is-mystery">Finaliste en lice</p>'
-          : `<p class="fin-card-score"><strong>${entry.trophies}</strong> trophée${entry.trophies > 1 ? 's' : ''}</p>`}
+          : `<p class="fin-card-score"><strong>${entry.trophies}</strong> trophée${entry.trophies > 1 ? 's' : ''}</p>
+             ${entry.hasOrientationBonus ? '<span class="fin-bonus-pill">🧭 dont +1 Course d’orientation</span>' : ''}`}
       </div>
     `;
   }
@@ -933,7 +1042,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
                 <div class="fin-podium-info">
                   <span class="fin-podium-rank-lbl">#${entry.rank}</span>
                   <strong class="fin-podium-name">${escapeHtml(formatDisplayName(entry.name))}</strong>
-                  <span class="fin-podium-trophies">${trophyTxt}</span>
+                  <span class="fin-podium-trophies">${trophyTxt}${entry.hasOrientationBonus ? ' · +1 🧭' : ''}</span>
                 </div>
               </div>
             `;
@@ -971,21 +1080,138 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     `;
   }
 
+  function renderOrientationBonusStage(photoUrls) {
+    const eligible = ORIENTEERING_PARTICIPANTS
+      .map((key) => {
+        const idx = NOMINEES.findIndex((n) => n.key === key);
+        return idx >= 0 ? { nom: NOMINEES[idx], idx } : null;
+      })
+      .filter(Boolean);
+
+    if (bonusPhase === 'awarded' && bonusAwardedKeys.length === 2) {
+      const winners = bonusAwardedKeys
+        .map((key) => {
+          const idx = NOMINEES.findIndex((n) => n.key === key);
+          return idx >= 0 ? { nom: NOMINEES[idx], idx } : null;
+        })
+        .filter(Boolean);
+
+      return `
+        <div class="cer-bonus-stage is-awarded">
+          <div class="cer-bonus-head">
+            <span class="cer-bonus-sim-tag">🧪 SIMULATION · ÉPREUVE BONUS VALIDÉE</span>
+            <p class="cer-kicker">ÉPREUVE PHYSIQUE · COURSE D’ORIENTATION</p>
+            <h1 class="cer-bonus-title">VAINQUEURS DU <em>DUO BONUS</em></h1>
+            <p class="cer-bonus-sub">+1 trophée décisif vient d’être ajouté au classement général pour chacun des deux vainqueurs !</p>
+          </div>
+
+          <div class="cer-bonus-winners-row">
+            ${winners.map(({ nom, idx }) => {
+              const photo = photoUrls ? photoUrls[idx] : null;
+              return `
+                <article class="cer-bonus-winner-card">
+                  <span class="cer-bonus-plus-badge">🧭 +1 TROPHÉE</span>
+                  <div class="cer-bonus-winner-portrait ${photo ? 'has-photo' : ''}">
+                    ${photo ? `<img src="${photo}" alt="${escapeHtml(nom.name)}" />` : ''}
+                    <span class="cer-bonus-mono">${escapeHtml(getInitial(nom.name))}</span>
+                    <span class="fin-portrait-ring"></span>
+                  </div>
+                  <h2 class="cer-bonus-winner-name">${escapeHtml(nom.name)}</h2>
+                  <p class="cer-bonus-winner-note">Point crédité pour le Gâté d’Or 2026</p>
+                </article>
+              `;
+            }).join('<span class="cer-bonus-amp" aria-hidden="true">&amp;</span>')}
+          </div>
+
+          <div class="cer-bonus-actions">
+            <button type="button" id="btn-bonus-edit" class="btn-muted-sm">↺ Modifier le duo</button>
+            <button type="button" id="btn-bonus-to-finale" class="cer-reveal-btn is-finale">
+              <span>👑 PASSER À LA FINALE — LE GÂTÉ D’OR 2026 →</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    const selCount = bonusSelectedKeys.length;
+    const isReady = selCount === 2;
+
+    return `
+      <div class="cer-bonus-stage is-selecting">
+        <div class="cer-bonus-head">
+          <span class="cer-bonus-sim-tag">🧪 MODE SIMULATION · APERÇU ORGANISATEUR (AUCUN IMPACT SUR LES VRAIS VOTES)</span>
+          <p class="cer-kicker">ULTIME ÉPREUVE AVANT LA FINALE · COURSE D’ORIENTATION</p>
+          <h1 class="cer-bonus-title">QUI A REMPORTÉ LA <em>COURSE D’ORIENTATION</em> ?</h1>
+          <p class="cer-bonus-sub">
+            Sélectionnez le <strong>duo vainqueur</strong> parmi les 6 participants (Maxime organisateur hors épreuve) pour leur attribuer <strong>+1 trophée chacun</strong> avant le verdict final.
+          </p>
+        </div>
+
+        <div class="cer-bonus-grid">
+          ${eligible.map(({ nom, idx }) => {
+            const photo = photoUrls ? photoUrls[idx] : null;
+            const isSel = bonusSelectedKeys.includes(nom.key);
+            return `
+              <button
+                type="button"
+                class="cer-bonus-card ${photo ? 'has-photo' : ''} ${isSel ? 'is-selected' : ''}"
+                data-bonus-key="${escapeHtml(nom.key)}"
+                aria-pressed="${isSel ? 'true' : 'false'}"
+              >
+                <span class="cer-bonus-card-check">${isSel ? '✓ +1 PT' : 'DUO'}</span>
+                <div class="cer-bonus-card-portrait ${photo ? 'has-photo' : ''}">
+                  ${photo ? `<img src="${photo}" alt="${escapeHtml(nom.name)}" />` : ''}
+                  <span class="cer-bonus-mono">${escapeHtml(getInitial(nom.name))}</span>
+                </div>
+                <span class="cer-bonus-card-name">${escapeHtml(nom.name)}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <div class="cer-bonus-footer-cta">
+          <span class="cer-bonus-counter ${isReady ? 'is-ready' : ''}">
+            ${isReady
+              ? `✦ Duo sélectionné (${selCount}/2) : ${bonusSelectedKeys.map((k) => {
+                  const n = NOMINEES.find((x) => x.key === k);
+                  return n ? formatDisplayName(n.name) : k;
+                }).join(' & ')}`
+              : `Sélectionnez exactement 2 gagnants (${selCount} / 2)`}
+          </span>
+          <div class="cer-bonus-actions">
+            <button type="button" id="btn-bonus-skip" class="btn-muted-sm">Passer sans bonus →</button>
+            <button
+              type="button"
+              id="btn-bonus-confirm"
+              class="cer-reveal-btn ${isReady ? 'is-finale' : 'is-disabled'}"
+              ${isReady ? '' : 'disabled aria-disabled="true"'}
+            >
+              <span>✨ VALIDER LE DUO VAINQUEUR (+1 PT CHACUN)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function render() {
     const overlay = ensureOverlay();
     const photoUrls = getNomineePhotoUrls ? getNomineePhotoUrls() : [];
     const results = cachedResults || recomputeResults();
-    const isFinale = currentIndex === FINALE_INDEX;
-    const q = !isFinale ? VOTE_QUESTIONS[currentIndex] : null;
-    const catResult = !isFinale ? results.categories[currentIndex] : null;
+    const isBonus = isBonusSlide();
+    const isFinale = isFinaleSlide();
+    const q = !isFinale && !isBonus ? VOTE_QUESTIONS[currentIndex] : null;
+    const catResult = !isFinale && !isBonus ? results.categories[currentIndex] : null;
     const qImgUrl = q && probedQuestionImgs.has(q.id) ? probedQuestionImgs.get(q.id) : null;
 
     let stageBodyHtml = '';
     let finaleNextBtnLabel = '';
     let finaleIsCrowned = false;
 
-    /* ===================== FINALE : RÉVÉLATION EN CARTES DU #10 AU #1 ===================== */
-    if (isFinale) {
+    /* ===================== ÉPREUVE BONUS (SIMULATION) ===================== */
+    if (isBonus) {
+      stageBodyHtml = renderOrientationBonusStage(photoUrls);
+    } else if (isFinale) {
       const seq = buildFinaleSequence(results);
       const faceOffStep = seq.elimGroups.length;
       const envelopeSealedStep = faceOffStep + 1;
@@ -1137,6 +1363,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
                       </div>
                       <h2 class="fin-hero-name">${escapeHtml(c.name)}</h2>
                       <p class="fin-hero-trophies">${trophyTxt}</p>
+                      ${c.hasOrientationBonus ? '<span class="fin-bonus-pill is-hero">🧭 dont +1 Course d’orientation</span>' : ''}
                     </article>
                   `;
                 }).join('')}
@@ -1268,15 +1495,29 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
           </button>
 
           <div class="cer-footer-center">
-            ${!isFinale && stagePhase === 'revealed' ? `
+            ${!isFinale && !isBonus && stagePhase === 'revealed' ? `
               <button type="button" id="btn-cer-replay" class="btn-muted-sm">↺ Rejouer l’animation</button>
             ` : ''}
             <span class="cer-progress-mini">
-              ${isFinale ? '🏆 FINALE · GÂTÉ D’OR 2026' : `Slide ${currentIndex + 1} / ${totalQuestions}`}
+              ${isFinale
+                ? '🏆 FINALE · GÂTÉ D’OR 2026'
+                : (isBonus
+                  ? '🧭 ÉPREUVE BONUS · COURSE D’ORIENTATION'
+                  : `Slide ${currentIndex + 1} / ${totalQuestions}`)}
             </span>
           </div>
 
-          ${isFinale ? (
+          ${isBonus ? (
+            bonusPhase === 'awarded' ? `
+              <button type="button" id="btn-cer-footer-action" class="btn-passer-vote cer-next-btn">
+                <span>🏆 Finale : Le Gâté d’Or →</span>
+              </button>
+            ` : `
+              <button type="button" id="btn-cer-footer-action" class="btn-passer-vote cer-next-btn" ${bonusSelectedKeys.length === 2 ? '' : 'disabled style="opacity:0.45;"'}>
+                <span>✨ Valider le duo (${bonusSelectedKeys.length}/2)</span>
+              </button>
+            `
+          ) : isFinale ? (
             finaleIsCrowned ? `
               <button type="button" id="btn-cer-footer-confetti" class="btn-passer-vote cer-next-btn">
                 <span>✨ Relancer les confettis</span>
@@ -1292,7 +1533,9 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
             </button>
           ` : `
             <button type="button" id="btn-cer-footer-action" class="btn-passer-vote cer-next-btn">
-              <span>${currentIndex === totalQuestions - 1 ? '🏆 Finale : Le Gâté d’Or →' : 'Question suivante →'}</span>
+              <span>${currentIndex === totalQuestions - 1
+                ? (isDemoMode ? '🧭 Épreuve Bonus : Course d’Orientation →' : '🏆 Finale : Le Gâté d’Or →')
+                : 'Question suivante →'}</span>
             </button>
           `)}
         </footer>
@@ -1310,9 +1553,46 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       });
     }
     // Précharge la photo de la question suivante
-    const nextQ = !isFinale ? VOTE_QUESTIONS[currentIndex + 1] : null;
+    const nextQ = !isFinale && !isBonus ? VOTE_QUESTIONS[currentIndex + 1] : null;
     if (nextQ && !probedQuestionImgs.has(nextQ.id)) {
       probeQuestionImage(nextQ.id);
+    }
+
+    // Bindings Épreuve Bonus (Simulation)
+    if (isBonus) {
+      overlay.querySelectorAll('.cer-bonus-card[data-bonus-key]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.bonusKey;
+          if (!key) return;
+          if (bonusSelectedKeys.includes(key)) {
+            bonusSelectedKeys = bonusSelectedKeys.filter((k) => k !== key);
+          } else if (bonusSelectedKeys.length < 2) {
+            bonusSelectedKeys = [...bonusSelectedKeys, key];
+          } else {
+            if (showToast) showToast('2 gagnants maximum — cliquez sur un participant déjà sélectionné pour changer');
+            return;
+          }
+          if (window.__gatesAudio && window.__gatesAudio.playSelectSfx) {
+            window.__gatesAudio.playSelectSfx();
+          }
+          render();
+        });
+      });
+      document.getElementById('btn-bonus-confirm')?.addEventListener('click', confirmOrientationBonus);
+      document.getElementById('btn-bonus-skip')?.addEventListener('click', () => {
+        bonusSelectedKeys = [];
+        bonusAwardedKeys = [];
+        recomputeResults();
+        goToSlide(getFinaleIndex());
+      });
+      document.getElementById('btn-bonus-edit')?.addEventListener('click', () => {
+        stopConfetti();
+        bonusPhase = 'select';
+        render();
+      });
+      document.getElementById('btn-bonus-to-finale')?.addEventListener('click', () => {
+        goToSlide(getFinaleIndex());
+      });
     }
 
     // Bindings
@@ -1339,6 +1619,12 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
         return;
       }
       isDemoMode = !isDemoMode;
+      bonusSelectedKeys = [];
+      bonusAwardedKeys = [];
+      bonusPhase = 'select';
+      if (currentIndex > getFinaleIndex()) {
+        currentIndex = getFinaleIndex();
+      }
       recomputeResults();
       stagePhase = 'suspense';
       finaleStep = -1;
@@ -1395,7 +1681,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     }
   }
 
-  async function open({ demo = false, startIndex = 0, startAtFinale = false } = {}) {
+  async function open({ demo = false, startIndex = 0, startAtFinale = false, startAtBonus = false } = {}) {
     const wantsDemo = Boolean(demo);
     // La Cérémonie (réelle comme simulation Démo) est strictement réservée à l'Organisateur connecté (?admin=1)
     if (!isAdminAuthenticated()) {
@@ -1405,9 +1691,15 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     clearCountdown();
     stopConfetti();
     isDemoMode = wantsDemo;
-    currentIndex = startAtFinale
-      ? FINALE_INDEX
-      : Math.max(0, Math.min(FINALE_INDEX, startIndex));
+    bonusSelectedKeys = [];
+    bonusAwardedKeys = [];
+    bonusPhase = 'select';
+    const finaleIdx = getFinaleIndex();
+    currentIndex = (wantsDemo && startAtBonus)
+      ? BONUS_INDEX
+      : (startAtFinale
+        ? finaleIdx
+        : Math.max(0, Math.min(finaleIdx, startIndex)));
     stagePhase = 'suspense';
     finaleStep = -1;
     finaleSubPhase = 'mystery';
