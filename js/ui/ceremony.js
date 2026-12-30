@@ -1524,12 +1524,15 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       `;
     }
 
-    // Phase 1 : Montage rythmé (0s -> 12.2s) avec défilement des 10 nominés en fond
+    // Phase 1 : Montage rythmé (0s -> 8.0s) avec défilement des nominés (Lauriane à la place de Maris)
+    const laurianeIdx = NOMINEES.findIndex((n) => n.key === 'laurianne');
     const bgSlidesHtml = NOMINEES.map((nom, idx) => {
-      const photo = getSafeNomineePhoto(idx, photoUrls);
+      const targetIdx = nom.key === 'maris' && laurianeIdx >= 0 ? laurianeIdx : idx;
+      const targetNom = NOMINEES[targetIdx] || nom;
+      const photo = getSafeNomineePhoto(targetIdx, photoUrls);
       return `
-        <div class="cer-intro-bg-slide ${idx === 0 ? 'is-active' : ''}" data-intro-nom="${escapeHtml(nom.key)}">
-          ${photo ? `<img src="${photo}" alt="${escapeHtml(nom.name)}" />` : ''}
+        <div class="cer-intro-bg-slide ${idx === 0 ? 'is-active' : ''}" data-intro-nom="${escapeHtml(targetNom.key)}">
+          ${photo ? `<img src="${photo}" alt="${escapeHtml(targetNom.name)}" />` : ''}
         </div>
       `;
     }).join('');
