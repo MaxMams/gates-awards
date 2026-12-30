@@ -2237,6 +2237,11 @@
   inset: 0;
   z-index: 1;
   overflow: hidden;
+  transition: opacity 0.55s ease;
+}
+
+.cer-intro-bg-deck.is-hidden-photos {
+  opacity: 0;
 }
 
 .cer-intro-bg-slide {
@@ -2440,35 +2445,22 @@
   z-index: 12;
   max-width: 780px;
   padding: 0 28px;
-  margin-top: clamp(210px, 34vh, 330px);
+  margin-top: clamp(230px, 36vh, 350px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  opacity: 0;
-  transform: translateY(24px);
-  animation: cerYohannCopyIn 1.4s cubic-bezier(0.2, 0.9, 0.25, 1) 0.55s forwards;
+  gap: 18px;
 }
 
-@keyframes cerYohannCopyIn {
+@keyframes cerYohannItemIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
   to {
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-.cer-yohann-kicker {
-  padding: 7px 18px;
-  border-radius: 999px;
-  border: 1px solid rgba(243, 227, 188, 0.58);
-  background: rgba(12, 10, 8, 0.78);
-  font-family: var(--font-mono);
-  font-size: clamp(10.5px, 1.15vw, 13px);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: #fff3cc;
-  box-shadow: 0 0 28px rgba(212, 175, 55, 0.34);
-  margin: 0;
 }
 
 .cer-yohann-title {
@@ -2480,17 +2472,26 @@
   line-height: 1;
   text-shadow: 0 10px 44px rgba(0, 0, 0, 0.95), 0 0 46px rgba(212, 175, 55, 0.55);
   margin: 0;
+  opacity: 0;
+  animation: cerYohannItemIn 1.2s cubic-bezier(0.2, 0.9, 0.25, 1) 1.8s forwards;
 }
 
 .cer-yohann-desc {
-  font-size: clamp(15px, 1.45vw, 20px);
-  color: rgba(243, 238, 228, 0.92);
+  font-size: clamp(16px, 1.5vw, 21px);
+  color: rgba(243, 238, 228, 0.94);
   line-height: 1.5;
   text-shadow: 0 4px 20px rgba(0, 0, 0, 0.95);
-  margin: 0 0 8px;
+  margin: 0 0 6px;
+  opacity: 0;
+  animation: cerYohannItemIn 1.1s cubic-bezier(0.2, 0.9, 0.25, 1) 3.4s forwards;
 }
 
 .cer-yohann-desc strong {
   color: var(--champagne);
   font-weight: 600;
+}
+
+.cer-yohann-cta {
+  opacity: 0;
+  animation: cerYohannItemIn 0.95s cubic-bezier(0.2, 0.9, 0.25, 1) 4.2s forwards;
 }

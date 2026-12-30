@@ -1366,33 +1366,39 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
         ? introAudio.currentTime
         : (performance.now() - introFallbackStartTs) / 1000;
 
-      // 1. Changement de photo nominé calé exactement sur les beats de la musique
-      let cueIdx = 0;
-      for (let i = INTRO_BEAT_CUES.length - 1; i >= 0; i--) {
-        if (elapsed >= INTRO_BEAT_CUES[i]) {
-          cueIdx = i;
-          break;
+      // 2. Titres monumentaux synchronisés sur la montée musicale
+      const captionStage = elapsed < 3.7 ? 0 : (elapsed < 8.0 ? 1 : 2);
+      const hideBgPhotos = captionStage >= 2;
+      const bgDeck = overlayEl?.querySelector('.cer-intro-bg-deck');
+      if (bgDeck) bgDeck.classList.toggle('is-hidden-photos', hideBgPhotos);
+
+      // 1. Changement de photo nominé calé exactement sur les beats (uniquement avant "RÉPONSE TOUT DE SUITE.")
+      if (!hideBgPhotos) {
+        let cueIdx = 0;
+        for (let i = INTRO_BEAT_CUES.length - 1; i >= 0; i--) {
+          if (elapsed >= INTRO_BEAT_CUES[i]) {
+            cueIdx = i;
+            break;
+          }
         }
-      }
-      if (cueIdx !== lastCueIdx) {
-        lastCueIdx = cueIdx;
-        const nomIdx = cueIdx % NOMINEES.length;
-        const slides = overlayEl?.querySelectorAll('.cer-intro-bg-slide');
-        if (slides && slides.length) {
-          slides.forEach((el, idx) => {
-            el.classList.toggle('is-active', idx === nomIdx);
-          });
-        }
-        const stage = overlayEl?.querySelector('.cer-intro-stage');
-        if (stage) {
-          stage.classList.remove('is-beat-hit');
-          void stage.offsetWidth;
-          stage.classList.add('is-beat-hit');
+        if (cueIdx !== lastCueIdx) {
+          lastCueIdx = cueIdx;
+          const nomIdx = cueIdx % NOMINEES.length;
+          const slides = overlayEl?.querySelectorAll('.cer-intro-bg-slide');
+          if (slides && slides.length) {
+            slides.forEach((el, idx) => {
+              el.classList.toggle('is-active', idx === nomIdx);
+            });
+          }
+          const stage = overlayEl?.querySelector('.cer-intro-stage');
+          if (stage) {
+            stage.classList.remove('is-beat-hit');
+            void stage.offsetWidth;
+            stage.classList.add('is-beat-hit');
+          }
         }
       }
 
-      // 2. Titres monumentaux synchronisés sur la montée musicale
-      const captionStage = elapsed < 3.7 ? 0 : (elapsed < 8.0 ? 1 : 2);
       if (captionStage !== lastCaptionStage) {
         lastCaptionStage = captionStage;
         const captions = overlayEl?.querySelectorAll('.cer-intro-caption');
@@ -1506,15 +1512,13 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
           </div>
 
           <div class="cer-yohann-foreground">
-            <p class="cer-yohann-kicker">👑 TENANT DU TITRE · GÂTÉ D’OR 2025</p>
             <h1 class="cer-yohann-title">YOHANN</h1>
             <p class="cer-yohann-desc">
-              À toi l’honneur de lancer cette Édition 4 et d’ouvrir le résultat de la <strong>toute première question</strong>.
+              Tu as l’honneur d’ouvrir le résultat de la <strong>toute première question</strong>.
             </p>
-            <button type="button" id="btn-yohann-start-q1" class="cer-reveal-btn is-finale">
+            <button type="button" id="btn-yohann-start-q1" class="cer-reveal-btn is-finale cer-yohann-cta">
               <span>✨ OUVRIR LA QUESTION 1 / ${totalQuestions} →</span>
             </button>
-            <p class="cer-kbd-hint">Yohann, clique sur le bouton ou appuie sur <kbd>Espace</kbd></p>
           </div>
         </div>
       `;
