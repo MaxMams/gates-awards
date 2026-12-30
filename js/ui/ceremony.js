@@ -3,7 +3,7 @@
    Accès : Panneau Admin (« Lancer la Cérémonie 🏆 »), ?ceremonie=1, ?ceremonie=demo
    ========================================================================= */
 
-import { NOMINEES } from '../data/nominees.js';
+import { NOMINEES, NOMINEE_PHOTO_FILES } from '../data/nominees.js';
 import { VOTE_CHAPTERS, VOTE_QUESTIONS } from '../data/questions.js';
 import { fetchAllVotes } from '../engine/supabase.js';
 import { computeCeremonyResults } from '../engine/results.js';
@@ -33,6 +33,16 @@ const ORIENTEERING_PARTICIPANTS = [
   'laurianne'
 ];
 
+// Pistes audio Cérémonie (Intro rythmée + Musique continue des résultats)
+const CEREMONY_INTRO_AUDIO_URL = './assets/audio/ceremony-intro.mp3';
+const CEREMONY_RESULTS_AUDIO_URL = './assets/audio/ceremony-results.mp3';
+const CEREMONY_RESULTS_TARGET_VOL = 0.42;
+
+// Timestamps calés sur les beats de ceremony-intro.mp3 (climax BOOM à 12.2s)
+const INTRO_BEAT_CUES = [0.0, 1.2, 2.2, 3.2, 4.2, 5.2, 6.2, 7.2, 8.0, 8.8, 9.6, 10.3, 11.0, 11.6];
+const INTRO_BOOM_TIME_SEC = 12.2;
+const INTRO_SILENCE_MS = 1450;
+
 function escapeHtml(str = '') {
   return String(str)
     .replace(/&/g, '&amp;')
@@ -45,6 +55,16 @@ function formatDisplayName(rawName = '') {
   return String(rawName)
     .toLowerCase()
     .replace(/(^|[\s-])([a-zà-öø-ÿ])/g, (m, sep, chr) => sep + chr.toUpperCase());
+}
+
+function getSafeNomineePhoto(idx, photoUrls) {
+  const fromCarousel = idx >= 0 && photoUrls ? photoUrls[idx] : null;
+  if (fromCarousel) return fromCarousel;
+  const nom = idx >= 0 ? NOMINEES[idx] : null;
+  if (nom && NOMINEE_PHOTO_FILES[nom.key]) {
+    return `./photos/${NOMINEE_PHOTO_FILES[nom.key]}`;
+  }
+  return null;
 }
 
 function getInitial(str = '') {
@@ -148,6 +168,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
 
   let currentIndex = 0; // 0..93 = Questions 1..94 ; 94 = Épreuve Bonus Surprise ; 95 = Finale Gâté d'Or
   let stagePhase = 'suspense'; // 'suspense' | 'countdown' | 'revealed'
+  let introPhase = 'none'; // 'none' | 'montage' | 'silence' | 'yohann'
   let bonusPhase = 'select'; // 'select' | 'awarded'
   let bonusSelectedKeys = []; // jusqu'à 2 clés sélectionnées pendant l'épreuve
   let bonusAwardedKeys = []; // les 2 clés validées (+1 trophée chacune en mémoire cérémonie)
@@ -160,7 +181,115 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   let cachedResults = null;
   let countdownTimer = null;
   let flashTimer = null;
+  let introRaf = null;
+  let introSilenceTimer = null;
+  let introFadeTimer = null;
+  let introFallbackStartTs = 0;
+  let introAudio = null;
+  let resultsAudio = null;
+  let resultsFadeRaf = null;
+  let ceremonyMusicMuted = false;
+  let ceremonyMusicActive = false;
   const probedQuestionImgs = new Map();
+
+  function ensureCeremonyAudios() {
+    if (!introAudio) {
+      introAudio = new Audio(CEREMONY_INTRO_AUDIO_URL);
+      introAudio.preload = 'auto';
+      introAudio.loop = false;
+      introAudio.volume = 0.92;
+    }
+    if (!resultsAudio) {
+      resultsAudio = new Audio(CEREMONY_RESULTS_AUDIO_URL);
+      resultsAudio.preload = 'auto';
+      resultsAudio.loop = true;
+      resultsAudio.volume = 0;
+    }
+  }
+
+  function stopIntroTimers() {
+    if (introRaf) {
+      cancelAnimationFrame(introRaf);
+      introRaf = null;
+    }
+    if (introSilenceTimer) {
+      clearTimeout(introSilenceTimer);
+      introSilenceTimer = null;
+    }
+    if (introFadeTimer) {
+      clearTimeout(introFadeTimer);
+      introFadeTimer = null;
+    }
+  }
+
+  function stopResultsFade() {
+    if (resultsFadeRaf) {
+      cancelAnimationFrame(resultsFadeRaf);
+      resultsFadeRaf = null;
+    }
+  }
+
+  function stopAllCeremonyAudio() {
+    stopIntroTimers();
+    stopResultsFade();
+    ceremonyMusicActive = false;
+    if (introAudio) {
+      try { introAudio.pause(); introAudio.currentTime = 0; } catch (_) {}
+    }
+    if (resultsAudio) {
+      try { resultsAudio.pause(); resultsAudio.currentTime = 0; resultsAudio.volume = 0; } catch (_) {}
+    }
+  }
+
+  function startResultsBackgroundMusic() {
+    ensureCeremonyAudios();
+    ceremonyMusicActive = true;
+    stopResultsFade();
+    if (window.__gatesAudio && window.__gatesAudio.pauseAllMusic) {
+      window.__gatesAudio.pauseAllMusic();
+    }
+    resultsAudio.muted = ceremonyMusicMuted;
+    resultsAudio.loop = true;
+    try { resultsAudio.currentTime = 0; } catch (_) {}
+    resultsAudio.volume = 0.02;
+    resultsAudio.play().catch(() => {});
+
+    const startTs = performance.now();
+    const fadeDur = 1800;
+    const step = (now) => {
+      if (!ceremonyMusicActive || !resultsAudio) return;
+      const t = Math.min(1, (now - startTs) / fadeDur);
+      const target = ceremonyMusicMuted ? 0 : CEREMONY_RESULTS_TARGET_VOL;
+      resultsAudio.volume = Math.max(0, Math.min(1, target * t));
+      if (t < 1) {
+        resultsFadeRaf = requestAnimationFrame(step);
+      } else {
+        resultsFadeRaf = null;
+      }
+    };
+    resultsFadeRaf = requestAnimationFrame(step);
+  }
+
+  function toggleCeremonyMusic() {
+    ceremonyMusicMuted = !ceremonyMusicMuted;
+    if (resultsAudio) {
+      resultsAudio.muted = ceremonyMusicMuted;
+      if (!ceremonyMusicMuted && ceremonyMusicActive) {
+        resultsAudio.volume = CEREMONY_RESULTS_TARGET_VOL;
+        if (resultsAudio.paused) resultsAudio.play().catch(() => {});
+      }
+    }
+    if (introAudio) {
+      introAudio.muted = ceremonyMusicMuted;
+    }
+    const btn = document.getElementById('btn-cer-music');
+    if (btn) {
+      btn.textContent = ceremonyMusicMuted ? '🔇 Musique Off' : '🔊 Musique On';
+    }
+    if (showToast) {
+      showToast(ceremonyMusicMuted ? '🔇 Musique cérémonie coupée' : '🔊 Musique cérémonie activée');
+    }
+  }
 
   function getActiveVotes() {
     if (isDemoMode) {
@@ -835,6 +964,12 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   }
 
   function handleNextAction() {
+    if (introPhase !== 'none') {
+      if (introPhase === 'yohann') {
+        finishIntroToQuestion1();
+      }
+      return;
+    }
     if (isBonusSlide()) {
       if (bonusPhase === 'select') {
         if (bonusSelectedKeys.length === 2) {
@@ -1201,9 +1336,262 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     `;
   }
 
+  function startCeremonyIntroSequence() {
+    stopIntroTimers();
+    stopResultsFade();
+    ensureCeremonyAudios();
+    if (window.__gatesAudio && window.__gatesAudio.pauseAllMusic) {
+      window.__gatesAudio.pauseAllMusic();
+    }
+    if (resultsAudio) {
+      try { resultsAudio.pause(); resultsAudio.currentTime = 0; resultsAudio.volume = 0; } catch (_) {}
+    }
+    ceremonyMusicActive = false;
+    introPhase = 'montage';
+    render();
+
+    introAudio.muted = ceremonyMusicMuted;
+    introAudio.volume = 0.92;
+    try { introAudio.currentTime = 0; } catch (_) {}
+    introFallbackStartTs = performance.now();
+    introAudio.play().catch(() => {});
+
+    let lastCueIdx = -1;
+    let lastCaptionStage = -1;
+    let boomFired = false;
+
+    const tickIntro = () => {
+      if (!isOpen() || introPhase !== 'montage') return;
+      const elapsed = (!introAudio.paused && introAudio.currentTime > 0)
+        ? introAudio.currentTime
+        : (performance.now() - introFallbackStartTs) / 1000;
+
+      // 1. Changement de photo nominé calé exactement sur les beats de la musique
+      let cueIdx = 0;
+      for (let i = INTRO_BEAT_CUES.length - 1; i >= 0; i--) {
+        if (elapsed >= INTRO_BEAT_CUES[i]) {
+          cueIdx = i;
+          break;
+        }
+      }
+      if (cueIdx !== lastCueIdx) {
+        lastCueIdx = cueIdx;
+        const nomIdx = cueIdx % NOMINEES.length;
+        const slides = overlayEl?.querySelectorAll('.cer-intro-bg-slide');
+        if (slides && slides.length) {
+          slides.forEach((el, idx) => {
+            el.classList.toggle('is-active', idx === nomIdx);
+          });
+        }
+        const stage = overlayEl?.querySelector('.cer-intro-stage');
+        if (stage) {
+          stage.classList.remove('is-beat-hit');
+          void stage.offsetWidth;
+          stage.classList.add('is-beat-hit');
+        }
+      }
+
+      // 2. Titres monumentaux synchronisés sur la montée musicale
+      const captionStage = elapsed < 3.7 ? 0 : (elapsed < 8.0 ? 1 : 2);
+      if (captionStage !== lastCaptionStage) {
+        lastCaptionStage = captionStage;
+        const captions = overlayEl?.querySelectorAll('.cer-intro-caption');
+        if (captions && captions.length) {
+          captions.forEach((el, idx) => {
+            el.classList.toggle('is-active', idx === captionStage);
+          });
+        }
+      }
+
+      // 3. BOOM + Coupure nette + Silence dramatique à 12.2s
+      if (elapsed >= INTRO_BOOM_TIME_SEC && !boomFired) {
+        boomFired = true;
+        triggerIntroBoomAndSilence();
+        return;
+      }
+
+      introRaf = requestAnimationFrame(tickIntro);
+    };
+
+    introRaf = requestAnimationFrame(tickIntro);
+  }
+
+  function triggerIntroBoomAndSilence() {
+    stopIntroTimers();
+    const overlay = ensureOverlay();
+
+    // Flash doré + impact sub-bass Boom
+    let flashEl = overlay.querySelector('.fin-golden-flash');
+    if (!flashEl) {
+      flashEl = document.createElement('div');
+      flashEl.className = 'fin-golden-flash';
+      overlay.appendChild(flashEl);
+    }
+    flashEl.classList.remove('is-flashing', 'is-decaying');
+    void flashEl.offsetWidth;
+    flashEl.classList.add('is-flashing');
+
+    if (window.__gatesAudio && window.__gatesAudio.playTransitionBoomSfx) {
+      window.__gatesAudio.playTransitionBoomSfx();
+    }
+
+    // Coupe nettement la musique d'intro juste après le choc orchestral pour un silence absolu
+    introFadeTimer = setTimeout(() => {
+      if (introAudio) {
+        try { introAudio.pause(); introAudio.currentTime = 0; } catch (_) {}
+      }
+      introPhase = 'silence';
+      render();
+      const curOverlay = ensureOverlay();
+      const postFlash = document.createElement('div');
+      postFlash.className = 'fin-golden-flash is-decaying';
+      curOverlay.appendChild(postFlash);
+      setTimeout(() => postFlash.remove(), 650);
+
+      // Après 1.45s de silence noir -> Apparition progressive de YOHANN + démarrage musique des résultats
+      introSilenceTimer = setTimeout(() => {
+        if (!isOpen() || introPhase !== 'silence') return;
+        introPhase = 'yohann';
+        startResultsBackgroundMusic();
+        render();
+      }, INTRO_SILENCE_MS);
+    }, 220);
+  }
+
+  function finishIntroToQuestion1() {
+    stopIntroTimers();
+    if (introAudio) {
+      try { introAudio.pause(); introAudio.currentTime = 0; } catch (_) {}
+    }
+    if (!ceremonyMusicActive) {
+      startResultsBackgroundMusic();
+    }
+    introPhase = 'none';
+    currentIndex = 0;
+    stagePhase = 'suspense';
+    render();
+  }
+
+  function renderCeremonyIntroOverlay(photoUrls) {
+    const yohannIdx = NOMINEES.findIndex((n) => n.key === 'yohann');
+    const yohannPhoto = getSafeNomineePhoto(yohannIdx, photoUrls);
+
+    if (introPhase === 'silence') {
+      return `
+        <div class="cer-intro-stage is-silence">
+          <div class="cer-intro-topbar">
+            <span class="cer-bonus-sim-tag">🧪 MODE SIMULATION · INTRO CÉRÉMONIE</span>
+            <button type="button" id="btn-cer-close" class="btn-proof-close">✕ Quitter</button>
+          </div>
+        </div>
+      `;
+    }
+
+    if (introPhase === 'yohann') {
+      return `
+        <div class="cer-intro-stage is-yohann">
+          <div class="cer-yohann-bg-wrap" aria-hidden="true">
+            <div class="cer-yohann-aura"></div>
+            ${yohannPhoto ? `<img class="cer-yohann-bg-img" src="${yohannPhoto}" alt="Yohann" />` : ''}
+            <div class="cer-yohann-vignette"></div>
+          </div>
+
+          <div class="cer-intro-topbar">
+            <span class="cer-bonus-sim-tag">🧪 MODE SIMULATION · OUVERTURE PAR LE TENANT DU TITRE</span>
+            <div class="cer-intro-top-btns">
+              <button type="button" id="btn-intro-replay" class="btn-muted-sm">↺ Revoir l’intro</button>
+              <button type="button" id="btn-cer-music" class="btn-muted-sm">${ceremonyMusicMuted ? '🔇 Musique Off' : '🔊 Musique On'}</button>
+              <button type="button" id="btn-cer-close" class="btn-proof-close">✕ Quitter</button>
+            </div>
+          </div>
+
+          <div class="cer-yohann-foreground">
+            <p class="cer-yohann-kicker">👑 TENANT DU TITRE · GÂTÉ D’OR 2025</p>
+            <h1 class="cer-yohann-title">YOHANN</h1>
+            <p class="cer-yohann-desc">
+              À toi l’honneur de lancer cette Édition 4 et d’ouvrir le résultat de la <strong>toute première question</strong>.
+            </p>
+            <button type="button" id="btn-yohann-start-q1" class="cer-reveal-btn is-finale">
+              <span>✨ OUVRIR LA QUESTION 1 / ${totalQuestions} →</span>
+            </button>
+            <p class="cer-kbd-hint">Yohann, clique sur le bouton ou appuie sur <kbd>Espace</kbd></p>
+          </div>
+        </div>
+      `;
+    }
+
+    // Phase 1 : Montage rythmé (0s -> 12.2s) avec défilement des 10 nominés en fond
+    const bgSlidesHtml = NOMINEES.map((nom, idx) => {
+      const photo = getSafeNomineePhoto(idx, photoUrls);
+      return `
+        <div class="cer-intro-bg-slide ${idx === 0 ? 'is-active' : ''}" data-intro-nom="${escapeHtml(nom.key)}">
+          ${photo ? `<img src="${photo}" alt="${escapeHtml(nom.name)}" />` : ''}
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="cer-intro-stage is-montage">
+        <div class="cer-intro-bg-deck" aria-hidden="true">
+          ${bgSlidesHtml}
+          <div class="cer-intro-bg-veil"></div>
+          <div class="cer-intro-beat-flash"></div>
+        </div>
+
+        <div class="cer-intro-topbar">
+          <span class="cer-bonus-sim-tag">🧪 MODE SIMULATION · INTRO CÉRÉMONIE</span>
+          <div class="cer-intro-top-btns">
+            <button type="button" id="btn-cer-music" class="btn-muted-sm">${ceremonyMusicMuted ? '🔇 Musique Off' : '🔊 Musique On'}</button>
+            <button type="button" id="btn-intro-skip" class="btn-muted-sm">Passer vers Yohann →</button>
+            <button type="button" id="btn-cer-close" class="btn-proof-close">✕ Quitter</button>
+          </div>
+        </div>
+
+        <div class="cer-intro-captions">
+          <div class="cer-intro-caption is-active" data-cap="0">
+            <p class="cer-intro-kicker">LES GÂTÉS AWARDS · ÉDITION 4</p>
+            <h1 class="cer-intro-headline">CETTE ANNÉE…</h1>
+          </div>
+          <div class="cer-intro-caption" data-cap="1">
+            <p class="cer-intro-kicker">10 PRÉTENDANTS · 1 COURONNE</p>
+            <h1 class="cer-intro-headline">QUI VA GAGNER<br /><em>LES GÂTÉS AWARDS 2026</em> ?</h1>
+          </div>
+          <div class="cer-intro-caption" data-cap="2">
+            <p class="cer-intro-kicker">LES VOTES SONT SCELLÉS</p>
+            <h1 class="cer-intro-headline is-final-hit">RÉPONSE<br /><em>TOUT DE SUITE.</em></h1>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   function render() {
     const overlay = ensureOverlay();
     const photoUrls = getNomineePhotoUrls ? getNomineePhotoUrls() : [];
+
+    // Écran Intro Cinématique + Apparition Yohann (Simulation uniquement pour l'instant)
+    if (introPhase !== 'none') {
+      overlay.innerHTML = `
+        <canvas id="cer-confetti-canvas" class="cer-confetti-canvas" aria-hidden="true"></canvas>
+        ${renderCeremonyIntroOverlay(photoUrls)}
+      `;
+      confettiCanvas = document.getElementById('cer-confetti-canvas');
+      document.getElementById('btn-cer-close')?.addEventListener('click', close);
+      document.getElementById('btn-cer-music')?.addEventListener('click', toggleCeremonyMusic);
+      document.getElementById('btn-intro-skip')?.addEventListener('click', () => {
+        stopIntroTimers();
+        if (introAudio) {
+          try { introAudio.pause(); introAudio.currentTime = 0; } catch (_) {}
+        }
+        introPhase = 'yohann';
+        startResultsBackgroundMusic();
+        render();
+      });
+      document.getElementById('btn-intro-replay')?.addEventListener('click', startCeremonyIntroSequence);
+      document.getElementById('btn-yohann-start-q1')?.addEventListener('click', finishIntroToQuestion1);
+      return;
+    }
+
     const results = cachedResults || recomputeResults();
     const isBonus = isBonusSlide();
     const isFinale = isFinaleSlide();
@@ -1479,6 +1867,11 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
           </div>
 
           <div class="cer-top-actions">
+            ${ceremonyMusicActive ? `
+              <button type="button" id="btn-cer-music" class="btn-muted-sm" title="Couper ou réactiver la musique de fond des résultats">
+                ${ceremonyMusicMuted ? '🔇 Musique Off' : '🔊 Musique On'}
+              </button>
+            ` : ''}
             <button
               type="button"
               id="btn-cer-anim-mode"
@@ -1604,6 +1997,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
 
     // Bindings
     document.getElementById('btn-cer-close')?.addEventListener('click', close);
+    document.getElementById('btn-cer-music')?.addEventListener('click', toggleCeremonyMusic);
     document.getElementById('btn-cer-reveal')?.addEventListener('click', triggerRevealAnimation);
     const finEnvBtn = document.getElementById('btn-fin-envelope');
     if (finEnvBtn) {
@@ -1688,7 +2082,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     }
   }
 
-  async function open({ demo = false, startIndex = 0, startAtFinale = false, startAtBonus = false } = {}) {
+  async function open({ demo = false, startIndex = 0, startAtFinale = false, startAtBonus = false, startWithIntro = false } = {}) {
     const wantsDemo = Boolean(demo);
     // La Cérémonie (réelle comme simulation Démo) est strictement réservée à l'Organisateur connecté (?admin=1)
     if (!isAdminAuthenticated()) {
@@ -1697,7 +2091,9 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     }
     clearCountdown();
     stopConfetti();
+    stopAllCeremonyAudio();
     isDemoMode = wantsDemo;
+    introPhase = 'none';
     bonusSelectedKeys = [];
     bonusAwardedKeys = [];
     bonusPhase = 'select';
@@ -1718,12 +2114,20 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     overlay.classList.add('open');
     overlay.setAttribute('aria-hidden', 'false');
     document.body.classList.add('modal-open');
+
+    // Intro cinématique + Apparition Yohann (uniquement en Simulation Démo tant que non validée)
+    if (wantsDemo && startWithIntro) {
+      startCeremonyIntroSequence();
+      return;
+    }
     render();
   }
 
   function close() {
     clearCountdown();
     stopConfetti();
+    stopAllCeremonyAudio();
+    introPhase = 'none';
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     }

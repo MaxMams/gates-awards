@@ -516,6 +516,9 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
             <span class="admin-db-pill ${sbLive ? 'is-live' : 'is-local'}" title="${sbLive ? 'Base Supabase active' : 'Mode localStorage (renseignez SUPABASE_URL et SUPABASE_ANON_KEY dans js/engine/supabase.js)'}">
               ${sbLive ? '🟢 Supabase Live' : '🟡 Mode Local'}
             </span>
+            <button type="button" id="btn-admin-launch-demo-intro" class="btn-gold-sm" title="Simuler l’Intro rythmée + Apparition Yohann + Musique des résultats (votes fictifs)">
+              🎬 Simuler Intro Cérémonie
+            </button>
             <button type="button" id="btn-admin-launch-demo-bonus" class="btn-gold-sm" title="Simuler l’Épreuve Bonus Course d’Orientation (+1 pt duo) puis la Finale avec votes fictifs">
               🧭 Simuler Épreuve Bonus
             </button>
@@ -597,6 +600,9 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
     `;
 
     // Bindings
+    document.getElementById('btn-admin-launch-demo-intro')?.addEventListener('click', () => {
+      if (onLaunchCeremony) onLaunchCeremony({ demo: true, startWithIntro: true });
+    });
     document.getElementById('btn-admin-launch-demo-bonus')?.addEventListener('click', () => {
       if (onLaunchCeremony) onLaunchCeremony({ demo: true, startAtBonus: true });
     });

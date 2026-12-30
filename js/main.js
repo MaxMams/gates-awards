@@ -58,9 +58,9 @@ function bootstrap() {
     getNomineePhotoUrls: () => carousel.getPhotoUrls(),
     showToast,
     onVoteChanged: () => vote && vote.syncSealedState(),
-    onLaunchCeremony: ({ demo = false, startAtFinale = false, startAtBonus = false } = {}) => {
+    onLaunchCeremony: ({ demo = false, startAtFinale = false, startAtBonus = false, startWithIntro = false } = {}) => {
       if (admin) admin.closeAdminDashboard();
-      if (ceremony) ceremony.open({ demo, startAtFinale, startAtBonus });
+      if (ceremony) ceremony.open({ demo, startAtFinale, startAtBonus, startWithIntro });
     },
     onLaunchDemoVote: () => {
       if (admin) admin.closeAdminDashboard();
