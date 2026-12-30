@@ -883,7 +883,7 @@ export const VOTE_QUESTIONS = [
       { key: 'simon', label: 'Simon', sub: '' },
       { key: 'maris', label: 'Maris', sub: '' },
       { key: 'marilou', label: 'Marilou', sub: '' },
-      { key: 'laurianne', label: 'Laurianne', sub: '' }
+      { key: 'laurianne', label: 'Lauriane', sub: '' }
     ]
   },
   {
@@ -989,7 +989,7 @@ export const VOTE_QUESTIONS = [
     emoji: '🎮',
     defaultHint: 'Illustration Gaming',
     choices: [
-      { key: 'laurianne', label: 'Laurianne', sub: '(Lolo)' },
+      { key: 'laurianne', label: 'Lauriane', sub: '(Lolo)' },
       { key: 'mateo', label: 'Mateo', sub: '(Mataio, Mateoenvertvert)' },
       { key: 'yohann', label: 'Yohann', sub: '(French_TimaY)' },
       { key: 'marilou', label: 'Marilou', sub: '(Loup)' },

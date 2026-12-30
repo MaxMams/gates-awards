@@ -140,16 +140,17 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   let confettiParticles = [];
 
   const totalQuestions = VOTE_QUESTIONS.length;
-  const BONUS_INDEX = totalQuestions; // Slide Épreuve Bonus (Mode Simulation uniquement pour l'instant)
-  const getFinaleIndex = () => (isDemoMode ? totalQuestions + 1 : totalQuestions);
-  const isBonusSlide = () => Boolean(isDemoMode && currentIndex === BONUS_INDEX);
-  const isFinaleSlide = () => currentIndex === getFinaleIndex();
+  const BONUS_INDEX = totalQuestions; // Slide Épreuve Surprise Course d'Orientation (entre Q94 et Finale)
+  const FINALE_INDEX = totalQuestions + 1; // Slide Finale Gâté d'Or 2026
+  const getFinaleIndex = () => FINALE_INDEX;
+  const isBonusSlide = () => currentIndex === BONUS_INDEX;
+  const isFinaleSlide = () => currentIndex === FINALE_INDEX;
 
-  let currentIndex = 0; // 0..93 = Questions 1..94 ; (Démo: 94 = Épreuve Bonus, 95 = Finale ; Live: 94 = Finale)
+  let currentIndex = 0; // 0..93 = Questions 1..94 ; 94 = Épreuve Bonus Surprise ; 95 = Finale Gâté d'Or
   let stagePhase = 'suspense'; // 'suspense' | 'countdown' | 'revealed'
   let bonusPhase = 'select'; // 'select' | 'awarded'
   let bonusSelectedKeys = []; // jusqu'à 2 clés sélectionnées pendant l'épreuve
-  let bonusAwardedKeys = []; // les 2 clés validées (+1 trophée chacune en mémoire simulation)
+  let bonusAwardedKeys = []; // les 2 clés validées (+1 trophée chacune en mémoire cérémonie)
   let finaleStep = -1; // -1: intro, 0..N-1: #10->#3, N: Face-à-Face Top 2, N+1: Sacre Final
   let finaleSubPhase = 'mystery'; // 'mystery' | 'revealed' pour chaque rang #10..#3
   let isDemoMode = false;
@@ -169,8 +170,8 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     return liveVotes;
   }
 
-  function applyDemoBonusToResults(baseResults) {
-    if (!isDemoMode || !bonusAwardedKeys.length || !baseResults || !Array.isArray(baseResults.ranking)) {
+  function applyBonusToResults(baseResults) {
+    if (!bonusAwardedKeys.length || !baseResults || !Array.isArray(baseResults.ranking)) {
       return baseResults;
     }
     const bonusSet = new Set(bonusAwardedKeys);
@@ -201,7 +202,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
 
   function recomputeResults() {
     const base = computeCeremonyResults(getActiveVotes());
-    cachedResults = applyDemoBonusToResults(base);
+    cachedResults = applyBonusToResults(base);
     return cachedResults;
   }
 
@@ -590,13 +591,13 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     const finaleIdx = getFinaleIndex();
     return `
       ${groups}
-      ${isDemoMode ? `
-        <optgroup label="Épreuve Physique Live (Simulation)">
-          <option value="${BONUS_INDEX}" ${currentIndex === BONUS_INDEX ? 'selected' : ''}>
-            🧭 ÉPREUVE BONUS — COURSE D’ORIENTATION (+1 PT DUO)
-          </option>
-        </optgroup>
-      ` : ''}
+      <optgroup label="${isDemoMode ? 'Épreuve Physique Live (Simulation)' : 'Avant la Finale'}">
+        <option value="${BONUS_INDEX}" ${currentIndex === BONUS_INDEX ? 'selected' : ''}>
+          ${isDemoMode
+            ? '🧭 ÉPREUVE BONUS — COURSE D’ORIENTATION (+1 PT DUO)'
+            : '✨ ÉPREUVE SURPRISE — AVANT LA FINALE'}
+        </option>
+      </optgroup>
       <optgroup label="Grande Finale">
         <option value="${finaleIdx}" ${currentIndex === finaleIdx ? 'selected' : ''}>
           🏆 FINALE — LE GÂTÉ D’OR 2026
@@ -796,7 +797,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   }
 
   function confirmOrientationBonus() {
-    if (!isDemoMode || bonusSelectedKeys.length !== 2) return;
+    if (bonusSelectedKeys.length !== 2) return;
     bonusAwardedKeys = [...bonusSelectedKeys];
     bonusPhase = 'awarded';
     recomputeResults();
@@ -815,7 +816,9 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
         return nom ? formatDisplayName(nom.name) : k;
       })
       .join(' & ');
-    if (showToast) showToast(`🧭 +1 trophée bonus attribué à ${names} (Simulation)`);
+    if (showToast) {
+      showToast(`🧭 +1 trophée bonus attribué à ${names}${isDemoMode ? ' (Simulation)' : ''}`);
+    }
   }
 
   function goToSlide(targetIdx) {
@@ -1099,7 +1102,9 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       return `
         <div class="cer-bonus-stage is-awarded">
           <div class="cer-bonus-head">
-            <span class="cer-bonus-sim-tag">🧪 SIMULATION · ÉPREUVE BONUS VALIDÉE</span>
+            <span class="cer-bonus-sim-tag">${isDemoMode
+              ? '🧪 SIMULATION · ÉPREUVE BONUS VALIDÉE'
+              : '★ ÉPREUVE BONUS VALIDÉE · +1 TROPHÉE CHACUN ★'}</span>
             <p class="cer-kicker">ÉPREUVE PHYSIQUE · COURSE D’ORIENTATION</p>
             <h1 class="cer-bonus-title">VAINQUEURS DU <em>DUO BONUS</em></h1>
             <p class="cer-bonus-sub">+1 trophée décisif vient d’être ajouté au classement général pour chacun des deux vainqueurs !</p>
@@ -1139,7 +1144,9 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     return `
       <div class="cer-bonus-stage is-selecting">
         <div class="cer-bonus-head">
-          <span class="cer-bonus-sim-tag">🧪 MODE SIMULATION · APERÇU ORGANISATEUR (AUCUN IMPACT SUR LES VRAIS VOTES)</span>
+          <span class="cer-bonus-sim-tag">${isDemoMode
+            ? '🧪 MODE SIMULATION · APERÇU ORGANISATEUR (AUCUN IMPACT SUR LES VRAIS VOTES)'
+            : '★ ÉPREUVE SURPRISE EN DIRECT · AVANT LE SACRE ★'}</span>
           <p class="cer-kicker">ULTIME ÉPREUVE AVANT LA FINALE · COURSE D’ORIENTATION</p>
           <h1 class="cer-bonus-title">QUI A REMPORTÉ LA <em>COURSE D’ORIENTATION</em> ?</h1>
           <p class="cer-bonus-sub">
@@ -1534,7 +1541,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
           ` : `
             <button type="button" id="btn-cer-footer-action" class="btn-passer-vote cer-next-btn">
               <span>${currentIndex === totalQuestions - 1
-                ? (isDemoMode ? '🧭 Épreuve Bonus : Course d’Orientation →' : '🏆 Finale : Le Gâté d’Or →')
+                ? '🏆 Finale : Le Gâté d’Or →'
                 : 'Question suivante →'}</span>
             </button>
           `)}
@@ -1695,7 +1702,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     bonusAwardedKeys = [];
     bonusPhase = 'select';
     const finaleIdx = getFinaleIndex();
-    currentIndex = (wantsDemo && startAtBonus)
+    currentIndex = startAtBonus
       ? BONUS_INDEX
       : (startAtFinale
         ? finaleIdx
