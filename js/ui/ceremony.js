@@ -173,10 +173,12 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   let currentIndex = 0; // 0..93 = Questions 1..94 ; 94 = Épreuve Bonus Surprise ; 95 = Finale Gâté d'Or
   let stagePhase = 'suspense'; // 'suspense' | 'countdown' | 'revealed'
   let introPhase = 'none'; // 'none' | 'montage' | 'silence' | 'yohann'
-  let bonusPhase = 'select'; // 'buzzer_ready' | 'buzzer_hit' | 'select' | 'awarded'
+  let bonusPhase = 'buzzer_idle'; // 'buzzer_idle' | 'buzzer_ready' | 'buzzer_hit' | 'select' | 'awarded'
   let bonusSelectedKeys = []; // jusqu'à 2 clés sélectionnées pendant l'épreuve
   let bonusAwardedKeys = []; // les 2 clés validées (+1 trophée chacune en mémoire cérémonie)
   let buzzerStartTs = 0;
+  let buzzerAccumMs = 0;
+  let buzzerPaused = false;
   let buzzerHitTs = 0;
   let buzzerElapsedStr = '00:00.0';
   let buzzerChronoInterval = null;
@@ -258,6 +260,27 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
   }
 
+  function enterBuzzerIdlePhase() {
+    ensureCeremonyAudios();
+    stopFireworks();
+    stopConfetti();
+    stopBuzzerChrono();
+    stopBuzzerAudio();
+    if (introAudio) { try { introAudio.pause(); introAudio.currentTime = 0; } catch (_) {} }
+    if (resultsAudio) { try { resultsAudio.pause(); } catch (_) {} }
+    if (window.__gatesAudio && window.__gatesAudio.pauseAllMusic) {
+      window.__gatesAudio.pauseAllMusic();
+    }
+
+    bonusPhase = 'buzzer_idle';
+    buzzerStartTs = 0;
+    buzzerAccumMs = 0;
+    buzzerPaused = false;
+    buzzerHitTs = 0;
+    buzzerElapsedStr = '00:00.0';
+    render();
+  }
+
   function startBuzzerSuspensePhase() {
     ensureCeremonyAudios();
     stopFireworks();
@@ -271,6 +294,8 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     }
 
     bonusPhase = 'buzzer_ready';
+    buzzerPaused = false;
+    buzzerAccumMs = 0;
     buzzerStartTs = performance.now();
     buzzerHitTs = 0;
     buzzerElapsedStr = '00:00.0';
@@ -294,19 +319,45 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
         stopBuzzerChrono();
         return;
       }
-      const txt = formatChronoMs(performance.now() - buzzerStartTs);
+      if (buzzerPaused) return;
+      const txt = formatChronoMs(buzzerAccumMs + (performance.now() - buzzerStartTs));
       buzzerElapsedStr = txt;
       const el = document.getElementById('cer-buzzer-chrono');
       if (el) el.textContent = txt;
     }, 80);
   }
 
-  function triggerLiveBuzzerHit() {
+  function toggleBuzzerPause() {
     if (!isOpen() || !isBonusSlide() || bonusPhase !== 'buzzer_ready') return;
+    if (!buzzerPaused) {
+      buzzerPaused = true;
+      buzzerAccumMs += performance.now() - buzzerStartTs;
+      buzzerElapsedStr = formatChronoMs(buzzerAccumMs);
+      if (buzzerSuspenseAudio) {
+        try { buzzerSuspenseAudio.pause(); } catch (_) {}
+      }
+    } else {
+      buzzerPaused = false;
+      buzzerStartTs = performance.now();
+      if (buzzerSuspenseAudio) {
+        buzzerSuspenseAudio.muted = ceremonyMusicMuted;
+        buzzerSuspenseAudio.play().catch(() => {});
+      }
+      try {
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
+      } catch (_) {}
+    }
+    render();
+  }
+
+  function triggerLiveBuzzerHit() {
+    if (!isOpen() || !isBonusSlide() || bonusPhase !== 'buzzer_ready' || buzzerPaused) return;
     ensureCeremonyAudios();
     stopBuzzerChrono();
     buzzerHitTs = Date.now();
-    buzzerElapsedStr = formatChronoMs(performance.now() - buzzerStartTs);
+    buzzerElapsedStr = formatChronoMs(buzzerAccumMs + (performance.now() - buzzerStartTs));
 
     // Coupe instantanément la musique de suspense
     if (buzzerSuspenseAudio) {
@@ -1291,7 +1342,20 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       finaleStep = -1;
       finaleSubPhase = 'mystery';
       if (isBonusSlide()) {
-        bonusPhase = bonusAwardedKeys.length === 2 ? 'awarded' : 'select';
+        if (resultsAudio) { try { resultsAudio.pause(); } catch (_) {} }
+        if (bonusAwardedKeys.length === 2) {
+          bonusPhase = 'awarded';
+        } else {
+          bonusPhase = 'buzzer_idle';
+          buzzerStartTs = 0;
+          buzzerAccumMs = 0;
+          buzzerPaused = false;
+          buzzerHitTs = 0;
+          buzzerElapsedStr = '00:00.0';
+        }
+      } else if (isFinaleSlide() && ceremonyMusicActive && resultsAudio && !ceremonyMusicMuted && resultsAudio.paused) {
+        resultsAudio.volume = CEREMONY_RESULTS_TARGET_VOL;
+        resultsAudio.play().catch(() => {});
       }
     });
   }
@@ -1304,8 +1368,12 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       return;
     }
     if (isBonusSlide()) {
+      if (bonusPhase === 'buzzer_idle') {
+        startBuzzerSuspensePhase();
+        return;
+      }
       if (bonusPhase === 'buzzer_ready') {
-        triggerLiveBuzzerHit();
+        if (!buzzerPaused) triggerLiveBuzzerHit();
         return;
       }
       if (bonusPhase === 'buzzer_hit') {
@@ -1569,53 +1637,90 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   }
 
   function renderOrientationBonusStage(photoUrls) {
-    if (bonusPhase === 'buzzer_ready' || bonusPhase === 'buzzer_hit') {
+    if (bonusPhase === 'buzzer_idle' || bonusPhase === 'buzzer_ready' || bonusPhase === 'buzzer_hit') {
+      const isIdle = bonusPhase === 'buzzer_idle';
       const isHit = bonusPhase === 'buzzer_hit';
+      const isReady = bonusPhase === 'buzzer_ready';
+
       return `
-        <div class="cer-buzzer-stage ${isHit ? 'is-hit' : 'is-ready'}">
+        <div class="cer-buzzer-stage ${isHit ? 'is-hit' : (isIdle ? 'is-idle' : 'is-ready')} ${buzzerPaused ? 'is-paused' : ''}">
           <div class="cer-bonus-head">
             <span class="cer-bonus-sim-tag">${isDemoMode
               ? '🧪 MODE DÉMO · BUZZER COURSE D’ORIENTATION (TEST ADMIN)'
-              : '★ ÉPREUVE EN DIRECT · COURSE D’ORIENTATION ★'}</span>
-            <p class="cer-kicker">${isHit ? 'FIN DE LA COURSE · BUZZER DÉCLENCHÉ !' : 'ÉPREUVE EN COURS · PREMIER ARRIVÉ = +1 TROPHÉE DUO'}</p>
+              : '★ ÉPREUVE SURPRISE EN DIRECT · COURSE D’ORIENTATION ★'}</span>
+            <p class="cer-kicker">${isHit
+              ? 'FIN DE LA COURSE · BUZZER DÉCLENCHÉ !'
+              : (isIdle
+                ? 'ÉPREUVE PHYSIQUE EN DUO · +1 TROPHÉE CHACUN AVANT LA FINALE'
+                : (buzzerPaused
+                  ? 'ÉPREUVE EN PAUSE · CHRONO SUSPENDU'
+                  : 'ÉPREUVE EN COURS · PREMIER ARRIVÉ = +1 TROPHÉE DUO'))}</p>
             <h1 class="cer-buzzer-title ${isHit ? 'is-hit' : ''}">
-              ${isHit ? '🚨 BUZZÉ ! <em>C’EST GAGNÉ !</em>' : 'COUREZ <em>BUZZER</em> !'}
+              ${isHit
+                ? '🚨 BUZZÉ ! <em>C’EST GAGNÉ !</em>'
+                : (isIdle
+                  ? 'PRÊTS POUR LA <em>COURSE</em> ?'
+                  : (buzzerPaused ? 'ÉPREUVE EN <em>PAUSE</em>' : 'COUREZ <em>BUZZER</em> !'))}
             </h1>
             <p class="cer-bonus-sub">
               ${isHit
                 ? 'Feux d’artifice en cours — cliquez ci-dessous pour désigner le duo gagnant et attribuer leur +1 trophée !'
-                : 'Dès que votre puzzle est validé, courez vers l’ordinateur et appuyez sur <strong>ESPACE</strong> !'}
+                : (isIdle
+                  ? 'Appuyez sur <strong>▶ PLAY</strong> quand tout le monde est prêt pour lancer la musique de suspense, le chrono et armer le buzzer.'
+                  : 'Dès que votre puzzle est validé, courez vers l’ordinateur et appuyez sur <strong>ESPACE</strong> !')}
             </p>
           </div>
 
           <div class="cer-buzzer-arena">
-            <div class="cer-buzzer-chrono-pill ${isHit ? 'is-frozen' : ''}">
-              <span class="cer-buzzer-chrono-dot" aria-hidden="true"></span>
-              <span id="cer-buzzer-chrono" class="cer-buzzer-chrono-val">${escapeHtml(buzzerElapsedStr)}</span>
+            <div class="cer-buzzer-chrono-row">
+              <div class="cer-buzzer-chrono-pill ${isHit ? 'is-frozen' : ''} ${isIdle || buzzerPaused ? 'is-idle' : ''}">
+                <span class="cer-buzzer-chrono-dot" aria-hidden="true"></span>
+                <span id="cer-buzzer-chrono" class="cer-buzzer-chrono-val">${escapeHtml(buzzerElapsedStr)}</span>
+              </div>
+
+              ${isReady ? `
+                <div class="cer-buzzer-ctrl-group">
+                  <button type="button" id="btn-buzzer-pause" class="btn-gold-sm cer-buzzer-ctrl-btn">
+                    ${buzzerPaused ? '▶ Reprendre' : '⏸ Pause'}
+                  </button>
+                  <button type="button" id="btn-buzzer-stop" class="btn-muted-sm cer-buzzer-ctrl-btn">
+                    ⏹ Stop
+                  </button>
+                </div>
+              ` : ''}
             </div>
 
-            <div class="cer-buzzer-wrap ${isHit ? 'is-pressed' : ''}">
+            <div class="cer-buzzer-wrap ${isHit ? 'is-pressed' : ''} ${isIdle || buzzerPaused ? 'is-standby' : ''}">
               <span class="cer-buzzer-wave cer-buzzer-wave-1" aria-hidden="true"></span>
               <span class="cer-buzzer-wave cer-buzzer-wave-2" aria-hidden="true"></span>
               <button
                 type="button"
                 id="btn-live-buzzer"
-                class="cer-buzzer-btn ${isHit ? 'is-pressed' : ''}"
-                aria-label="Appuyer sur le buzzer"
-                ${isHit ? 'disabled' : ''}
+                class="cer-buzzer-btn ${isHit ? 'is-pressed' : ''} ${isIdle || buzzerPaused ? 'is-standby' : ''}"
+                aria-label="${isIdle ? 'Buzzer en attente du départ' : 'Appuyer sur le buzzer'}"
+                ${isHit || isIdle || buzzerPaused ? 'disabled' : ''}
               >
                 <span class="cer-buzzer-base"></span>
                 <span class="cer-buzzer-rim"></span>
                 <span class="cer-buzzer-dome">
                   <span class="cer-buzzer-gloss"></span>
-                  <span class="cer-buzzer-label">${isHit ? 'BUZZÉ !' : 'BUZZER'}</span>
+                  <span class="cer-buzzer-label">${isHit ? 'BUZZÉ !' : (isIdle ? 'PRÊT' : (buzzerPaused ? 'PAUSE' : 'BUZZER'))}</span>
                 </span>
               </button>
             </div>
 
-            ${isHit ? `
+            ${isIdle ? `
               <div class="cer-buzzer-hit-actions">
-                ${isDemoMode ? '<button type="button" id="btn-buzzer-reset" class="btn-muted-sm">↺ Rejouer le buzzer</button>' : ''}
+                <button type="button" id="btn-buzzer-play" class="cer-reveal-btn is-finale">
+                  <span>▶ LANCER L’ÉPREUVE (TOP DÉPART)</span>
+                </button>
+              </div>
+              <button type="button" id="btn-buzzer-skip-to-select" class="btn-muted-sm" style="margin-top:2px;">
+                Passer directement au choix du duo →
+              </button>
+            ` : isHit ? `
+              <div class="cer-buzzer-hit-actions">
+                <button type="button" id="btn-buzzer-reset" class="btn-muted-sm">↺ Réinitialiser le buzzer</button>
                 <button type="button" id="btn-buzzer-to-select" class="cer-reveal-btn is-finale">
                   <span>🏆 ATTRIBUER LE +1 POINT AU DUO VAINQUEUR →</span>
                 </button>
@@ -1623,9 +1728,9 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
             ` : `
               <div class="cer-buzzer-ready-hint">
                 <span class="cer-spacebar-key">ESPACE</span>
-                <span class="cer-spacebar-txt">Appuyez sur la barre Espace ou cliquez sur le buzzer rouge</span>
+                <span class="cer-spacebar-txt">${buzzerPaused ? 'Cliquez sur ▶ Reprendre pour réarmer la barre Espace' : 'Appuyez sur la barre Espace ou cliquez sur le buzzer rouge'}</span>
               </div>
-              <button type="button" id="btn-buzzer-skip-to-select" class="btn-muted-sm" style="margin-top:4px;">
+              <button type="button" id="btn-buzzer-skip-to-select" class="btn-muted-sm" style="margin-top:2px;">
                 Passer directement au choix du duo →
               </button>
             `}
@@ -2383,8 +2488,12 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
           </div>
 
           ${isBonus ? (
-            bonusPhase === 'buzzer_ready' ? `
+            bonusPhase === 'buzzer_idle' ? `
               <button type="button" id="btn-cer-footer-action" class="btn-passer-vote cer-next-btn">
+                <span>▶ Lancer l’épreuve (Play)</span>
+              </button>
+            ` : bonusPhase === 'buzzer_ready' ? `
+              <button type="button" id="btn-cer-footer-action" class="btn-passer-vote cer-next-btn" ${buzzerPaused ? 'disabled style="opacity:0.45;"' : ''}>
                 <span>🔴 Déclencher le Buzzer (Espace)</span>
               </button>
             ` : bonusPhase === 'buzzer_hit' ? `
@@ -2441,12 +2550,13 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       probeQuestionImage(nextQ.id);
     }
 
-    // Bindings Épreuve Bonus (Buzzer + Sélection Duo)
+    // Bindings Épreuve Bonus (Play / Pause / Stop / Buzzer + Sélection Duo)
     if (isBonus) {
+      document.getElementById('btn-buzzer-play')?.addEventListener('click', startBuzzerSuspensePhase);
+      document.getElementById('btn-buzzer-pause')?.addEventListener('click', toggleBuzzerPause);
+      document.getElementById('btn-buzzer-stop')?.addEventListener('click', enterBuzzerIdlePhase);
       document.getElementById('btn-live-buzzer')?.addEventListener('click', triggerLiveBuzzerHit);
-      document.getElementById('btn-buzzer-reset')?.addEventListener('click', () => {
-        startBuzzerSuspensePhase();
-      });
+      document.getElementById('btn-buzzer-reset')?.addEventListener('click', enterBuzzerIdlePhase);
       document.getElementById('btn-buzzer-skip-to-select')?.addEventListener('click', () => {
         stopBuzzerChrono();
         stopBuzzerAudio();
@@ -2617,9 +2727,9 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     overlay.setAttribute('aria-hidden', 'false');
     document.body.classList.add('modal-open');
 
-    // Mode Test Buzzer Live (strictement en Démo Admin tant que non validé)
+    // Mode Test Buzzer Live (démarre en veille avec bouton ▶ Play)
     if (openBuzzerDemo) {
-      startBuzzerSuspensePhase();
+      enterBuzzerIdlePhase();
       return;
     }
 
@@ -2657,8 +2767,13 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     // Raccourcis clavier TV / Présentateur
     window.addEventListener('keydown', (e) => {
       if (!isOpen()) return;
-      // Priorité absolue à la barre ESPACE pendant l'attente du Buzzer (même si un bouton/select avait le focus)
-      if (isBonusSlide() && bonusPhase === 'buzzer_ready' && (e.key === ' ' || e.code === 'Space')) {
+      // En veille (avant Play), on bloque Espace pour éviter tout déclenchement accidentel pendant l'explication des règles !
+      if (isBonusSlide() && bonusPhase === 'buzzer_idle' && (e.key === ' ' || e.code === 'Space')) {
+        e.preventDefault();
+        return;
+      }
+      // Priorité absolue à la barre ESPACE pendant la course (même si un bouton/select avait le focus)
+      if (isBonusSlide() && bonusPhase === 'buzzer_ready' && !buzzerPaused && (e.key === ' ' || e.code === 'Space')) {
         e.preventDefault();
         e.stopImmediatePropagation();
         triggerLiveBuzzerHit();
