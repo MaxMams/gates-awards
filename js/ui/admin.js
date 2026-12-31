@@ -519,6 +519,9 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
             <button type="button" id="btn-admin-launch-demo-intro" class="btn-gold-sm" title="Simuler l’Intro rythmée + Apparition Yohann + Musique des résultats (votes fictifs)">
               🎬 Simuler Intro Cérémonie
             </button>
+            <button type="button" id="btn-admin-launch-demo-buzzer" class="btn-gold-sm" title="Tester le Buzzer Live (Espace + Musique Suspense + Golden Buzzer + Feux d'artifice + Choix du duo) en mode Démo">
+              🔴 Simuler Buzzer Épreuve
+            </button>
             <button type="button" id="btn-admin-launch-demo-bonus" class="btn-gold-sm" title="Simuler l’Épreuve Bonus Course d’Orientation (+1 pt duo) puis la Finale avec votes fictifs">
               🧭 Simuler Épreuve Bonus
             </button>
@@ -602,6 +605,9 @@ export function createAdminManager({ getNomineePhotoUrls, showToast, onVoteChang
     // Bindings
     document.getElementById('btn-admin-launch-demo-intro')?.addEventListener('click', () => {
       if (onLaunchCeremony) onLaunchCeremony({ demo: true, startWithIntro: true });
+    });
+    document.getElementById('btn-admin-launch-demo-buzzer')?.addEventListener('click', () => {
+      if (onLaunchCeremony) onLaunchCeremony({ demo: true, startAtBuzzer: true });
     });
     document.getElementById('btn-admin-launch-demo-bonus')?.addEventListener('click', () => {
       if (onLaunchCeremony) onLaunchCeremony({ demo: true, startAtBonus: true });

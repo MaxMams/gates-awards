@@ -38,6 +38,10 @@ const CEREMONY_INTRO_AUDIO_URL = './assets/audio/ceremony-intro.mp3';
 const CEREMONY_RESULTS_AUDIO_URL = './assets/audio/ceremony-results.mp3';
 const CEREMONY_RESULTS_TARGET_VOL = 0.42;
 
+// Pistes audio Épreuve Buzzer (Suspense continu avant buzz + Golden Buzzer & Victoire après buzz)
+const BUZZER_SUSPENSE_AUDIO_URL = './assets/audio/buzzer-suspense.mp3';
+const BUZZER_VICTORY_AUDIO_URL = './assets/audio/buzzer-victory.mp3';
+
 // Timestamps calés sur les beats de ceremony-intro.mp3 (climax BOOM à 12.2s)
 const INTRO_BEAT_CUES = [0.0, 1.2, 2.2, 3.2, 4.2, 5.2, 6.2, 7.2, 8.0, 8.8, 9.6, 10.3, 11.0, 11.6];
 const INTRO_BOOM_TIME_SEC = 12.2;
@@ -169,9 +173,18 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   let currentIndex = 0; // 0..93 = Questions 1..94 ; 94 = Épreuve Bonus Surprise ; 95 = Finale Gâté d'Or
   let stagePhase = 'suspense'; // 'suspense' | 'countdown' | 'revealed'
   let introPhase = 'none'; // 'none' | 'montage' | 'silence' | 'yohann'
-  let bonusPhase = 'select'; // 'select' | 'awarded'
+  let bonusPhase = 'select'; // 'buzzer_ready' | 'buzzer_hit' | 'select' | 'awarded'
   let bonusSelectedKeys = []; // jusqu'à 2 clés sélectionnées pendant l'épreuve
   let bonusAwardedKeys = []; // les 2 clés validées (+1 trophée chacune en mémoire cérémonie)
+  let buzzerStartTs = 0;
+  let buzzerHitTs = 0;
+  let buzzerElapsedStr = '00:00.0';
+  let buzzerChronoInterval = null;
+  let buzzerSuspenseAudio = null;
+  let buzzerVictoryAudio = null;
+  let fireworksRaf = null;
+  let fireworksRockets = [];
+  let fireworksSparks = [];
   let finaleStep = -1; // -1: intro, 0..N-1: #10->#3, N: Face-à-Face Top 2, N+1: Sacre Final
   let finaleSubPhase = 'mystery'; // 'mystery' | 'revealed' pour chaque rang #10..#3
   let isDemoMode = false;
@@ -207,6 +220,259 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       resultsAudio.loop = true;
       resultsAudio.volume = 0;
     }
+    if (!buzzerSuspenseAudio) {
+      buzzerSuspenseAudio = new Audio(BUZZER_SUSPENSE_AUDIO_URL);
+      buzzerSuspenseAudio.preload = 'auto';
+      buzzerSuspenseAudio.loop = true;
+      buzzerSuspenseAudio.volume = 0.65;
+    }
+    if (!buzzerVictoryAudio) {
+      buzzerVictoryAudio = new Audio(BUZZER_VICTORY_AUDIO_URL);
+      buzzerVictoryAudio.preload = 'auto';
+      buzzerVictoryAudio.loop = false;
+      buzzerVictoryAudio.volume = 0.96;
+    }
+  }
+
+  function stopBuzzerChrono() {
+    if (buzzerChronoInterval) {
+      clearInterval(buzzerChronoInterval);
+      buzzerChronoInterval = null;
+    }
+  }
+
+  function stopBuzzerAudio() {
+    if (buzzerSuspenseAudio) {
+      try { buzzerSuspenseAudio.pause(); buzzerSuspenseAudio.currentTime = 0; } catch (_) {}
+    }
+    if (buzzerVictoryAudio) {
+      try { buzzerVictoryAudio.pause(); buzzerVictoryAudio.currentTime = 0; } catch (_) {}
+    }
+  }
+
+  function formatChronoMs(ms) {
+    const safe = Math.max(0, ms);
+    const mins = Math.floor(safe / 60000);
+    const secs = Math.floor((safe % 60000) / 1000);
+    const tenths = Math.floor((safe % 1000) / 100);
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+  }
+
+  function startBuzzerSuspensePhase() {
+    ensureCeremonyAudios();
+    stopFireworks();
+    stopConfetti();
+    stopBuzzerChrono();
+    stopBuzzerAudio();
+    if (introAudio) { try { introAudio.pause(); introAudio.currentTime = 0; } catch (_) {} }
+    if (resultsAudio) { try { resultsAudio.pause(); } catch (_) {} }
+    if (window.__gatesAudio && window.__gatesAudio.pauseAllMusic) {
+      window.__gatesAudio.pauseAllMusic();
+    }
+
+    bonusPhase = 'buzzer_ready';
+    buzzerStartTs = performance.now();
+    buzzerHitTs = 0;
+    buzzerElapsedStr = '00:00.0';
+    ceremonyMusicActive = true;
+    try {
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+    } catch (_) {}
+
+    buzzerSuspenseAudio.muted = ceremonyMusicMuted;
+    buzzerSuspenseAudio.volume = 0.65;
+    buzzerSuspenseAudio.loop = true;
+    try { buzzerSuspenseAudio.currentTime = 0; } catch (_) {}
+    buzzerSuspenseAudio.play().catch(() => {});
+
+    render();
+
+    buzzerChronoInterval = setInterval(() => {
+      if (!isOpen() || !isBonusSlide() || bonusPhase !== 'buzzer_ready') {
+        stopBuzzerChrono();
+        return;
+      }
+      const txt = formatChronoMs(performance.now() - buzzerStartTs);
+      buzzerElapsedStr = txt;
+      const el = document.getElementById('cer-buzzer-chrono');
+      if (el) el.textContent = txt;
+    }, 80);
+  }
+
+  function triggerLiveBuzzerHit() {
+    if (!isOpen() || !isBonusSlide() || bonusPhase !== 'buzzer_ready') return;
+    ensureCeremonyAudios();
+    stopBuzzerChrono();
+    buzzerHitTs = Date.now();
+    buzzerElapsedStr = formatChronoMs(performance.now() - buzzerStartTs);
+
+    // Coupe instantanément la musique de suspense
+    if (buzzerSuspenseAudio) {
+      try { buzzerSuspenseAudio.pause(); buzzerSuspenseAudio.currentTime = 0; } catch (_) {}
+    }
+
+    // Lance immédiatement le Golden Buzzer + musique de victoire (0 ms de silence en tête)
+    buzzerVictoryAudio.muted = ceremonyMusicMuted;
+    buzzerVictoryAudio.volume = 0.96;
+    try { buzzerVictoryAudio.currentTime = 0; } catch (_) {}
+    buzzerVictoryAudio.play().catch(() => {});
+
+    // Sub-punch subtil pour l'impact physique du buzzer
+    if (window.__gatesAudio && window.__gatesAudio.playTransitionBoomSfx) {
+      window.__gatesAudio.playTransitionBoomSfx();
+    }
+
+    bonusPhase = 'buzzer_hit';
+    render();
+
+    // Flash lumineux doré/rouge + Feux d'artifice plein écran 60 fps !
+    const overlay = ensureOverlay();
+    const postFlash = document.createElement('div');
+    postFlash.className = 'fin-golden-flash is-decaying';
+    overlay.appendChild(postFlash);
+    setTimeout(() => postFlash.remove(), 800);
+
+    setTimeout(() => {
+      if (isOpen() && isBonusSlide() && bonusPhase === 'buzzer_hit') {
+        launchGoldenFireworks();
+      }
+    }, 40);
+  }
+
+  function stopFireworks() {
+    if (fireworksRaf) {
+      cancelAnimationFrame(fireworksRaf);
+      fireworksRaf = null;
+    }
+    fireworksRockets = [];
+    fireworksSparks = [];
+    if (confettiCanvas) {
+      const ctx = confettiCanvas.getContext('2d');
+      if (ctx) ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+    }
+  }
+
+  function launchGoldenFireworks() {
+    if (!confettiCanvas) return;
+    stopConfetti();
+    stopFireworks();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    confettiCanvas.width = w * dpr;
+    confettiCanvas.height = h * dpr;
+    const ctx = confettiCanvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const palettes = [
+      ['#FFF6D6', '#FFD166', '#F5B700', '#FF9F1C'],
+      ['#FF6B00', '#FFD166', '#FFFFFF', '#FF3B5C'],
+      ['#00F59B', '#B9FBC0', '#FFD166', '#FFFFFF'],
+      ['#FFF3CC', '#D4AF37', '#FF8C24', '#FFFFFF']
+    ];
+
+    const spawnBurst = (bx, by, big = false) => {
+      const pal = palettes[Math.floor(Math.random() * palettes.length)];
+      const count = big ? 76 : 52;
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+        const spd = (big ? 2.8 : 2.1) + Math.random() * (big ? 5.8 : 4.4);
+        fireworksSparks.push({
+          x: bx,
+          y: by,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          alpha: 1,
+          decay: 0.011 + Math.random() * 0.012,
+          size: 2.2 + Math.random() * 2.8,
+          color: pal[i % pal.length]
+        });
+      }
+    };
+
+    const spawnRocket = () => {
+      const x = w * (0.14 + Math.random() * 0.72);
+      const targetY = h * (0.14 + Math.random() * 0.36);
+      fireworksRockets.push({
+        x,
+        y: h + 16,
+        vx: (Math.random() - 0.5) * 1.8,
+        vy: -(11.5 + Math.random() * 4.5),
+        targetY,
+        color: '#FFF3CC'
+      });
+    };
+
+    // Salve d'ouverture immédiate spectaculaire (3 gros feux d'artifice)
+    spawnBurst(w * 0.26, h * 0.28, true);
+    spawnBurst(w * 0.74, h * 0.26, true);
+    spawnBurst(w * 0.50, h * 0.20, true);
+
+    const startTime = performance.now();
+    let lastSpawn = startTime;
+
+    const tick = (now) => {
+      const elapsed = now - startTime;
+      // Traînée douce semi-transparente pour l'effet lumineux de feux d'artifice
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'lighter';
+
+      if (elapsed < 17000 && now - lastSpawn > 460) {
+        lastSpawn = now;
+        spawnRocket();
+        if (Math.random() < 0.45) spawnRocket();
+      }
+
+      // Mise à jour des fusées montantes
+      for (let i = fireworksRockets.length - 1; i >= 0; i--) {
+        const r = fireworksRockets[i];
+        r.x += r.vx;
+        r.y += r.vy;
+        r.vy += 0.12;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = r.color;
+        ctx.fill();
+        if (r.y <= r.targetY || r.vy >= -1.2) {
+          spawnBurst(r.x, r.y, Math.random() < 0.45);
+          fireworksRockets.splice(i, 1);
+        }
+      }
+
+      // Mise à jour des étincelles
+      for (let i = fireworksSparks.length - 1; i >= 0; i--) {
+        const s = fireworksSparks[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vx *= 0.982;
+        s.vy = s.vy * 0.982 + 0.065;
+        s.alpha -= s.decay;
+        if (s.alpha <= 0.02) {
+          fireworksSparks.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = Math.max(0, s.alpha);
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+        ctx.fillStyle = s.color;
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+
+      if (elapsed < 19500 || fireworksRockets.length > 0 || fireworksSparks.length > 0) {
+        fireworksRaf = requestAnimationFrame(tick);
+      } else {
+        stopFireworks();
+      }
+    };
+
+    fireworksRaf = requestAnimationFrame(tick);
   }
 
   function stopIntroTimers() {
@@ -234,6 +500,9 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   function stopAllCeremonyAudio() {
     stopIntroTimers();
     stopResultsFade();
+    stopBuzzerChrono();
+    stopBuzzerAudio();
+    stopFireworks();
     ceremonyMusicActive = false;
     if (introAudio) {
       try { introAudio.pause(); introAudio.currentTime = 0; } catch (_) {}
@@ -283,6 +552,12 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     }
     if (introAudio) {
       introAudio.muted = ceremonyMusicMuted;
+    }
+    if (buzzerSuspenseAudio) {
+      buzzerSuspenseAudio.muted = ceremonyMusicMuted;
+    }
+    if (buzzerVictoryAudio) {
+      buzzerVictoryAudio.muted = ceremonyMusicMuted;
     }
     const btn = document.getElementById('btn-cer-music');
     if (btn) {
@@ -1007,6 +1282,9 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     if (isStageTransitioning) return;
     clearCountdown();
     stopConfetti();
+    stopFireworks();
+    stopBuzzerChrono();
+    stopBuzzerAudio();
     transitionStageSwap(() => {
       currentIndex = Math.max(0, Math.min(getFinaleIndex(), targetIdx));
       stagePhase = 'suspense';
@@ -1026,6 +1304,19 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       return;
     }
     if (isBonusSlide()) {
+      if (bonusPhase === 'buzzer_ready') {
+        triggerLiveBuzzerHit();
+        return;
+      }
+      if (bonusPhase === 'buzzer_hit') {
+        // Protection anti-double-appui (2s) pour éviter qu'une équipe qui martèle Espace saute les feux d'artifice
+        if (Date.now() - buzzerHitTs < 2000) return;
+        stopFireworks();
+        transitionStageSwap(() => {
+          bonusPhase = 'select';
+        });
+        return;
+      }
       if (bonusPhase === 'select') {
         if (bonusSelectedKeys.length === 2) {
           confirmOrientationBonus();
@@ -1278,6 +1569,71 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
   }
 
   function renderOrientationBonusStage(photoUrls) {
+    if (bonusPhase === 'buzzer_ready' || bonusPhase === 'buzzer_hit') {
+      const isHit = bonusPhase === 'buzzer_hit';
+      return `
+        <div class="cer-buzzer-stage ${isHit ? 'is-hit' : 'is-ready'}">
+          <div class="cer-bonus-head">
+            <span class="cer-bonus-sim-tag">${isDemoMode
+              ? '🧪 MODE DÉMO · BUZZER COURSE D’ORIENTATION (TEST ADMIN)'
+              : '★ ÉPREUVE EN DIRECT · COURSE D’ORIENTATION ★'}</span>
+            <p class="cer-kicker">${isHit ? 'FIN DE LA COURSE · BUZZER DÉCLENCHÉ !' : 'ÉPREUVE EN COURS · PREMIER ARRIVÉ = +1 TROPHÉE DUO'}</p>
+            <h1 class="cer-buzzer-title ${isHit ? 'is-hit' : ''}">
+              ${isHit ? '🚨 BUZZÉ ! <em>C’EST GAGNÉ !</em>' : 'COUREZ <em>BUZZER</em> !'}
+            </h1>
+            <p class="cer-bonus-sub">
+              ${isHit
+                ? 'Feux d’artifice en cours — cliquez ci-dessous pour désigner le duo gagnant et attribuer leur +1 trophée !'
+                : 'Dès que votre puzzle est validé, courez vers l’ordinateur et appuyez sur <strong>ESPACE</strong> !'}
+            </p>
+          </div>
+
+          <div class="cer-buzzer-arena">
+            <div class="cer-buzzer-chrono-pill ${isHit ? 'is-frozen' : ''}">
+              <span class="cer-buzzer-chrono-dot" aria-hidden="true"></span>
+              <span id="cer-buzzer-chrono" class="cer-buzzer-chrono-val">${escapeHtml(buzzerElapsedStr)}</span>
+            </div>
+
+            <div class="cer-buzzer-wrap ${isHit ? 'is-pressed' : ''}">
+              <span class="cer-buzzer-wave cer-buzzer-wave-1" aria-hidden="true"></span>
+              <span class="cer-buzzer-wave cer-buzzer-wave-2" aria-hidden="true"></span>
+              <button
+                type="button"
+                id="btn-live-buzzer"
+                class="cer-buzzer-btn ${isHit ? 'is-pressed' : ''}"
+                aria-label="Appuyer sur le buzzer"
+                ${isHit ? 'disabled' : ''}
+              >
+                <span class="cer-buzzer-base"></span>
+                <span class="cer-buzzer-rim"></span>
+                <span class="cer-buzzer-dome">
+                  <span class="cer-buzzer-gloss"></span>
+                  <span class="cer-buzzer-label">${isHit ? 'BUZZÉ !' : 'BUZZER'}</span>
+                </span>
+              </button>
+            </div>
+
+            ${isHit ? `
+              <div class="cer-buzzer-hit-actions">
+                ${isDemoMode ? '<button type="button" id="btn-buzzer-reset" class="btn-muted-sm">↺ Rejouer le buzzer</button>' : ''}
+                <button type="button" id="btn-buzzer-to-select" class="cer-reveal-btn is-finale">
+                  <span>🏆 ATTRIBUER LE +1 POINT AU DUO VAINQUEUR →</span>
+                </button>
+              </div>
+            ` : `
+              <div class="cer-buzzer-ready-hint">
+                <span class="cer-spacebar-key">ESPACE</span>
+                <span class="cer-spacebar-txt">Appuyez sur la barre Espace ou cliquez sur le buzzer rouge</span>
+              </div>
+              <button type="button" id="btn-buzzer-skip-to-select" class="btn-muted-sm" style="margin-top:4px;">
+                Passer directement au choix du duo →
+              </button>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
     const eligible = ORIENTEERING_PARTICIPANTS
       .map((key) => {
         const idx = NOMINEES.findIndex((n) => n.key === key);
@@ -2027,7 +2383,15 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
           </div>
 
           ${isBonus ? (
-            bonusPhase === 'awarded' ? `
+            bonusPhase === 'buzzer_ready' ? `
+              <button type="button" id="btn-cer-footer-action" class="btn-passer-vote cer-next-btn">
+                <span>🔴 Déclencher le Buzzer (Espace)</span>
+              </button>
+            ` : bonusPhase === 'buzzer_hit' ? `
+              <button type="button" id="btn-cer-footer-action" class="btn-passer-vote cer-next-btn">
+                <span>🏆 Choisir le duo vainqueur →</span>
+              </button>
+            ` : bonusPhase === 'awarded' ? `
               <button type="button" id="btn-cer-footer-action" class="btn-passer-vote cer-next-btn">
                 <span>🏆 Finale : Le Gâté d’Or →</span>
               </button>
@@ -2077,8 +2441,26 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
       probeQuestionImage(nextQ.id);
     }
 
-    // Bindings Épreuve Bonus (Simulation)
+    // Bindings Épreuve Bonus (Buzzer + Sélection Duo)
     if (isBonus) {
+      document.getElementById('btn-live-buzzer')?.addEventListener('click', triggerLiveBuzzerHit);
+      document.getElementById('btn-buzzer-reset')?.addEventListener('click', () => {
+        startBuzzerSuspensePhase();
+      });
+      document.getElementById('btn-buzzer-skip-to-select')?.addEventListener('click', () => {
+        stopBuzzerChrono();
+        stopBuzzerAudio();
+        stopFireworks();
+        transitionStageSwap(() => {
+          bonusPhase = 'select';
+        });
+      });
+      document.getElementById('btn-buzzer-to-select')?.addEventListener('click', () => {
+        stopFireworks();
+        transitionStageSwap(() => {
+          bonusPhase = 'select';
+        });
+      });
       overlay.querySelectorAll('.cer-bonus-card[data-bonus-key]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const key = btn.dataset.bonusKey;
@@ -2201,7 +2583,7 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     }
   }
 
-  async function open({ demo = false, startIndex = 0, startAtFinale = false, startAtBonus = false, startWithIntro = false } = {}) {
+  async function open({ demo = false, startIndex = 0, startAtFinale = false, startAtBonus = false, startAtBuzzer = false, startWithIntro = false } = {}) {
     const wantsDemo = Boolean(demo);
     // La Cérémonie (réelle comme simulation Démo) est strictement réservée à l'Organisateur connecté (?admin=1)
     if (!isAdminAuthenticated()) {
@@ -2217,7 +2599,8 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     bonusAwardedKeys = [];
     bonusPhase = 'select';
     const finaleIdx = getFinaleIndex();
-    currentIndex = startAtBonus
+    const openBuzzerDemo = Boolean(wantsDemo && startAtBuzzer);
+    currentIndex = (startAtBonus || openBuzzerDemo)
       ? BONUS_INDEX
       : (startAtFinale
         ? finaleIdx
@@ -2233,6 +2616,12 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     overlay.classList.add('open');
     overlay.setAttribute('aria-hidden', 'false');
     document.body.classList.add('modal-open');
+
+    // Mode Test Buzzer Live (strictement en Démo Admin tant que non validé)
+    if (openBuzzerDemo) {
+      startBuzzerSuspensePhase();
+      return;
+    }
 
     // Intro cinématique + Apparition Yohann (active en Mode Direct comme en Simulation)
     if (startWithIntro) {
@@ -2268,6 +2657,13 @@ export function createCeremonyManager({ getNomineePhotoUrls, showToast }) {
     // Raccourcis clavier TV / Présentateur
     window.addEventListener('keydown', (e) => {
       if (!isOpen()) return;
+      // Priorité absolue à la barre ESPACE pendant l'attente du Buzzer (même si un bouton/select avait le focus)
+      if (isBonusSlide() && bonusPhase === 'buzzer_ready' && (e.key === ' ' || e.code === 'Space')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        triggerLiveBuzzerHit();
+        return;
+      }
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
       if (tag === 'select' || tag === 'input') return;
 
